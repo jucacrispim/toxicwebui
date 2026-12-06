@@ -93,14 +93,12 @@ class StatusTest(TestCase):
                          (css_status, icon, label, plain))
 
     def test_unknown_status(self):
-        css_status, icon, label, plain = status.get_status('whatever')
-        self.assertEqual('pending', css_status)
-        self.assertEqual('whatever', label)
-        self.assertFalse(plain)
+        returned = status.get_status('whatever')
+        self.assertEqual(('pending', 'dot', 'whatever', False), returned)
 
     def test_no_status(self):
-        css_status, icon, label, plain = status.get_status(None)
-        self.assertEqual('pending', css_status)
+        returned = status.get_status(None)
+        self.assertEqual(('pending', 'dot', 'unknown', False), returned)
 
     def test_css_statuses_have_a_rule(self):
         # the stylesheet is the other half of this mapping, and a status

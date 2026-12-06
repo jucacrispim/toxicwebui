@@ -48,11 +48,11 @@ def _safe_next(url):
 
 
 @router.get('/locale/{code}')
-async def set_locale(code: str, next: str = Query('/', alias='next')):
+async def set_locale(code: str, next_url: str = Query('/', alias='next')):
     if code not in _CODES:
         raise HTTPException(status_code=404, detail='Unknown locale')
 
-    response = RedirectResponse(_safe_next(next), status_code=303)
+    response = RedirectResponse(_safe_next(next_url), status_code=303)
     response.set_cookie(i18n.LOCALE_COOKIE, code, max_age=LOCALE_MAX_AGE,
                         samesite='lax')
     return response
