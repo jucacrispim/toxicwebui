@@ -95,6 +95,7 @@ class StreamConnector(LoggerMixin):
         self.repo_id = repo_id
         self.user = user
         self.events = events
+        self._tasks = []
         self._connected = False
         self._running = False
 
@@ -125,11 +126,21 @@ class StreamConnector(LoggerMixin):
     def _disconnect(self):
         self._running = False
         self._connected = False
+        self._cancel_tasks()
         self.consumers = []
 
     def _reset(self):
         self._connected = False
+        self._cancel_tasks()
         self.consumers = []
+
+    def _cancel_tasks(self):
+        # a consumer blocked in fetch_message only leaves the loop when a
+        # message arrives, so without this it stays alive after the browser
+        # is gone, holding a channel
+        for task in self._tasks:
+            task.cancel()
+        self._tasks = []
 
     def _get_repo_id(self, body):
         if 'build' in body.keys():
@@ -148,15 +159,13 @@ class StreamConnector(LoggerMixin):
                 await self._wait_reconnect()
                 continue
 
-            tasks = [ensure_future(self._consume(consumer))
-                     for consumer in self.consumers]
+            self._tasks = [ensure_future(self._consume(consumer))
+                           for consumer in self.consumers]
             try:
-                await gather(*tasks)
+                await gather(*self._tasks)
             except Exception:
                 # one stream broke. The others would keep reading a
                 # connection we are about to drop
-                for task in tasks:
-                    task.cancel()
                 self.log(traceback.format_exc(), level='error')
                 self._reset()
                 await self._wait_reconnect()
@@ -250,14 +259,19 @@ class StreamConnector(LoggerMixin):
         :param events: The events that will return messages.
         :param callback: A callable that will handle messages from
           a repository.
+
+        Returns the instance that will receive the messages. Its
+        ``_connected`` attribute tells if the queues are already bound,
+        which is what a caller needs to know before it acts on a repository.
         """
 
-        await cls._prepare_instance(user, repo_id, events)
+        inst = await cls._prepare_instance(user, repo_id, events)
         kw = {}
         if repo_id is not None:
             kw = {'sender': repo_id}
 
         message_arrived.connect(callback, **kw)
+        return inst
 
     @classmethod
     def unplug(cls, user, repo_id, events, callback):

@@ -18,6 +18,12 @@ Changelog
     asks the master for a new queue, so a queue that expired with nobody
     reading it is replaced.
   - ``repo_added`` is an account level event, like ``repo_status_changed``.
+  - ``StreamConnector.plug()`` returns the instance, so a caller can tell if
+    the queues are bound before it acts on a repository.
+  - The consumers are cancelled when the browser closes. A consumer blocked
+    in ``fetch_message`` only leaves when a message arrives, so without this
+    it kept a channel of a repository nobody was watching.
+  - Functional tests of the stream in ``tests/functional/test_stream.py``.
   - Requires ``toxiccommon==0.14.0``.
 
 * v0.12.0

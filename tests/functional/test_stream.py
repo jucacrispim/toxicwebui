@@ -1,0 +1,256 @@
+# -*- coding: utf-8 -*-
+# Copyright 2026 Juca Crispim <juca@poraodojuca.net>
+
+# This file is part of toxicbuild.
+
+# toxicbuild is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# toxicbuild is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+
+# You should have received a copy of the GNU Affero General Public License
+# along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
+
+"""Functional tests of the ui stream.
+
+The webui asks the master for a queue and consumes it from the broker. Here
+we plug a :class:`~toxicwebui.connectors.StreamConnector` the same way the
+handlers do and check that the events arrive.
+
+The tests need the slave, the secrets, the poller, the master and the broker
+running. ``setUpModule`` starts them.
+"""
+
+import asyncio
+import os
+from unittest import TestCase
+
+from toxiccommon.interfaces import (BaseInterface, RepositoryInterface,
+                                    SlaveInterface, UserInterface)
+
+from toxicwebui import settings
+from toxicwebui.connectors import StreamConnector
+
+from tests import async_test
+from tests.functional import (REPO_DIR, create_root_user, drop_test_data,
+                              start_master, start_poller, start_secrets,
+                              start_slave, stop_master, stop_poller,
+                              stop_secrets, stop_slave)
+
+BaseInterface.settings = settings
+
+CLONE_TIMEOUT = int(os.environ.get('FUNCTESTS_CLONE_TIMEOUT', 120))
+EVENT_TIMEOUT = int(os.environ.get('FUNCTESTS_EVENT_TIMEOUT', 60))
+STEP = 0.1
+
+
+def setUpModule():
+    start_slave()
+    start_secrets()
+    start_poller()
+    start_master()
+
+
+def tearDownModule():
+    stop_poller()
+    stop_master()
+    stop_secrets()
+    stop_slave()
+
+
+async def plug(user, repo_id, events, received):
+    """Plugs a StreamConnector and waits until it is consuming.
+
+    Returns the instance and the callback plugged, so the test can unplug
+    them. Waiting here is what makes the test deterministic: the queue is
+    bound to the exchange when ``_connect`` returns.
+    """
+
+    def callback(sender, **body):
+        received.append(body)
+
+    inst = await StreamConnector.plug(user, repo_id, events, callback)
+
+    ticks = int(CLONE_TIMEOUT / STEP)
+    while not inst._connected and ticks > 0:
+        await asyncio.sleep(STEP)
+        ticks -= 1
+
+    assert inst._connected, 'the connector did not connect'
+    return inst, callback
+
+
+def _events(received):
+    return [body.get('event_type') for body in received]
+
+
+async def wait_event(received, predicate, timeout=EVENT_TIMEOUT):
+    """Waits until an event that satisfies ``predicate`` arrives."""
+
+    ticks = int(timeout / STEP)
+    while ticks > 0:
+        for body in list(received):
+            if predicate(body):
+                return body
+        await asyncio.sleep(STEP)
+        ticks -= 1
+
+    assert False, 'event did not arrive. Received {}'.format(
+        _events(received))
+
+
+async def wait_build(received, timeout=EVENT_TIMEOUT):
+    """Waits for a build that started and finished while we were listening.
+
+    The repository starts a buildset as soon as the poller finds the code,
+    so the first ``build_finished`` may belong to that build. A build only
+    counts when its ``build_started`` was seen here.
+    """
+
+    started = set()
+    ticks = int(timeout / STEP)
+
+    while ticks > 0:
+        for body in list(received):
+            event = body.get('event_type')
+            if event == 'build_started':
+                started.add(body.get('uuid'))
+            elif (event == 'build_finished'
+                  and body.get('uuid') in started):
+                return body
+        await asyncio.sleep(STEP)
+        ticks -= 1
+
+    assert False, 'no build finished here. Received {}'.format(
+        _events(received))
+
+
+class UiStreamTest(TestCase):
+
+    """Checks that the events of a repository reach a plugged stream."""
+
+    @async_test
+    async def setUp(self):
+        drop_test_data()
+        await create_root_user()
+
+        await UserInterface.add('a@a.com', 'a', '123',
+                                ['add_user', 'add_repo', 'add_slave'])
+        self.user = await UserInterface.authenticate('a@a.com', '123')
+
+        await SlaveInterface.add(
+            self.user, name='repo-slave', host='localhost', port=2222,
+            token='123', owner=self.user, use_ssl=True, validate_cert=False)
+
+        self.plugged = []
+
+    @async_test
+    async def tearDown(self):
+        for inst, callback, repo_id in self.plugged:
+            try:
+                StreamConnector.unplug(self.user, repo_id, inst.events,
+                                       callback)
+            except Exception:
+                pass
+
+        # the cancelled consumers close their channels here, while the loop
+        # is still alive
+        await asyncio.sleep(0.2)
+        drop_test_data()
+
+    async def _create_repo(self):
+        repo = await RepositoryInterface.add(
+            self.user, name='test-repo', url=REPO_DIR, owner=self.user,
+            vcs_type='git', update_seconds=1, slaves=['repo-slave'])
+
+        await repo.add_branch('master', True)
+        return repo
+
+    async def _plug(self, repo_id, events, received):
+        inst, callback = await plug(self.user, repo_id, events, received)
+        self.plugged.append((inst, callback, repo_id))
+        return inst
+
+    async def _wait_clone(self, repo):
+        """Waits for the code and for the first buildset of the repository.
+
+        ``start_build`` needs the revision the first buildset is made of,
+        so both have to be there before the test starts a build.
+        """
+
+        ticks = int(CLONE_TIMEOUT / STEP)
+        while ticks > 0:
+            current = await RepositoryInterface.get(self.user,
+                                                    id=str(repo.id))
+            if current.status == 'clone-exception':
+                assert False, 'the slave could not clone {}'.format(
+                    REPO_DIR)
+            if current.status == 'ready' and current.last_buildset:
+                return current
+            await asyncio.sleep(STEP)
+            ticks -= 1
+
+        assert False, 'the repository was not cloned in {}s'.format(
+            CLONE_TIMEOUT)
+
+    @async_test
+    async def test_repo_added_arrives_on_account_stream(self):
+        """A repository created after the plug shows up in the account
+        stream, which is where the repo list of the page is updated."""
+
+        received = []
+        # plugged before the add, otherwise the event is published before
+        # the queue exists and it is lost
+        await self._plug(None, ['repo_added'], received)
+
+        repo = await self._create_repo()
+
+        body = await wait_event(
+            received, lambda b: b.get('event_type') == 'repo_added')
+        self.assertEqual(str(body['id']), str(repo.id))
+
+    @async_test
+    async def test_build_events_arrive_on_repo_stream(self):
+        """The build events of a repository arrive with the body expanded
+        by the master."""
+
+        repo = await self._create_repo()
+        received = []
+        await self._plug(str(repo.id), ['build_started', 'build_finished'],
+                         received)
+
+        await self._wait_clone(repo)
+        await repo.start_build('master', builder_name_or_id='builder-1')
+
+        body = await wait_build(received)
+        self.assertTrue(body['uuid'])
+        self.assertTrue(body['steps'])
+        self.assertEqual(body['repository']['id'], str(repo.id))
+
+    @async_test
+    async def test_step_output_arrives_on_repo_stream(self):
+        """The output of a step arrives in the stream of its repository.
+
+        The stream asks for ``step_output_info``, the name the master
+        publishes. Asking for the name of the signal (``step_output_arrived``)
+        left the page without output."""
+
+        repo = await self._create_repo()
+        received = []
+        await self._plug(str(repo.id),
+                         ['build_started', 'build_finished',
+                          'step_output_info'], received)
+
+        await self._wait_clone(repo)
+        await repo.start_build('master', builder_name_or_id='builder-1')
+
+        body = await wait_event(
+            received,
+            lambda b: b.get('event_type') == 'step_output_info'
+            and b.get('output'))
+        self.assertEqual(body['build']['repository']['id'], str(repo.id))
