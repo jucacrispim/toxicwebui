@@ -31,6 +31,9 @@ TORNADO_OPTS = {
     'cookie_secret': os.environ.get('COOKIE_SECRET', '{{COOKIE_SECRET}}')
 }
 STATIC_URL = '/static/'
+# A theme goes first in both lists. The FastAPI ui appends the package
+# directories on its own, the Tornado ui does not, so keep them here while
+# both are running.
 STATIC_DIRS = [pkg_resources.resource_filename('toxicwebui', 'static')]
 TEMPLATE_DIRS = [pkg_resources.resource_filename('toxicwebui', 'templates')]
 

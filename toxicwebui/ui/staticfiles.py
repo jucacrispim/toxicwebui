@@ -1,0 +1,43 @@
+# -*- coding: utf-8 -*-
+
+# Copyright 2026 Juca Crispim <juca@poraodojuca.net>
+
+# This file is part of toxicbuild.
+
+# toxicbuild is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# toxicbuild is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+
+# You should have received a copy of the GNU Affero General Public License
+# along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
+
+"""Static files from a list of directories.
+
+A theme ships its own ``style.css`` and keeps everything else from the
+package. Starlette already walks every directory it knows in order, so the
+only thing to change here is where that list comes from.
+"""
+
+import os
+
+from starlette.staticfiles import StaticFiles
+
+
+class ThemeStaticFiles(StaticFiles):
+
+    """Serves a file from the first directory that has it."""
+
+    def __init__(self, directories):
+        self.dirs = [os.fspath(d) for d in directories]
+        # the first directory is only the value Starlette stores in
+        # ``self.directory``, the lookup uses the whole list
+        super().__init__(directory=self.dirs[0], check_dir=False)
+
+    def get_directories(self, directory=None, packages=None):
+        return list(self.dirs)

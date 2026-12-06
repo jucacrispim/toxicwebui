@@ -21,21 +21,28 @@
 
 Each view returns a whole document, so ``render`` takes the request and
 builds the context with the logged user already in it.
+
+A theme is a directory with the files it wants to change. The directories in
+``TEMPLATE_DIRS`` are searched in order and the package templates come last,
+so a theme that ships only ``repos.html`` still gets ``base.html`` from here.
+The list is read when the app is created. Changing the setting needs a
+restart, which ``--reload`` does for you.
 """
 
+import os
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
+from jinja2 import FileSystemLoader
 from markupsafe import Markup
 
 from toxicwebui.ui import i18n, session
+from toxicwebui.ui.config import get_settings
 
 HERE = Path(__file__).resolve().parent
 STATIC_DIR = HERE / 'static'
 STATIC_URL = '/static'
 TEMPLATE_DIR = HERE / 'templates'
-
-templates = Jinja2Templates(directory=str(TEMPLATE_DIR))
 
 
 def icon(name):
@@ -60,9 +67,65 @@ def transition_name(name):
     return ''.join(c if c.isalnum() else '-' for c in name)
 
 
-templates.env.filters['transition_name'] = transition_name
-templates.env.globals['icon'] = icon
-templates.env.globals['static_url'] = STATIC_URL
+def _paths(values):
+    """Returns ``values`` as paths, in order, without duplicates."""
+
+    paths = []
+    for value in values:
+        path = Path(os.fspath(value))
+        if path not in paths:
+            paths.append(path)
+
+    return paths
+
+
+def _lookup_paths(setting, default):
+    """Returns the setting directories with ``default`` at the end."""
+
+    paths = _paths(getattr(get_settings(), setting, None) or [])
+    if default not in paths:
+        paths.append(default)
+
+    return paths
+
+
+def template_dirs():
+    """Returns the directories searched for a template, first match wins."""
+
+    return _lookup_paths('TEMPLATE_DIRS', TEMPLATE_DIR)
+
+
+def static_dirs():
+    """Returns the directories searched for a static file, first match wins."""
+
+    return _lookup_paths('STATIC_DIRS', STATIC_DIR)
+
+
+def build(dirs):
+    """Returns the Jinja environment that looks templates up in ``dirs``."""
+
+    env = Jinja2Templates(directory=[str(d) for d in dirs])
+    env.env.filters['transition_name'] = transition_name
+    env.env.globals['icon'] = icon
+    env.env.globals['static_url'] = STATIC_URL
+    return env
+
+
+templates = build([TEMPLATE_DIR])
+
+
+def setup():
+    """Points the templates at the directories the settings ask for.
+
+    The environment is the same one every view already holds, so only the
+    loader changes. The template cache belongs to the old directories and
+    has to go, otherwise a theme that reuses a name renders the package file.
+    """
+
+    templates.env.loader = FileSystemLoader(
+        [str(d) for d in template_dirs()])
+    templates.env.cache.clear()
+    return templates
 
 
 def render(request, template, context, status_code=200):

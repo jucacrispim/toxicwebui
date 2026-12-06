@@ -24,10 +24,11 @@ cross document view transitions do the rest in the browser.
 """
 
 from fastapi import FastAPI
-from fastapi.staticfiles import StaticFiles
 
+from toxicwebui.ui import templating
 from toxicwebui.ui.config import get_settings
-from toxicwebui.ui.templating import STATIC_DIR, STATIC_URL
+from toxicwebui.ui.staticfiles import ThemeStaticFiles
+from toxicwebui.ui.templating import STATIC_URL
 from toxicwebui.ui.views import auth, locale, repos
 
 
@@ -35,9 +36,10 @@ def create_app():
     """Returns the application, with the settings already loaded."""
 
     get_settings()
+    templating.setup()
 
     app = FastAPI(title='ToxicBuild', docs_url=None, redoc_url=None)
-    app.mount(STATIC_URL, StaticFiles(directory=str(STATIC_DIR)),
+    app.mount(STATIC_URL, ThemeStaticFiles(templating.static_dirs()),
               name='static')
     app.include_router(auth.router)
     app.include_router(locale.router)
