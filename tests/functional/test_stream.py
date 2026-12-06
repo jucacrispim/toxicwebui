@@ -295,9 +295,9 @@ class UiStreamTest(TestCase):
     def _get_extra_repo_dir(cls):
         """Returns a directory with a copy of the test repository.
 
-        The master keeps the update of the code indexed by the url of the
-        repository, so a second repository pointing to ``REPO_DIR`` would
-        share the entry with the first one.
+        The url of a repository is unique in the master, so the second
+        repository of this class cannot point to ``REPO_DIR`` like the first
+        one does.
         """
 
         if cls.repo_dir is None:
