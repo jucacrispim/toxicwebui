@@ -100,3 +100,52 @@ Check <b>on demand</b> if the slave has an ec2 instance that can be started/stop
 Instance id,Id da instância
 Region,Região
 Inform the <b>instance id</b> and the <b>region</b> of your on demand instance.,Informe o <b>Id da instância</b> e a <b>região</b> da sua instância sob demanda.
+Switch theme,Alternar tema
+Switch to light theme,Usar tema claro
+Switch to dark theme,Usar tema escuro
+copied,copiado
+Filter repositories,Filtrar repositórios
+Manage,Gerenciar
+Copy commit hash,Copiar hash do commit
+Waterfall,Waterfall
+No buildset was found for this repository.,Nenhum buildset encontrado para este repositório.
+Add a,Adicione um
+at the root and push.,na raiz e faça push.
+No repository yet. Add one and push a commit to see it here.,Nenhum repositório ainda. Adicione um e faça push de um commit para vê-lo aqui.
+Use the account created by,Use a conta criada por
+Invalid username or password.,Usuário ou senha inválidos.
+Username or email,Usuário ou e-mail
+Password,Senha
+passing,passando
+failing,falhando
+exception,exceção
+warning,atenção
+cancelled,cancelado
+running,executando
+preparing,preparando
+pending,pendente
+cloning,clonando
+clone failed,falha na clonagem
+no config,sem configuração
+no builds,sem builds
+buildset finished,buildset finalizado
+buildset started,buildset iniciado
+just now,agora mesmo
+%(num)s minute ago,há %(num)s minuto,singular
+%(num)s minutes ago,há %(num)s minutos,plural
+%(num)s hour ago,há %(num)s hora,singular
+%(num)s hours ago,há %(num)s horas,plural
+%(num)s day ago,há %(num)s dia,singular
+%(num)s days ago,há %(num)s dias,plural
+%(num)s week ago,há %(num)s semana,singular
+%(num)s weeks ago,há %(num)s semanas,plural
+%(num)s month ago,há %(num)s mês,singular
+%(num)s months ago,há %(num)s meses,plural
+%(num)s year ago,há %(num)s ano,singular
+%(num)s years ago,há %(num)s anos,plural
+%(num)s enabled,%(num)s habilitado,singular
+%(num)s enabled,%(num)s habilitados,plural
+%(num)s failing,%(num)s falhando,singular
+%(num)s failing,%(num)s falhando,plural
+%(num)s running,%(num)s executando,singular
+%(num)s running,%(num)s executando,plural

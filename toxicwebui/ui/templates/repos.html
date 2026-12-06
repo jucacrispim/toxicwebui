@@ -1,0 +1,84 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('Repositories') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<span class="sep">/</span>
+<span class="current">{{ t('Repositories') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1>{{ t('Your Repositories') }}</h1>
+        <p class="lead">{{ summary }}</p>
+      </div>
+      <div class="page-tools">
+        {% if cards %}
+        <label class="search">
+          {{ icon('search') }}
+          <input type="search" placeholder="{{ t('Filter repositories') }}"
+                 aria-label="{{ t('Filter repositories') }}" data-repo-filter>
+        </label>
+        {% endif %}
+        <a class="btn" href="#">{{ icon('sliders') }} {{ t('Manage') }}</a>
+        <a class="btn btn-primary" href="#">{{ icon('plus') }}
+          {{ t('Add repository') }}</a>
+      </div>
+    </div>
+
+    <div class="repo-grid">
+      {% for repo in cards %}
+      <article class="repo-card" data-status="{{ repo.status.css }}"
+               data-repo-card data-name="{{ repo.name|lower }}">
+
+        <div>
+          <h2 class="repo-card-title">
+            <a href="#"
+               style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</a>
+          </h2>
+          {% if repo.has_builds %}
+          <p class="repo-card-commit">
+            <button class="hash" data-copy="{{ repo.commit }}"
+                    title="{{ t('Copy commit hash') }}">{{ repo.commit }}</button>
+            <span class="commit-title">{{ repo.title }}</span>
+          </p>
+          {% endif %}
+        </div>
+
+        <div class="repo-card-status">
+          {% if repo.status.plain %}
+          <span class="pill pill-plain">{{ t(repo.status.label) }}</span>
+          {% else %}
+          <span class="pill" data-status="{{ repo.status.css }}">
+            {{ icon(repo.status.icon) }} {{ t(repo.status.label) }}
+          </span>
+          {% endif %}
+        </div>
+
+        {% if not repo.has_builds %}
+        <p class="no-builds">
+          {{ t('No buildset was found for this repository.') }}
+          {{ t('Add a') }} <code>toxicbuild.yml</code> {{ t('at the root and push.') }}
+        </p>
+        {% endif %}
+
+        <div class="repo-card-foot">
+          <span>{% if repo.when %}{{ t(repo.when_label) }} {{ repo.when }}{% endif %}</span>
+          <span><a href="#">{{ t('Settings') }}</a> ·
+            <a href="#">{{ t('Waterfall') }} &rarr;</a></span>
+        </div>
+      </article>
+      {% else %}
+      <p class="no-builds">
+        {{ t('No repository yet. Add one and push a commit to see it here.') }}
+      </p>
+      {% endfor %}
+    </div>
+
+  </div>
+</main>
+{% endblock %}

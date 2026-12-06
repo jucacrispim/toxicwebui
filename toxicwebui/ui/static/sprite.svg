@@ -1,0 +1,112 @@
+<svg xmlns="http://www.w3.org/2000/svg">
+  <!-- stroke icons only: no fill, currentColor, 16x16 grid -->
+  <symbol id="menu" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <path d="M2.5 4.5h11M2.5 8h11M2.5 11.5h11"/>
+  </symbol>
+
+  <symbol id="sun" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="8" cy="8" r="3"/>
+    <path d="M8 1v1.5M8 13.5V15M1 8h1.5M13.5 8H15M3 3l1 1M12 12l1 1M13 3l-1 1M4 12l-1 1"/>
+  </symbol>
+
+  <symbol id="globe" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="8" cy="8" r="5.6"/>
+    <path d="M2.4 8h11.2M8 2.4c1.6 1.5 2.5 3.4 2.5 5.6S9.6 12.1 8 13.6C6.4 12.1 5.5 10.2 5.5 8S6.4 3.9 8 2.4z"/>
+  </symbol>
+
+  <symbol id="moon" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M13 9.8A5.6 5.6 0 0 1 6.2 3a5.6 5.6 0 1 0 6.8 6.8z"/>
+  </symbol>
+
+  <symbol id="check" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 8.5 6.3 12 13 4.5"/>
+  </symbol>
+
+  <symbol id="x" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round">
+    <path d="M4.5 4.5l7 7M11.5 4.5l-7 7"/>
+  </symbol>
+
+  <symbol id="alert" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 2.2 14.3 13H1.7z"/>
+    <path d="M8 6.2v3.2"/>
+    <path d="M8 11.4v.6" stroke-width="1.8"/>
+  </symbol>
+
+  <symbol id="play" viewBox="0 0 16 16" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M5 2.8 13 8l-8 5.2z" fill="currentColor"/>
+  </symbol>
+
+  <symbol id="refresh" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M13.5 8a5.5 5.5 0 1 1-1.9-4.2"/>
+    <path d="M13.6 2v3.2h-3.2"/>
+  </symbol>
+
+  <symbol id="git" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="4" cy="12" r="1.8"/>
+    <circle cx="12" cy="4" r="1.8"/>
+    <path d="M4 10.2V6.4A2.4 2.4 0 0 1 6.4 4h3.8"/>
+  </symbol>
+
+  <symbol id="clock" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="8" cy="8" r="5.6"/>
+    <path d="M8 4.6V8l2.4 1.4"/>
+  </symbol>
+
+  <symbol id="chevron-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M4 6.2 8 10.2l4-4"/>
+  </symbol>
+
+  <symbol id="chevron-right" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.2 4 10.2 8l-4 4"/>
+  </symbol>
+
+  <symbol id="plus" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round">
+    <path d="M8 3v10M3 8h10"/>
+  </symbol>
+
+  <symbol id="sliders" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <path d="M2 5h6M11.5 5H14M2 11h3.5M9 11h5"/>
+    <circle cx="9.8" cy="5" r="1.6"/>
+    <circle cx="7.3" cy="11" r="1.6"/>
+  </symbol>
+
+  <symbol id="terminal" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M3 5l3 3-3 3"/>
+    <path d="M8.5 11.5H13"/>
+  </symbol>
+
+  <symbol id="external" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 3H3.5v9.5H13V9.5"/>
+    <path d="M9 2.5h4.5V7"/>
+    <path d="M13.2 2.8 7.6 8.4"/>
+  </symbol>
+
+  <symbol id="user" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="8" cy="5.6" r="2.6"/>
+    <path d="M2.8 14c0-2.9 2.3-4.6 5.2-4.6s5.2 1.7 5.2 4.6"/>
+  </symbol>
+
+  <symbol id="logout" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M6.5 3H3v10h3.5"/>
+    <path d="M9.5 5.2 12.3 8l-2.8 2.8"/>
+    <path d="M12.3 8H6.8"/>
+  </symbol>
+
+  <symbol id="arrow-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M8 2.8v9.4"/>
+    <path d="M4.4 8.6 8 12.2l3.6-3.6"/>
+  </symbol>
+
+  <symbol id="repo" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round">
+    <path d="M2.5 4.2h4l1.4 1.8h5.6v6.8h-11z"/>
+  </symbol>
+
+  <symbol id="search" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round">
+    <circle cx="7.2" cy="7.2" r="4.2"/>
+    <path d="M10.4 10.4 13.6 13.6"/>
+  </symbol>
+
+  <symbol id="dot" viewBox="0 0 16 16" stroke="currentColor">
+    <circle cx="8" cy="8" r="3.4" fill="currentColor" stroke="none"/>
+  </symbol>
+</svg>

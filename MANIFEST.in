@@ -2,6 +2,9 @@ recursive-include toxicwebui/templates *
 recursive-include toxicwebui/translations *
 recursive-include toxicwebui/static *
 
+recursive-include toxicwebui/ui/templates *
+recursive-include toxicwebui/ui/static *
+
 recursive-exclude toxicbuildwebui/templates *~
 recursive-exclude toxicbuildwebui/transations *~
 recursive-exclude toxicbuildwebui/static *~

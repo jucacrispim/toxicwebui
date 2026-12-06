@@ -1,0 +1,49 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('Sign in') }} · ToxicBuild{% endblock %}
+{% block body_class %}centered{% endblock %}
+{% block chrome %}{% endblock %}
+
+{% block body %}
+<main class="login">
+  <a class="brand" href="{{ url_for('show_login') }}">
+    <img class="brand-logo" src="{{ url_for('static', path='img/logo.svg') }}"
+         alt="ToxicBuild">
+    <span class="badge-version">{{ version }}</span>
+  </a>
+
+  <h1>{{ t('Sign in') }}</h1>
+  <p class="lead">{{ t('Use the account created by') }}
+    <code>toxicbuild setup</code>.</p>
+
+  {% if error %}
+  <div class="alert alert-error" role="alert">
+    {{ icon('alert') }}
+    <span>{{ t('Invalid username or password.') }}</span>
+  </div>
+  {% endif %}
+
+  <form method="post" action="{{ url_for('do_login') }}">
+    <div class="field">
+      <label for="username_or_email">{{ t('Username or email') }}</label>
+      <input class="input" type="text" id="username_or_email"
+             name="username_or_email" autocomplete="username" required autofocus>
+    </div>
+
+    <div class="field">
+      <label for="password">{{ t('Password') }}</label>
+      <input class="input" type="password" id="password" name="password"
+             autocomplete="current-password" required>
+    </div>
+
+    <button class="btn btn-primary" type="submit">
+      {{ icon('logout') }}
+      {{ t('Sign in') }}
+    </button>
+  </form>
+
+  <div class="login-foot">
+    <a href="#">{{ t('Forgot password?') }}</a>
+  </div>
+</main>
+{% endblock %}

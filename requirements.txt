@@ -2,6 +2,9 @@ tornado==6.3.2
 pyrocumulus==0.12.9
 toxiccore==0.14.0
 toxiccommon==0.14.0
+fastapi
+uvicorn
+httpx
 pytest==7.3.2
 pytest-cov==4.1.0
 pytest-cover==3.0.0

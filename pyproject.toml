@@ -14,13 +14,15 @@ authors = [
 
 
 description = "toxicwebui: My super cool project"
-readme = "README.md"
+readme = "README.rst"
 
 dependencies = [
     'tornado==6.3.2',
     'pyrocumulus==0.12.9',
     'toxiccore==0.14.0',
     'toxiccommon==0.14.0',
+    'fastapi',
+    'uvicorn',
 ]
 
 classifiers = [

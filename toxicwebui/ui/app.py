@@ -1,0 +1,45 @@
+# -*- coding: utf-8 -*-
+
+# Copyright 2026 Juca Crispim <juca@poraodojuca.net>
+
+# This file is part of toxicbuild.
+
+# toxicbuild is free software: you can redistribute it and/or modify
+# it under the terms of the GNU Affero General Public License as published by
+# the Free Software Foundation, either version 3 of the License, or
+# (at your option) any later version.
+
+# toxicbuild is distributed in the hope that it will be useful,
+# but WITHOUT ANY WARRANTY; without even the implied warranty of
+# MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.  See the
+# GNU Affero General Public License for more details.
+
+# You should have received a copy of the GNU Affero General Public License
+# along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
+
+"""The FastAPI application.
+
+It is a plain ASGI app: server rendered pages, one document per URL, and the
+cross document view transitions do the rest in the browser.
+"""
+
+from fastapi import FastAPI
+from fastapi.staticfiles import StaticFiles
+
+from toxicwebui.ui.config import get_settings
+from toxicwebui.ui.templating import STATIC_DIR, STATIC_URL
+from toxicwebui.ui.views import auth, locale, repos
+
+
+def create_app():
+    """Returns the application, with the settings already loaded."""
+
+    get_settings()
+
+    app = FastAPI(title='ToxicBuild', docs_url=None, redoc_url=None)
+    app.mount(STATIC_URL, StaticFiles(directory=str(STATIC_DIR)),
+              name='static')
+    app.include_router(auth.router)
+    app.include_router(locale.router)
+    app.include_router(repos.router)
+    return app
