@@ -1028,6 +1028,15 @@ class StreamHandlerTest(TestCase):
         self.handler._send_raw_info(info)
         self.assertTrue(self.handler.write2sock.called)
 
+    def test_streams_that_receive_step_output(self):
+        """The pages that show the output of a step must request the name the
+        master publishes. It used to request only ``step_output_arrived``,
+        the name of the signal, and the studio page received no output."""
+
+        for action in ('build-info', 'step-info'):
+            self.assertIn('step_output_info',
+                          self.handler.action_messages[action])
+
 
 class DashboardHandlerTest(TestCase):
 

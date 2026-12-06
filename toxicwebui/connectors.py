@@ -142,6 +142,8 @@ class StreamConnector(LoggerMixin):
 
     def _handle_body(self, body):
         event = body.get('event_type')
+        # the names here are the ones the master publishes, not the names of
+        # its signals: the step output arrives as step_output_info
         if event not in self.events:
             return
 

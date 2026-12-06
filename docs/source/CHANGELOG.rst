@@ -8,6 +8,10 @@ Changelog
     with the names of the queues and closes.
   - The ``event_types`` filter moved here: the queue carries every event of
     the repositories of the account.
+  - The ``build-info`` and ``step-info`` streams request the step output as
+    ``step_output_info``, the name the master publishes. They asked for
+    ``step_output_arrived``, the name of the master's signal, which the
+    filter here never saw.
   - ``RABBITMQ_CONNECTION`` in ``toxicui.conf``. It reads ``AMQPHOST``,
     ``AMQPPORT``, ``AMQPLOGIN``, ``AMQPVIRTUALHOST`` and ``AMQPASSWORD``.
   - Requires ``toxiccommon==0.14.0``.

@@ -671,7 +671,10 @@ class StreamHandler(CookieAuthHandlerMixin, WebSocketHandler):
                        'step_started': self._send_build_info,
                        'step_finished': self._send_build_info,
                        'step_output_info': self._send_step_output_info}
-        # maps actions to message (event) types
+        # maps actions to message (event) types. These names are the ones the
+        # master publishes, not the names of its signals: the step output is
+        # published as step_output_info and still requested as
+        # step_output_arrived by older clients, so both are listed.
         self.action_messages = {'repo-status': ['repo_status_changed',
                                                 'repo_added',
                                                 'buildset_started',
@@ -689,10 +692,12 @@ class StreamHandler(CookieAuthHandlerMixin, WebSocketHandler):
                                                'build_preparing',
                                                'step_started',
                                                'step_finished',
+                                               'step_output_info',
                                                'step_output_arrived'],
 
                                 'step-info': ['step_started',
                                               'step_finished',
+                                              'step_output_info',
                                               'step_output_arrived'],
 
                                 'buildset-info': ['build_started',
