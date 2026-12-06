@@ -238,6 +238,7 @@ class StreamConnectorTest(TestCase):
         c._connected = True
         c._disconnect()
         self.assertFalse(c._connected)
+        self.assertFalse(c._running)
         self.assertFalse(c.consumers)
 
     def test_get_repo_id_with_build(self):
@@ -291,6 +292,76 @@ class StreamConnectorTest(TestCase):
 
     @patch.object(connectors, 'message_arrived', MagicMock())
     @async_test
+    async def test_listen_retries_when_connect_fails(self):
+        user = MagicMock()
+        user.id = 'some-id'
+
+        inst = connectors.StreamConnector(user, 'some-repo', [])
+        inst.RECONNECT_INTERVAL = 0
+        inst.log = MagicMock()
+        inst._connect = AsyncMock(
+            side_effect=[Exception('no broker'), None])
+        inst.consumers = [FakeConsumer(inst, [])]
+
+        await inst._listen()
+        self.assertEqual(inst._connect.call_count, 2)
+        self.assertTrue(inst.log.called)
+
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @async_test
+    async def test_listen_retries_when_a_stream_breaks(self):
+        user = MagicMock()
+        user.id = 'some-id'
+
+        inst = connectors.StreamConnector(user, 'some-repo', [])
+        inst.RECONNECT_INTERVAL = 0
+        inst.log = MagicMock()
+        inst._connect = AsyncMock()
+        inst.consumers = [Mock(), Mock()]
+
+        async def broken(consumer):
+            raise Exception('connection closed')
+
+        inst._consume = broken
+
+        await inst._listen()
+        self.assertTrue(inst.log.called)
+        self.assertEqual(inst._connect.call_count, 2)
+
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @async_test
+    async def test_listen_stops_when_unplugged_during_reconnect(self):
+        user = MagicMock()
+        user.id = 'some-id'
+
+        inst = connectors.StreamConnector(user, 'some-repo', [])
+        inst.RECONNECT_INTERVAL = 0
+        inst.log = MagicMock()
+
+        async def connect():
+            inst._disconnect()
+            raise Exception('gone')
+
+        inst._connect = connect
+
+        await inst._listen()
+        self.assertFalse(inst._running)
+
+    @async_test
+    async def test_wait_reconnect_not_running(self):
+        user = MagicMock()
+        user.id = 'some-id'
+
+        inst = connectors.StreamConnector(user, 'some-repo', [])
+        inst.RECONNECT_INTERVAL = 0
+        inst.log = MagicMock()
+        inst._running = False
+
+        await inst._wait_reconnect()
+        self.assertFalse(inst.log.called)
+
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @async_test
     async def test_handle_body(self):
         user = MagicMock()
         user.id = 'some-id'
@@ -299,6 +370,18 @@ class StreamConnectorTest(TestCase):
                                           ['build_started'])
         inst._handle_body({'repository': {'id': 'some-repo'},
                            'event_type': 'build_started'})
+        self.assertTrue(connectors.message_arrived.send.called)
+
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @async_test
+    async def test_handle_body_repo_added_goes_to_account_stream(self):
+        user = MagicMock()
+        user.id = 'some-id'
+
+        inst = connectors.StreamConnector(
+            user, connectors.StreamConnector.NONE_REPO_ID, ['repo_added'])
+        inst._handle_body({'id': 'some-repo', 'name': 'some-repo',
+                           'event_type': 'repo_added'})
         self.assertTrue(connectors.message_arrived.send.called)
 
     @patch.object(connectors, 'message_arrived', MagicMock())

@@ -17,6 +17,8 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
+import asyncio
+import traceback
 from asyncio import ensure_future, gather
 
 from asyncamqp.exceptions import ConsumerTimeout
@@ -29,8 +31,10 @@ from toxicwebui.utils import get_client_settings
 
 message_arrived = signal('message-arrived')
 
-# events that are sent to the stream of the whole account, not of a repo
-NO_REPO_EVENTS = ['repo_status_changed', 'buildset_started',
+# events that are sent to the stream of the whole account, not of a repo.
+# Their body carries the repository dict at the top level, so there is no
+# repository id to route them by.
+NO_REPO_EVENTS = ['repo_status_changed', 'repo_added', 'buildset_started',
                   'buildset_finished', 'buildset_added']
 
 
@@ -79,6 +83,8 @@ class StreamConnector(LoggerMixin):
     """
 
     NONE_REPO_ID = 'NONE-REPO-ID'
+    # seconds to wait before asking the master for a new stream
+    RECONNECT_INTERVAL = 5
     # limit is not implemented
     _clients_limit = 10
     _instances = {}
@@ -90,6 +96,7 @@ class StreamConnector(LoggerMixin):
         self.user = user
         self.events = events
         self._connected = False
+        self._running = False
 
     async def _connect(self):
         if self._connected:
@@ -116,6 +123,11 @@ class StreamConnector(LoggerMixin):
         self._connected = True
 
     def _disconnect(self):
+        self._running = False
+        self._connected = False
+        self.consumers = []
+
+    def _reset(self):
         self._connected = False
         self.consumers = []
 
@@ -126,8 +138,40 @@ class StreamConnector(LoggerMixin):
 
     async def _listen(self):
 
-        await self._connect()
-        await gather(*[self._consume(consumer) for consumer in self.consumers])
+        self._running = True
+        while self._running:
+            try:
+                await self._connect()
+            except Exception:
+                self.log(traceback.format_exc(), level='error')
+                self._reset()
+                await self._wait_reconnect()
+                continue
+
+            tasks = [ensure_future(self._consume(consumer))
+                     for consumer in self.consumers]
+            try:
+                await gather(*tasks)
+            except Exception:
+                # one stream broke. The others would keep reading a
+                # connection we are about to drop
+                for task in tasks:
+                    task.cancel()
+                self.log(traceback.format_exc(), level='error')
+                self._reset()
+                await self._wait_reconnect()
+            else:
+                return
+
+    async def _wait_reconnect(self):
+        # a closed browser unplugged us, so there is nobody to reconnect for
+        if not self._running:
+            return
+
+        msg = 'Ui stream lost. Reconnecting in {}s'.format(
+            self.RECONNECT_INTERVAL)
+        self.log(msg, level='warning')
+        await asyncio.sleep(self.RECONNECT_INTERVAL)
 
     async def _consume(self, consumer):
         async with consumer:

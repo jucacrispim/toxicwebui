@@ -14,6 +14,10 @@ Changelog
     filter here never saw.
   - ``RABBITMQ_CONNECTION`` in ``toxicui.conf``. It reads ``AMQPHOST``,
     ``AMQPPORT``, ``AMQPLOGIN``, ``AMQPVIRTUALHOST`` and ``AMQPASSWORD``.
+  - The stream reconnects after the broker closes the connection. The webui
+    asks the master for a new queue, so a queue that expired with nobody
+    reading it is replaced.
+  - ``repo_added`` is an account level event, like ``repo_status_changed``.
   - Requires ``toxiccommon==0.14.0``.
 
 * v0.12.0
