@@ -19,15 +19,46 @@
 
 import asyncio
 from unittest import TestCase
-from unittest.mock import MagicMock, patch, AsyncMock
+from unittest.mock import MagicMock, Mock, patch, AsyncMock
+
+from asyncamqp.exceptions import ConsumerTimeout
+
 from toxicwebui import connectors
 from tests import async_test
+
+
+class FakeConsumer:
+
+    """A consumer that answers with a fixed list of bodies and stops the
+    connector when the list is over."""
+
+    def __init__(self, owner, bodies):
+        self.owner = owner
+        self.bodies = list(bodies)
+        self.closed = False
+
+    async def __aenter__(self):
+        return self
+
+    async def __aexit__(self, *args):
+        self.closed = True
+
+    async def fetch_message(self, cancel_on_timeout=True):
+        if not self.bodies:
+            self.owner._connected = False
+            raise ConsumerTimeout('no more messages')
+
+        msg = MagicMock()
+        msg.body = self.bodies.pop(0)
+        msg.acknowledge = AsyncMock()
+        return msg
 
 
 class StreamConnectorTest(TestCase):
 
     def tearDown(self):
         connectors.StreamConnector._instances = {}
+        connectors._BrokerConnection.instance = None
 
     @patch.object(connectors.StreamConnector, '_listen', MagicMock())
     @async_test
@@ -124,23 +155,53 @@ class StreamConnectorTest(TestCase):
             (user.id, 'some-repo', 'build_started,build_finished')
         ].clients_connected, 1)
 
-    @patch.object(connectors, 'get_hole_client', MagicMock())
+    @patch.object(connectors, 'get_connection', AsyncMock())
+    @patch.object(connectors, 'get_hole_client', AsyncMock())
     @async_test
     async def test_connect(self):
-
         user = MagicMock()
         user.id = 'some-id'
-        client = MagicMock(connect2stream=AsyncMock())
+        stream = {'exchange': 'toxicbuild.events', 'queue': 'ui-events-1',
+                  'output_exchange': 'toxicbuild.step-output',
+                  'output_queue': 'ui-output-1'}
+        client = MagicMock(connect2stream=AsyncMock(return_value=stream))
+        connectors.get_hole_client.return_value = client
+        exchange = MagicMock(consume_queue=AsyncMock(side_effect=[
+            'events-consumer', 'output-consumer']))
+        connectors.get_hole_client.reset_mock()
 
-        async def get_hole_client(requester, host, port, use_ssl=True,
-                                  hole_token=None, validate_cert=True):
-            return client
+        with patch.object(connectors.tcexchange, 'Exchange',
+                          MagicMock(return_value=exchange)):
+            c = connectors.StreamConnector(user, 'some-repo', [])
+            await c._connect()
 
-        connectors.get_hole_client = get_hole_client
-        c = connectors.StreamConnector(user, 'http://bla.com/repo.git', [])
-        await c._connect()
         self.assertTrue(client.connect2stream.called)
+        self.assertTrue(client.disconnect.called)
+        self.assertEqual(c.consumers, ['events-consumer',
+                                       'output-consumer'])
         self.assertTrue(c._connected)
+
+    @patch.object(connectors, 'get_connection', AsyncMock())
+    @patch.object(connectors, 'get_hole_client', AsyncMock())
+    @async_test
+    async def test_connect_without_output(self):
+        user = MagicMock()
+        user.id = 'some-id'
+        stream = {'exchange': 'toxicbuild.events', 'queue': 'ui-events-1',
+                  'output_exchange': 'toxicbuild.step-output',
+                  'output_queue': None}
+        client = MagicMock(connect2stream=AsyncMock(return_value=stream))
+        connectors.get_hole_client.return_value = client
+        exchange = MagicMock(consume_queue=AsyncMock(
+            return_value='events-consumer'))
+
+        with patch.object(connectors.tcexchange, 'Exchange',
+                          MagicMock(return_value=exchange)):
+            c = connectors.StreamConnector(user, 'some-repo', [])
+            await c._connect()
+
+        self.assertEqual(c.consumers, ['events-consumer'])
+        self.assertEqual(exchange.consume_queue.call_count, 1)
 
     @async_test
     async def test_connect_connected(self):
@@ -153,15 +214,31 @@ class StreamConnectorTest(TestCase):
         await c._connect()
         self.assertTrue(c.log.called)
 
+    @async_test
+    async def test_get_connection_connects_once(self):
+        conn = MagicMock(connect=AsyncMock())
+        fake_settings = MagicMock(RABBITMQ_CONNECTION={'host': 'localhost'})
+        with patch.object(connectors.tcexchange, 'AmqpConnection',
+                          MagicMock(return_value=conn)) as amqp, \
+             patch('toxicwebui.settings', fake_settings):
+            first = await connectors.get_connection()
+            second = await connectors.get_connection()
+
+        self.assertEqual(first, conn)
+        self.assertEqual(second, conn)
+        self.assertEqual(amqp.call_count, 1)
+        self.assertEqual(conn.connect.call_count, 1)
+
     def test_disconnect(self):
         user = MagicMock()
         user.id = 'some-id'
 
         c = connectors.StreamConnector(user, 'https://ble.net/repo.git', [])
-        c.client = MagicMock()
+        c.consumers = [Mock()]
+        c._connected = True
         c._disconnect()
-        self.assertTrue(c.client.disconnect.called)
         self.assertFalse(c._connected)
+        self.assertFalse(c.consumers)
 
     def test_get_repo_id_with_build(self):
         user = MagicMock()
@@ -183,29 +260,20 @@ class StreamConnectorTest(TestCase):
 
     @patch.object(connectors, 'message_arrived', MagicMock())
     @async_test
-    async def test_listen_bad_data(self):
+    async def test_consume(self):
         user = MagicMock()
         user.id = 'some-id'
 
-        inst = connectors.StreamConnector(user, 'some-repo', [])
-        inst._connect = AsyncMock()
-        inst.log = MagicMock()
+        inst = connectors.StreamConnector(user, 'some-repo',
+                                          ['build_started'])
         inst._connected = True
-        inst.client = MagicMock()
+        body = {'repository': {'id': 'some-repo'},
+                'event_type': 'build_started'}
+        consumer = FakeConsumer(inst, [body])
 
-        async def wait():
-            await asyncio.sleep(0.5)
-            inst._connected = False
-
-        asyncio.ensure_future(wait())
-
-        async def gr():
-            await asyncio.sleep(0.1)
-            return {}
-
-        inst.client.get_response = gr
-        await inst._listen()
-        self.assertFalse(connectors.message_arrived.send.called)
+        await inst._consume(consumer)
+        self.assertTrue(connectors.message_arrived.send.called)
+        self.assertTrue(consumer.closed)
 
     @patch.object(connectors, 'message_arrived', MagicMock())
     @async_test
@@ -213,82 +281,62 @@ class StreamConnectorTest(TestCase):
         user = MagicMock()
         user.id = 'some-id'
 
-        try:
-            inst = connectors.StreamConnector(user, 'some-repo', [])
-            inst._connect = AsyncMock()
-            inst.client = MagicMock()
+        inst = connectors.StreamConnector(user, 'some-repo', [])
+        inst._connect = AsyncMock()
+        inst._connected = True
+        inst.consumers = [FakeConsumer(inst, [])]
 
-            def _c(self):
-                self.index += 1
-                return not bool(self.index)
-
-            connectors.StreamConnector._connected = property(_c)
-
-            async def get_response():
-                return {'body': {'repository': {'id': 'some-repo'}}}
-
-            inst.client.get_response = get_response
-            inst.index = -1
-            await inst._listen()
-            self.assertTrue(connectors.message_arrived.send.called)
-        finally:
-            delattr(connectors.StreamConnector, '_connected')
+        await inst._listen()
+        self.assertFalse(connectors.message_arrived.send.called)
 
     @patch.object(connectors, 'message_arrived', MagicMock())
     @async_test
-    async def test_listen_wrong_repo(self):
+    async def test_handle_body(self):
         user = MagicMock()
         user.id = 'some-id'
 
-        try:
-            inst = connectors.StreamConnector(user, 'other-repo', [])
-            inst._connect = AsyncMock()
-            inst.client = MagicMock()
-
-            def _c(self):
-                self.index += 1
-                return not bool(self.index)
-
-            connectors.StreamConnector._connected = property(_c)
-
-            async def get_response():
-                return {'body': {'repository': {'id': 'some-repo'}}}
-
-            inst.client.get_response = get_response
-            inst.index = -1
-            await inst._listen()
-            self.assertFalse(connectors.message_arrived.send.called)
-        finally:
-            delattr(connectors.StreamConnector, '_connected')
+        inst = connectors.StreamConnector(user, 'some-repo',
+                                          ['build_started'])
+        inst._handle_body({'repository': {'id': 'some-repo'},
+                           'event_type': 'build_started'})
+        self.assertTrue(connectors.message_arrived.send.called)
 
     @patch.object(connectors, 'message_arrived', MagicMock())
     @async_test
-    async def test_listen_wrong_repo_repo_status_changed(self):
+    async def test_handle_body_event_not_requested(self):
         user = MagicMock()
         user.id = 'some-id'
 
-        try:
-            inst = connectors.StreamConnector(
-                user, connectors.StreamConnector.NONE_REPO_ID, [])
-            inst._connect = AsyncMock()
-            inst.client = MagicMock()
+        inst = connectors.StreamConnector(user, 'some-repo',
+                                          ['build_finished'])
+        inst._handle_body({'repository': {'id': 'some-repo'},
+                           'event_type': 'build_started'})
+        self.assertFalse(connectors.message_arrived.send.called)
 
-            def _c(self):
-                self.index += 1
-                return not bool(self.index)
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @async_test
+    async def test_handle_body_wrong_repo(self):
+        user = MagicMock()
+        user.id = 'some-id'
 
-            connectors.StreamConnector._connected = property(_c)
+        inst = connectors.StreamConnector(user, 'other-repo',
+                                          ['build_started'])
+        inst._handle_body({'repository': {'id': 'some-repo'},
+                           'event_type': 'build_started'})
+        self.assertFalse(connectors.message_arrived.send.called)
 
-            async def get_response():
-                return {'body': {'repository': {'id': 'some-repo'},
-                                 'event_type': 'repo_status_changed'}}
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @async_test
+    async def test_handle_body_repo_status_changed(self):
+        user = MagicMock()
+        user.id = 'some-id'
 
-            inst.client.get_response = get_response
-            inst.index = -1
-            await inst._listen()
-            self.assertTrue(connectors.message_arrived.send.called)
-        finally:
-            delattr(connectors.StreamConnector, '_connected')
+        inst = connectors.StreamConnector(
+            user, connectors.StreamConnector.NONE_REPO_ID,
+            ['repo_status_changed'])
+        inst._handle_body({'repository': {'id': 'some-repo'},
+                           'event_type': 'repo_status_changed'})
+        self.assertTrue(connectors.message_arrived.send.called)
 
     @patch.object(connectors, 'message_arrived', MagicMock())
     @patch.object(connectors.StreamConnector, '_prepare_instance',

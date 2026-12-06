@@ -21,7 +21,7 @@ web_translations = os.path.join(here, 'translations', 'web')
 locale.load_translations(web_translations)
 
 
-__version__ = '0.12.0'
+__version__ = '0.13.0'
 
 
 ENVVAR = 'TOXICWEBUI_SETTINGS'

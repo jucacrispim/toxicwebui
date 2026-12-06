@@ -17,14 +17,11 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
-# !!!!!!
-# after user stuff was implemented, this whole thing is useless now.
-# It must be removed.
-# !!!!!!
+from asyncio import ensure_future, gather
 
-from asyncio import ensure_future
-
+from asyncamqp.exceptions import ConsumerTimeout
 from asyncblink import signal
+from toxiccommon import exchange as tcexchange
 from toxiccommon.client import get_hole_client
 from toxiccore.utils import LoggerMixin
 from toxicwebui.utils import get_client_settings
@@ -32,14 +29,36 @@ from toxicwebui.utils import get_client_settings
 
 message_arrived = signal('message-arrived')
 
+# events that are sent to the stream of the whole account, not of a repo
+NO_REPO_EVENTS = ['repo_status_changed', 'buildset_started',
+                  'buildset_finished', 'buildset_added']
+
+
+class _BrokerConnection:
+    """Holds the broker connection of this process."""
+
+    instance = None
+
+
+async def get_connection():
+    """Returns the connection to the broker. Connects once for the whole
+    process."""
+
+    if _BrokerConnection.instance is None:
+        from toxicwebui import settings
+        conn = tcexchange.AmqpConnection(**settings.RABBITMQ_CONNECTION)
+        await conn.connect()
+        _BrokerConnection.instance = conn
+    return _BrokerConnection.instance
+
 
 class StreamConnector(LoggerMixin):
     """Class responsible for connecting the ui with the master's stream.
     It is done so we don't have one connection open for each client.
 
-    We have a client for each repository and the clients register callables
-    to receive the messages sent throught the stream. To use it, simply
-    plug a callback to the connector:
+    The master answers a stream request with the names of the queues to
+    consume. We consume them here and distribute the messages in this
+    process through ``message_arrived``. To use it, plug a callback:
 
     .. code-block:: python
 
@@ -49,13 +68,13 @@ class StreamConnector(LoggerMixin):
        def callback(sender, **message):
            print(message)
 
-       StreamConnector.plug(repo, callback)
+       StreamConnector.plug(user, repo.id, events, callback)
 
     When you are done, unplug it.
 
     .. code-block:: python
 
-       StreamConnector.unplug(repo, callback)
+       StreamConnector.unplug(user, repo.id, events, callback)
 
     """
 
@@ -66,7 +85,7 @@ class StreamConnector(LoggerMixin):
 
     def __init__(self, user, repo_id, events):
         self.clients_connected = 0
-        self.client = None
+        self.consumers = []
         self.repo_id = repo_id
         self.user = user
         self.events = events
@@ -80,14 +99,25 @@ class StreamConnector(LoggerMixin):
         client_settings = get_client_settings()
 
         client = await get_hole_client(self.user, **client_settings)
+        stream = await client.connect2stream({'event_types': self.events})
+        client.disconnect()
 
-        await client.connect2stream({'event_types': self.events})
-        self.client = client
+        conn = await get_connection()
+        pairs = ((stream['exchange'], stream['queue']),
+                 (stream.get('output_exchange'), stream.get('output_queue')))
+        for exchange_name, queue_name in pairs:
+            if not queue_name:
+                continue
+            exc = tcexchange.Exchange(exchange_name, connection=conn,
+                                      exchange_type='topic')
+            consumer = await exc.consume_queue(queue_name, timeout=100)
+            self.consumers.append(consumer)
+
         self._connected = True
 
     def _disconnect(self):
-        self.client.disconnect()
         self._connected = False
+        self.consumers = []
 
     def _get_repo_id(self, body):
         if 'build' in body.keys():
@@ -97,26 +127,30 @@ class StreamConnector(LoggerMixin):
     async def _listen(self):
 
         await self._connect()
-        while self._connected:
-            response = await self.client.get_response()
-            body = response.get('body')
-            if body is None:
-                self.log('Bad data from stream. Skipping',
-                         level='warning')
-                break
+        await gather(*[self._consume(consumer) for consumer in self.consumers])
 
-            repo_id = self._get_repo_id(body)
-            event = body.get('event_type')
-            # there are the events that don't need a repo_id to be
-            # delivered for the client.
-            no_repo_events = ['repo_status_changed', 'buildset_started',
-                              'buildset_finished', 'buildset_added']
+    async def _consume(self, consumer):
+        async with consumer:
+            while self._connected:
+                try:
+                    msg = await consumer.fetch_message(
+                        cancel_on_timeout=False)
+                except ConsumerTimeout:
+                    continue
+                await msg.acknowledge()
+                self._handle_body(msg.body)
 
-            self.log('message {} arrived for {}'.format(event, repo_id),
-                     level='debug')
-            if repo_id == self.repo_id or (event in no_repo_events and
-                                           self.repo_id == self.NONE_REPO_ID):
-                message_arrived.send(repo_id, **body)
+    def _handle_body(self, body):
+        event = body.get('event_type')
+        if event not in self.events:
+            return
+
+        repo_id = self._get_repo_id(body)
+        self.log('message {} arrived for {}'.format(event, repo_id),
+                 level='debug')
+        if repo_id == self.repo_id or (event in NO_REPO_EVENTS and
+                                       self.repo_id == self.NONE_REPO_ID):
+            message_arrived.send(repo_id, **body)
 
     @classmethod
     async def _prepare_instance(cls, user, repo_id, events):

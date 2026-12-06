@@ -32,5 +32,11 @@ Config values
 * ``MASTER_USES_SSL`` - Indicates if the master uses ssl connection
   Environment variable: ``MASTER_USES_SSL``
 
-* ``VALIDADES_CERT_MASTER`` - Validate the master ssl certificate?
-  Environment variable: ``VALIDATE_MASTER_CERTS``
+* ``VALIDATE_CERT_MASTER`` - Validate the master ssl certificate?
+  Environment variable: ``VALIDATE_CERT_MASTER``
+
+* ``RABBITMQ_CONNECTION`` - Settings of the broker connection, passed to
+  ``asyncamqp.connect()``. The webui consumes the ui stream from the broker,
+  so it needs the same broker the master publishes to.
+  Environment variables: ``AMQPHOST``, ``AMQPPORT``, ``AMQPLOGIN``,
+  ``AMQPVIRTUALHOST``, ``AMQPASSWORD``

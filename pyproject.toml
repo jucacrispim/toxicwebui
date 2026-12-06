@@ -20,7 +20,7 @@ dependencies = [
     'tornado==6.3.2',
     'pyrocumulus==0.12.9',
     'toxiccore==0.14.0',
-    'toxiccommon==0.12.0',
+    'toxiccommon==0.14.0',
 ]
 
 classifiers = [

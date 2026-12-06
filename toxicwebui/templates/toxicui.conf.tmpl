@@ -8,6 +8,23 @@ HOLE_HOST = os.environ.get('HOLE_HOST', '127.0.0.1')
 HOLE_PORT = int(os.environ.get('HOLE_PORT', 6666))
 HOLE_TOKEN = os.environ.get('HOLE_TOKEN', '{{HOLE_TOKEN}}')
 
+AMQP_HOST = os.environ.get('AMQPHOST', 'localhost')
+AMQP_PORT = int(os.environ.get('AMQPPORT', 5672))
+AMQP_LOGIN = os.environ.get('AMQPLOGIN')
+AMQP_VIRTUALHOST = os.environ.get('AMQPVIRTUALHOST')
+AMQP_PASSWORD = os.environ.get('AMQPASSWORD')
+
+RABBITMQ_CONNECTION = {'host': AMQP_HOST, 'port': AMQP_PORT}
+
+if AMQP_LOGIN:
+    RABBITMQ_CONNECTION['login'] = AMQP_LOGIN
+
+if AMQP_VIRTUALHOST:
+    RABBITMQ_CONNECTION['virtualhost'] = AMQP_VIRTUALHOST
+
+if AMQP_PASSWORD:
+    RABBITMQ_CONNECTION['password'] = AMQP_PASSWORD
+
 # pyrocumulus/tornado settings
 TORNADO_PORT = int(os.environ.get('WEBUI_PORT', 8888))
 TORNADO_OPTS = {

@@ -1,6 +1,17 @@
 Changelog
 =========
 
+* v0.13.0
+
+  - The web ui consumes the stream queues from the broker instead of
+    keeping a hole connection open. The master answers a stream request
+    with the names of the queues and closes.
+  - The ``event_types`` filter moved here: the queue carries every event of
+    the repositories of the account.
+  - ``RABBITMQ_CONNECTION`` in ``toxicui.conf``. It reads ``AMQPHOST``,
+    ``AMQPPORT``, ``AMQPLOGIN``, ``AMQPVIRTUALHOST`` and ``AMQPASSWORD``.
+  - Requires ``toxiccommon==0.14.0``.
+
 * v0.12.0
 
   - Bind the ToxicBuild user id to the oauth ``state`` in the import urls
