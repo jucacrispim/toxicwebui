@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>caged · build #128 · ToxicBuild</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('toxic-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="repos.html">
+      <img class="brand-logo" src="img/logo.svg" alt="ToxicBuild">
+    </a>
+
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="repos.html">Repositories</a>
+      <span class="sep">/</span>
+      <a href="waterfall.html">caged</a>
+      <span class="sep">/</span>
+      <span class="current">build #128</span>
+    </nav>
+
+    <span class="topbar-spacer"></span>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">
+        <svg class="icon"><use href="sprite.svg#moon"/></svg>
+      </button>
+
+      <details class="usermenu">
+        <summary>
+          <svg class="icon"><use href="sprite.svg#user"/></svg>
+          root
+          <svg class="icon"><use href="sprite.svg#chevron-down"/></svg>
+        </summary>
+        <div class="usermenu-panel">
+          <div class="who">
+            <strong>root</strong>
+            root@toxicbuild.local
+          </div>
+          <a class="menu-item" href="settings-user.html">
+            <svg class="icon"><use href="sprite.svg#sliders"/></svg> User settings
+          </a>
+          <a class="menu-item" href="settings-ui.html">
+            <svg class="icon"><use href="sprite.svg#terminal"/></svg> UI settings
+          </a>
+          <a class="menu-item" href="login.html">
+            <svg class="icon"><use href="sprite.svg#logout"/></svg> Logout
+          </a>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <div class="page-head">
+        <div>
+          <h1 style="view-transition-name: repo-caged">caged</h1>
+          <p class="lead">
+            <a href="waterfall.html">Waterfall</a> · buildset
+            <span class="mono">4d1e9b7</span>
+          </p>
+        </div>
+        <div class="page-tools">
+          <a class="btn" href="#">
+            <svg class="icon"><use href="sprite.svg#refresh"/></svg> Rerun
+          </a>
+          <a class="btn" href="waterfall.html">
+            <svg class="icon"><use href="sprite.svg#x"/></svg> Close
+          </a>
+        </div>
+      </div>
+
+      <section class="card" data-status="fail">
+        <div class="card-head">
+          <h2 class="build-title">
+            Build #128
+            <span class="pill" data-status="fail">
+              <svg class="icon"><use href="sprite.svg#x"/></svg> failed
+            </span>
+          </h2>
+          <span class="muted">slave local-slave · finished 1 hour ago</span>
+        </div>
+
+        <div class="build-head">
+          <div>
+            <div class="build-meta">
+              <div>
+                <div class="muted">Builder</div>
+                <strong>functional</strong>
+              </div>
+              <div>
+                <div class="muted">Started at</div>
+                <span class="mono">2026-12-06 04:12:08</span>
+              </div>
+              <div>
+                <div class="muted">Duration</div>
+                <span class="mono">48s</span>
+              </div>
+              <div>
+                <div class="muted">Steps</div>
+                <span class="mono">4</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="commit-box">
+            <div class="commit-subject">Deny openat2 with RESOLVE_NO_XDEV on the shared tmp</div>
+            <dl class="kv">
+              <dt>commit</dt>
+              <dd><button class="hash" data-copy="4d1e9b7" title="Copy commit hash">4d1e9b7</button></dd>
+              <dt>author</dt>
+              <dd>Juca Crispim &lt;juca@poraodojuca.dev&gt;</dd>
+              <dt>branch</dt>
+              <dd class="mono">main</dd>
+            </dl>
+          </div>
+        </div>
+      </section>
+
+      <div class="steps">
+
+        <details class="step" data-status="success">
+          <summary>
+            <svg class="icon step-caret"><use href="sprite.svg#chevron-right"/></svg>
+            <span class="step-name">setup</span>
+            <span class="step-cmd">git clone --depth 1 · go mod download</span>
+            <span class="step-spacer"></span>
+            <span class="pill" data-status="success">
+              <svg class="icon"><use href="sprite.svg#check"/></svg> success
+            </span>
+            <span class="dur">11s</span>
+          </summary>
+          <div class="step-body">
+            <div class="term-bar">
+              <span class="term-dot"></span><span class="term-dot"></span>
+              <span class="term-title">setup</span>
+              <button class="term-btn" data-follow>
+                <svg class="icon"><use href="sprite.svg#arrow-down"/></svg> Follow
+              </button>
+            </div>
+            <pre class="term"><span class="dim">Cloning into 'caged'...</span>
+remote: Enumerating objects: 214, done.
+remote: Counting objects: 100% (214/214), done.
+<span class="ok">Resolving deltas: 100% (118/118), done.</span>
+
+<span class="prompt">$</span> go mod download
+<span class="ok">downloaded 42 modules</span></pre>
+          </div>
+        </details>
+
+        <details class="step" data-status="success">
+          <summary>
+            <svg class="icon step-caret"><use href="sprite.svg#chevron-right"/></svg>
+            <span class="step-name">build</span>
+            <span class="step-cmd">make build</span>
+            <span class="step-spacer"></span>
+            <span class="pill" data-status="success">
+              <svg class="icon"><use href="sprite.svg#check"/></svg> success
+            </span>
+            <span class="dur">1m 18s</span>
+          </summary>
+          <div class="step-body">
+            <div class="term-bar">
+              <span class="term-dot"></span><span class="term-dot"></span>
+              <span class="term-title">build</span>
+              <button class="term-btn" data-follow>
+                <svg class="icon"><use href="sprite.svg#arrow-down"/></svg> Follow
+              </button>
+            </div>
+            <pre class="term"><span class="prompt">$</span> make build
+go build -trimpath -ldflags "-s -w" -o bin/caged ./cmd/caged
+go build -trimpath -ldflags "-s -w" -o bin/caged-run ./cmd/caged-run
+<span class="ok">build ok in 74.2s</span></pre>
+          </div>
+        </details>
+
+        <details class="step" data-status="success">
+          <summary>
+            <svg class="icon step-caret"><use href="sprite.svg#chevron-right"/></svg>
+            <span class="step-name">lint</span>
+            <span class="step-cmd">golangci-lint run ./...</span>
+            <span class="step-spacer"></span>
+            <span class="pill" data-status="success">
+              <svg class="icon"><use href="sprite.svg#check"/></svg> success
+            </span>
+            <span class="dur">13s</span>
+          </summary>
+          <div class="step-body">
+            <div class="term-bar">
+              <span class="term-dot"></span><span class="term-dot"></span>
+              <span class="term-title">lint</span>
+              <button class="term-btn" data-follow>
+                <svg class="icon"><use href="sprite.svg#arrow-down"/></svg> Follow
+              </button>
+            </div>
+            <pre class="term"><span class="prompt">$</span> golangci-lint run ./...
+<span class="ok">0 issues.</span></pre>
+          </div>
+        </details>
+
+        <details class="step" data-status="fail" open>
+          <summary>
+            <svg class="icon step-caret"><use href="sprite.svg#chevron-right"/></svg>
+            <span class="step-name">functional</span>
+            <span class="step-cmd">pytest tests/functional -q</span>
+            <span class="step-spacer"></span>
+            <span class="pill" data-status="fail">
+              <svg class="icon"><use href="sprite.svg#x"/></svg> failed
+            </span>
+            <span class="dur">48s</span>
+          </summary>
+          <div class="step-body">
+            <div class="term-bar">
+              <span class="term-dot"></span><span class="term-dot"></span>
+              <span class="term-title">functional · test_symlink_escaping_root_dir</span>
+              <button class="term-btn" data-follow>
+                <svg class="icon"><use href="sprite.svg#arrow-down"/></svg> Follow
+              </button>
+            </div>
+            <pre class="term"><span class="prompt">$</span> pytest tests/functional -q
+....................<span class="err">F</span>...
+<span class="dim">============================= FAILURES =============================</span>
+<span class="err">_ test_symlink_escaping_root_dir _</span>
+
+tmp_path = PosixPath('/tmp/pytest-of-runner/pytest-8123/test_symlink0')
+
+    def test_symlink_escaping_root_dir(tmp_path):
+        outside = tmp_path.parent / 'outside.txt'
+        outside.write_text('secret')
+        link = tmp_path / 'link'
+        link.symlink_to(outside)
+
+        with sandbox(tmp_path) as sb:
+&gt;           assert sb.read('link') == ''
+<span class="err">E           AssertionError: assert 'secret' == ''</span>
+<span class="err">E            +  where 'secret' = read('link')</span>
+
+<span class="dim">tests/functional/test_fs.py:88: AssertionError</span>
+<span class="dim">====================== short test summary info =====================</span>
+<span class="err">FAILED tests/functional/test_fs.py::test_symlink_escaping_root_dir</span>
+<span class="err">1 failed, 23 passed in 46.71s</span></pre>
+          </div>
+        </details>
+
+        <details class="step" data-status="pending">
+          <summary>
+            <svg class="icon step-caret"><use href="sprite.svg#chevron-right"/></svg>
+            <span class="step-name">docs</span>
+            <span class="step-cmd">sphinx-build -b html docs</span>
+            <span class="step-spacer"></span>
+            <span class="pill pill-plain">
+              <svg class="icon"><use href="sprite.svg#dot"/></svg> not run
+            </span>
+            <span class="dur">queued</span>
+          </summary>
+          <div class="step-body">
+            <div class="term-bar">
+              <span class="term-dot"></span><span class="term-dot"></span>
+              <span class="term-title">docs</span>
+            </div>
+            <pre class="term"><span class="dim">The step did not run: an earlier step failed.</span></pre>
+          </div>
+        </details>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

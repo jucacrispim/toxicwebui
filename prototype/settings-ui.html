@@ -1,0 +1,131 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>UI settings · ToxicBuild</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('toxic-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="repos.html">
+      <img class="brand-logo" src="img/logo.svg" alt="ToxicBuild">
+    </a>
+
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="repos.html">Repositories</a>
+      <span class="sep">/</span>
+      <span class="current">UI settings</span>
+    </nav>
+
+    <span class="topbar-spacer"></span>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">
+        <svg class="icon"><use href="sprite.svg#moon"/></svg>
+      </button>
+
+      <details class="usermenu">
+        <summary>
+          <svg class="icon"><use href="sprite.svg#user"/></svg>
+          root
+          <svg class="icon"><use href="sprite.svg#chevron-down"/></svg>
+        </summary>
+        <div class="usermenu-panel">
+          <div class="who">
+            <strong>root</strong>
+            root@toxicbuild.local
+          </div>
+          <a class="menu-item" href="settings-user.html">
+            <svg class="icon"><use href="sprite.svg#sliders"/></svg> User settings
+          </a>
+          <a class="menu-item" href="settings-ui.html">
+            <svg class="icon"><use href="sprite.svg#terminal"/></svg> UI settings
+          </a>
+          <a class="menu-item" href="login.html">
+            <svg class="icon"><use href="sprite.svg#logout"/></svg> Logout
+          </a>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <div class="page-head">
+        <div>
+          <h1>UI settings</h1>
+          <p class="lead">Language and theme used by the interface.</p>
+        </div>
+
+        <ul class="tabs">
+          <li><a class="tab" href="manage.html">Manage repositories</a></li>
+          <li><a class="tab" href="manage-slaves.html">Manage slaves</a></li>
+          <li><a class="tab is-active" href="settings-ui.html">UI settings</a></li>
+          <li><a class="tab" href="settings-user.html">User settings</a></li>
+        </ul>
+      </div>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>Interface</h2>
+        </div>
+
+        <form method="post" action="#">
+          <div class="card-body">
+            <div class="form-grid">
+
+              <div class="field">
+                <label for="locale">Language</label>
+                <select class="select" id="locale" name="locale">
+                  <option value="en_US">English</option>
+                  <option value="pt_BR">Português</option>
+                </select>
+              </div>
+
+              <div class="field">
+                <label for="date-format">Date format</label>
+                <select class="select" id="date-format" name="date_format">
+                  <option value="%Y-%m-%d %H:%M">2026-12-06 19:20</option>
+                  <option value="%d/%m/%Y %H:%M">06/12/2026 19:20</option>
+                  <option value="%m/%d/%Y %I:%M %p">12/06/2026 07:20 PM</option>
+                </select>
+              </div>
+
+              <div class="field span-2">
+                <label class="switch" for="use-dark-theme">
+                  <input type="checkbox" id="use-dark-theme" data-theme-switch>
+                  <span class="switch-track"></span>
+                  Use dark theme
+                </label>
+                <span class="field-hint">
+                  The same setting as the button in the topbar. It is stored in
+                  this browser, not on the server.
+                </span>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <a class="btn" href="repos.html">Cancel</a>
+            <button class="btn btn-primary" type="submit">Save changes</button>
+          </div>
+        </form>
+      </section>
+
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

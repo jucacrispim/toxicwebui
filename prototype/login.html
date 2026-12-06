@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Sign in · ToxicBuild</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    // must run before paint, otherwise the page flashes the wrong theme
+    (function () {
+      var t = localStorage.getItem('toxic-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="centered">
+
+  <main class="login">
+    <a class="brand" href="login.html">
+      <img class="brand-logo" src="img/logo.svg" alt="ToxicBuild">
+      <span class="badge-version">0.13.0</span>
+    </a>
+
+    <h1>Sign in</h1>
+    <p class="lead">Use the account created by <code>toxicbuild setup</code>.</p>
+
+    <div class="alert alert-error" role="alert" hidden>
+      <svg class="icon"><use href="sprite.svg#alert"/></svg>
+      <span>Invalid email or password.</span>
+    </div>
+
+    <form method="post" action="#">
+      <div class="field">
+        <label for="email">Email</label>
+        <input class="input" type="email" id="email" name="email"
+               autocomplete="username" value="root@toxicbuild.local" required>
+      </div>
+
+      <div class="field">
+        <label for="password">Password</label>
+        <input class="input" type="password" id="password" name="password"
+               autocomplete="current-password" value="toxicroot" required>
+      </div>
+
+      <button class="btn btn-primary" type="submit">
+        <svg class="icon"><use href="sprite.svg#logout"/></svg>
+        Sign in
+      </button>
+    </form>
+
+    <div class="defaults">
+      The account comes from the setup defaults:
+      <code>root@toxicbuild.local</code> / <code>toxicroot</code>.
+    </div>
+
+    <div class="login-foot">
+      <a href="#">Forgot your password?</a>
+      <a href="repos.html">Skip to the UI &rarr;</a>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

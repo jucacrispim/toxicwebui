@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Manage slaves · ToxicBuild</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('toxic-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="repos.html">
+      <img class="brand-logo" src="img/logo.svg" alt="ToxicBuild">
+    </a>
+
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="repos.html">Repositories</a>
+      <span class="sep">/</span>
+      <span class="current">Manage slaves</span>
+    </nav>
+
+    <span class="topbar-spacer"></span>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">
+        <svg class="icon"><use href="sprite.svg#moon"/></svg>
+      </button>
+
+      <details class="usermenu">
+        <summary>
+          <svg class="icon"><use href="sprite.svg#user"/></svg>
+          root
+          <svg class="icon"><use href="sprite.svg#chevron-down"/></svg>
+        </summary>
+        <div class="usermenu-panel">
+          <div class="who">
+            <strong>root</strong>
+            root@toxicbuild.local
+          </div>
+          <a class="menu-item" href="settings-user.html">
+            <svg class="icon"><use href="sprite.svg#sliders"/></svg> User settings
+          </a>
+          <a class="menu-item" href="settings-ui.html">
+            <svg class="icon"><use href="sprite.svg#terminal"/></svg> UI settings
+          </a>
+          <a class="menu-item" href="login.html">
+            <svg class="icon"><use href="sprite.svg#logout"/></svg> Logout
+          </a>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <div class="page-head">
+        <div>
+          <h1>Manage slaves</h1>
+          <p class="lead">3 slaves · 1 ready · 1 running · 1 on demand</p>
+        </div>
+        <div class="page-tools">
+          <label class="search">
+            <svg class="icon"><use href="sprite.svg#search"/></svg>
+            <input type="search" placeholder="Filter slaves" aria-label="Filter slaves">
+          </label>
+
+          <a class="btn btn-primary" href="slave-add.html">
+            <svg class="icon"><use href="sprite.svg#plus"/></svg> Add slave
+          </a>
+        </div>
+
+        <ul class="tabs">
+          <li><a class="tab" href="manage.html">Manage repositories</a></li>
+          <li><a class="tab is-active" href="manage-slaves.html">Manage slaves</a></li>
+          <li><a class="tab" href="settings-ui.html">UI settings</a></li>
+          <li><a class="tab" href="settings-user.html">User settings</a></li>
+        </ul>
+      </div>
+
+      <div class="manage-grid">
+
+        <section class="card">
+          <div class="slave-table-head">
+            <span>Slave</span>
+            <span>Address</span>
+            <span>Status</span>
+            <span></span>
+          </div>
+
+          <div class="slave-table-row">
+            <span class="slave-table-name"><a href="slave-details.html">local-slave</a></span>
+            <span class="slave-table-addr">localhost:7777</span>
+            <span class="slave-table-status">
+              <span class="pill" data-status="success">
+                <svg class="icon"><use href="sprite.svg#check"/></svg> ready
+              </span>
+            </span>
+            <span class="slave-table-link"><a href="slave-details.html">Settings</a></span>
+          </div>
+
+          <div class="slave-table-row">
+            <span class="slave-table-name"><a href="slave-details.html">staging-slave</a></span>
+            <span class="slave-table-addr">10.0.0.12:7777</span>
+            <span class="slave-table-status">
+              <span class="pill" data-status="running">
+                <span class="spinner"></span> running
+              </span>
+            </span>
+            <span class="slave-table-link"><a href="slave-details.html">Settings</a></span>
+          </div>
+
+          <div class="slave-table-row">
+            <span class="slave-table-name"><a href="slave-details.html">ec2-builder</a></span>
+            <span class="slave-table-addr">10.0.0.31:7777</span>
+            <span class="slave-table-status">
+              <span class="pill" data-status="pending">
+                <svg class="icon"><use href="sprite.svg#dot"/></svg> on demand
+              </span>
+            </span>
+            <span class="slave-table-link"><a href="slave-details.html">Settings</a></span>
+          </div>
+        </section>
+
+        <aside class="card help-card">
+          <div class="card-head">
+            <h2>About slaves</h2>
+          </div>
+          <div class="card-body">
+            <p>
+              Slaves are the ones that actually do the work. They execute the
+              builds and send the results back to the master when they are done.
+            </p>
+            <p>Without a slave you cannot execute builds.</p>
+            <div class="help-seealso">
+              <span class="muted">See also</span>
+              <ul>
+                <li><a href="#">Slave configuration</a></li>
+              </ul>
+            </div>
+          </div>
+        </aside>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,208 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>local-slave · Settings · ToxicBuild</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('toxic-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="repos.html">
+      <img class="brand-logo" src="img/logo.svg" alt="ToxicBuild">
+    </a>
+
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="repos.html">Repositories</a>
+      <span class="sep">/</span>
+      <a href="manage-slaves.html">Slaves</a>
+      <span class="sep">/</span>
+      <span class="current">local-slave</span>
+    </nav>
+
+    <span class="topbar-spacer"></span>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">
+        <svg class="icon"><use href="sprite.svg#moon"/></svg>
+      </button>
+
+      <details class="usermenu">
+        <summary>
+          <svg class="icon"><use href="sprite.svg#user"/></svg>
+          root
+          <svg class="icon"><use href="sprite.svg#chevron-down"/></svg>
+        </summary>
+        <div class="usermenu-panel">
+          <div class="who">
+            <strong>root</strong>
+            root@toxicbuild.local
+          </div>
+          <a class="menu-item" href="settings-user.html">
+            <svg class="icon"><use href="sprite.svg#sliders"/></svg> User settings
+          </a>
+          <a class="menu-item" href="settings-ui.html">
+            <svg class="icon"><use href="sprite.svg#terminal"/></svg> UI settings
+          </a>
+          <a class="menu-item" href="login.html">
+            <svg class="icon"><use href="sprite.svg#logout"/></svg> Logout
+          </a>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <div class="page-head">
+        <div>
+          <h1>local-slave</h1>
+          <p class="lead">
+            <span class="mono">localhost:7777</span> · last seen 12 seconds ago
+          </p>
+        </div>
+        <div class="page-tools">
+          <span class="pill" data-status="success">
+            <svg class="icon"><use href="sprite.svg#check"/></svg> ready
+          </span>
+          <a class="btn" href="manage-slaves.html">
+            <svg class="icon"><use href="sprite.svg#repo"/></svg> All slaves
+          </a>
+        </div>
+      </div>
+
+      <div class="section-stack">
+
+        <!-- connection --------------------------------------------- -->
+        <section class="card">
+          <div class="card-head">
+            <h2>Connection</h2>
+            <span class="muted">3 repositories assigned</span>
+          </div>
+
+          <form method="post" action="#">
+            <div class="card-body">
+              <div class="form-grid">
+
+                <div class="field span-2">
+                  <label for="slave-name">Name</label>
+                  <input class="input" type="text" id="slave-name" name="name"
+                         value="local-slave" autocomplete="off" required>
+                  <span class="field-hint">
+                    Renaming the slave also changes the name a build is
+                    dispatched to.
+                  </span>
+                </div>
+
+                <div class="field">
+                  <label for="slave-host">Host</label>
+                  <input class="input" type="text" id="slave-host" name="host"
+                         value="localhost" required>
+                </div>
+
+                <div class="field">
+                  <label for="slave-port">Port</label>
+                  <input class="input input-narrow" type="number" id="slave-port"
+                         name="port" value="7777" min="1" max="65535" required>
+                </div>
+
+                <div class="field span-2">
+                  <label for="slave-token">Token</label>
+                  <input class="input mono" type="text" id="slave-token"
+                         name="token" value="4b7d0f1c9a2e" spellcheck="false"
+                         autocomplete="off" required>
+                  <span class="field-hint">
+                    The token was generated when toxicslave was installed.
+                  </span>
+                </div>
+
+                <div class="field span-2">
+                  <label>Connection</label>
+                  <div class="kv-list">
+                    <label class="switch" for="slave-use-ssl">
+                      <input type="checkbox" id="slave-use-ssl" name="use_ssl" checked>
+                      <span class="switch-track"></span>
+                      Use SSL
+                    </label>
+                    <label class="switch" for="slave-validate-cert">
+                      <input type="checkbox" id="slave-validate-cert" name="validate_cert">
+                      <span class="switch-track"></span>
+                      Validate certificate
+                    </label>
+                    <span class="field-hint">
+                      Leave the certificate unchecked when the slave uses a self
+                      signed one.
+                    </span>
+                  </div>
+                </div>
+
+                <div class="field span-2">
+                  <label class="switch" for="slave-on-demand">
+                    <input type="checkbox" id="slave-on-demand" name="on_demand" checked>
+                    <span class="switch-track"></span>
+                    On demand
+                  </label>
+                  <span class="field-hint">
+                    The slave has an EC2 instance that starts and stops with the
+                    build.
+                  </span>
+                </div>
+
+                <div class="field">
+                  <label for="slave-instance-id">Instance id</label>
+                  <input class="input mono" type="text" id="slave-instance-id"
+                         name="instance_id" value="i-0a3f8c9d2b1e" spellcheck="false">
+                  <span class="field-hint">Only used with on demand.</span>
+                </div>
+
+                <div class="field">
+                  <label for="slave-region">Region</label>
+                  <input class="input mono" type="text" id="slave-region"
+                         name="region" value="us-east-1" spellcheck="false">
+                  <span class="field-hint">Only used with on demand.</span>
+                </div>
+
+              </div>
+            </div>
+
+            <div class="form-actions">
+              <a class="btn" href="manage-slaves.html">Cancel</a>
+              <button class="btn btn-primary" type="submit">Save changes</button>
+            </div>
+          </form>
+        </section>
+
+        <!-- danger -------------------------------------------------- -->
+        <section class="card danger-card" data-status="fail">
+          <div class="card-head">
+            <h2>Danger zone</h2>
+          </div>
+          <div class="card-body">
+            <div class="danger-row">
+              <p class="muted">
+                Deleting the slave removes it from the repositories it serves.
+                Builds that would be dispatched to it stop being scheduled.
+              </p>
+              <button class="btn btn-danger" type="button">
+                <svg class="icon"><use href="sprite.svg#x"/></svg> Delete slave
+              </button>
+            </div>
+          </div>
+        </section>
+
+      </div>
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

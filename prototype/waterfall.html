@@ -1,0 +1,250 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>tupi · Waterfall · ToxicBuild</title>
+  <link rel="stylesheet" href="fonts/fonts.css">
+  <link rel="stylesheet" href="style.css">
+  <script>
+    (function () {
+      var t = localStorage.getItem('toxic-theme');
+      if (t) document.documentElement.dataset.theme = t;
+    })();
+  </script>
+</head>
+<body class="app">
+
+  <header class="topbar">
+    <a class="brand" href="repos.html">
+      <img class="brand-logo" src="img/logo.svg" alt="ToxicBuild">
+    </a>
+
+    <nav class="crumb" aria-label="Breadcrumb">
+      <a href="repos.html">Repositories</a>
+      <span class="sep">/</span>
+      <span class="current">tupi</span>
+      <span class="sep">/</span>
+      <span class="current">waterfall</span>
+    </nav>
+
+    <span class="topbar-spacer"></span>
+
+    <div class="topbar-actions">
+      <button class="icon-btn" data-theme-toggle aria-label="Switch theme">
+        <svg class="icon"><use href="sprite.svg#moon"/></svg>
+      </button>
+
+      <details class="usermenu">
+        <summary>
+          <svg class="icon"><use href="sprite.svg#user"/></svg>
+          root
+          <svg class="icon"><use href="sprite.svg#chevron-down"/></svg>
+        </summary>
+        <div class="usermenu-panel">
+          <div class="who">
+            <strong>root</strong>
+            root@toxicbuild.local
+          </div>
+          <a class="menu-item" href="settings-user.html">
+            <svg class="icon"><use href="sprite.svg#sliders"/></svg> User settings
+          </a>
+          <a class="menu-item" href="settings-ui.html">
+            <svg class="icon"><use href="sprite.svg#terminal"/></svg> UI settings
+          </a>
+          <a class="menu-item" href="login.html">
+            <svg class="icon"><use href="sprite.svg#logout"/></svg> Logout
+          </a>
+        </div>
+      </details>
+    </div>
+  </header>
+
+  <main class="main">
+    <div class="main-inner">
+
+      <div class="page-head">
+        <div>
+          <h1 style="view-transition-name: repo-tupi">tupi</h1>
+          <p class="lead">
+            <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> master</span>
+            · last buildset 12 minutes ago
+          </p>
+        </div>
+        <div class="page-tools">
+          <a class="btn" href="repos.html" title="Summary">
+            <svg class="icon"><use href="sprite.svg#repo"/></svg> Summary
+          </a>
+          <a class="btn btn-primary" href="#">
+            <svg class="icon"><use href="sprite.svg#play"/></svg> Run buildset
+          </a>
+        </div>
+      </div>
+
+      <div class="waterfall-wrap">
+        <table class="waterfall">
+          <thead>
+            <tr>
+              <th class="wf-commit" scope="col">Buildset</th>
+              <th scope="col">build</th>
+              <th scope="col">lint</th>
+              <th scope="col">functional</th>
+              <th scope="col">docs</th>
+            </tr>
+          </thead>
+          <tbody>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Fix the symlink escape when the target is outside root_dir</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> master</span>
+                  <span class="mono">8f3a2c1</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 4m 56s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 20s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="lint · success · 12s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="functional · success · 3m 04s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="docs · success · 20s"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Hold the directory lock until the walk is done</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> master</span>
+                  <span class="mono">3c2b1a9</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 5m 12s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 22s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="lint · success · 12s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="functional · success · 3m 18s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="docs · success · 20s"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Append root_dir to a symlink that points outside</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> fix/symlink</span>
+                  <span class="mono">9e7d4f2</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 4m 48s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 19s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="lint · success · 13s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="functional · success · 2m 56s"></a></td>
+              <td><a class="square is-pending" href="build.html" title="docs · pending"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Rename the sandbox test fixture</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> chore/fixtures</span>
+                  <span class="mono">7a1c8b3</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 3m 10s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 15s"></a></td>
+              <td><a class="square" data-status="fail" href="build.html" title="lint · failed · 9s"></a></td>
+              <td><a class="square is-pending" href="build.html" title="functional · skipped"></a></td>
+              <td><a class="square is-pending" href="build.html" title="docs · skipped"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Drop the unused capability from the bounding set</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> master</span>
+                  <span class="mono">1b6e5d0</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 5m 01s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 24s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="lint · success · 12s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="functional · success · 3m 05s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="docs · success · 20s"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Wire the report descriptor through Run</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> master</span>
+                  <span class="mono">5f2c0a4</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 6m 33s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 31s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="lint · success · 12s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="functional · success · 5m 10s"></a></td>
+              <td><a class="square" data-status="exception" href="build.html" title="docs · exception · 4s"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Add the seccomp working notes</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> docs/seccomp</span>
+                  <span class="mono">2d9b7e1</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 2m 44s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="success" href="build.html" title="build · success · 1m 12s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="lint · success · 11s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="functional · success · 1m 01s"></a></td>
+              <td><a class="square" data-status="success" href="build.html" title="docs · success · 20s"></a></td>
+            </tr>
+
+            <tr>
+              <td class="wf-commit">
+                <span class="wf-title">
+                  <a href="build.html">Bump the golangci config</a>
+                </span>
+                <span class="wf-meta">
+                  <span class="branch"><svg class="icon"><use href="sprite.svg#git"/></svg> master</span>
+                  <span class="mono">0c8a3f6</span>
+                  <span><svg class="icon"><use href="sprite.svg#clock"/></svg> 1m 58s</span>
+                </span>
+              </td>
+              <td><a class="square" data-status="running" href="build.html" title="build · running · 40s"></a></td>
+              <td><a class="square is-pending" href="build.html" title="lint · queued"></a></td>
+              <td><a class="square is-pending" href="build.html" title="functional · queued"></a></td>
+              <td><a class="square is-pending" href="build.html" title="docs · queued"></a></td>
+            </tr>
+
+          </tbody>
+        </table>
+      </div>
+
+      <div class="wf-legend">
+        <span class="item"><span class="square" data-status="success"></span> success</span>
+        <span class="item"><span class="square" data-status="fail"></span> fail</span>
+        <span class="item"><span class="square" data-status="exception"></span> exception</span>
+        <span class="item"><span class="square is-running" data-status="running"></span> running</span>
+        <span class="item"><span class="square is-pending"></span> pending / skipped</span>
+      </div>
+
+    </div>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
