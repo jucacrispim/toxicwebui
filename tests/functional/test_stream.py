@@ -43,7 +43,7 @@ from toxiccommon.interfaces import (BaseInterface, RepositoryInterface,
 from toxicwebui import settings
 from toxicwebui.connectors import StreamConnector
 
-from tests import async_test
+from tests import TEST_DATA_DIR, async_test
 from tests.functional import (REPO_DIR, create_root_user, drop_test_data,
                               start_master, start_poller, start_secrets,
                               start_slave, stop_master, stop_poller,
@@ -55,6 +55,29 @@ CLONE_TIMEOUT = int(os.environ.get('FUNCTESTS_CLONE_TIMEOUT', 120))
 BUILD_TIMEOUT = int(os.environ.get('FUNCTESTS_BUILD_TIMEOUT', 180))
 EVENT_TIMEOUT = int(os.environ.get('FUNCTESTS_EVENT_TIMEOUT', 60))
 STEP = 0.1
+
+LOG_FILES = ('toxicmaster.log', 'toxicslave.log', 'toxicpoller.log')
+LOG_TAIL_LINES = 40
+
+
+def _log_tail():
+    """Returns the end of the daemons logs to explain a timeout.
+
+    A functional test that fails on a timeout says nothing about why, and
+    the logs of the processes are the only place where the reason is. It
+    returns an empty string when the logs are not there.
+    """
+
+    out = []
+    for name in LOG_FILES:
+        path = os.path.join(TEST_DATA_DIR, name)
+        if not os.path.exists(path):
+            continue
+        with open(path, errors='replace') as f:
+            lines = f.readlines()[-LOG_TAIL_LINES:]
+        out.append('\n--- {} ---\n{}'.format(name, ''.join(lines)))
+
+    return ''.join(out)
 
 
 def setUpModule():
@@ -176,7 +199,7 @@ class UiStreamTest(TestCase):
 
         # everything from here on belongs to the build this class starts
         cls.build_start = len(cls.received)
-        await cls.repo.start_build('master', builder_name_or_id='builder-1')
+        await cls._start_build(cls.repo)
         await wait_build(cls.received, cls.build_start, timeout=BUILD_TIMEOUT)
 
     @classmethod
@@ -216,26 +239,57 @@ class UiStreamTest(TestCase):
 
     @classmethod
     async def _wait_clone(cls, repo):
-        """Waits for the code and for the first buildset of the repository.
+        """Waits until the slave has the code of the repository.
 
-        ``start_build`` needs the revision the first buildset is made of,
-        so both have to be there before the class starts a build.
+        The check is on ``clone_status``, not on ``status``: ``status``
+        reports the status of the last buildset once one finishes, so it
+        leaves ``ready`` before the first buildset ends. ``last_buildset``
+        is not a reliable test either, because an empty reference becomes
+        an interface instance here, which is always truthy.
         """
 
         ticks = int(CLONE_TIMEOUT / STEP)
+        current = None
         while ticks > 0:
             current = await RepositoryInterface.get(cls.user,
                                                     id=str(repo.id))
-            if current.status == 'clone-exception':
-                assert False, 'the slave could not clone {}'.format(
-                    repo.url)
-            if current.status == 'ready' and current.last_buildset:
+            if current.clone_status == 'clone-exception':
+                assert False, 'the slave could not clone {}{}'.format(
+                    repo.url, _log_tail())
+            if current.clone_status == 'ready':
                 return current
             await asyncio.sleep(STEP)
             ticks -= 1
 
-        assert False, 'the repository was not cloned in {}s'.format(
-            CLONE_TIMEOUT)
+        assert False, (
+            'the repository was not cloned in {}s (clone_status={!r} '
+            'status={!r}){}').format(CLONE_TIMEOUT,
+                                     getattr(current, 'clone_status', None),
+                                     getattr(current, 'status', None),
+                                     _log_tail())
+
+    @classmethod
+    async def _start_build(cls, repo):
+        """Starts a build, retrying while the poller creates the revision.
+
+        The clone being ready does not mean the poller already created the
+        revision of the branch, and ``start_build`` needs it.
+        """
+
+        ticks = int(CLONE_TIMEOUT / STEP)
+        error = None
+        while ticks > 0:
+            try:
+                await repo.start_build('master',
+                                       builder_name_or_id='builder-1')
+                return
+            except Exception as e:
+                error = e
+            await asyncio.sleep(STEP)
+            ticks -= 1
+
+        assert False, 'could not start a build: {}{}'.format(
+            error, _log_tail())
 
     @classmethod
     def _get_extra_repo_dir(cls):
