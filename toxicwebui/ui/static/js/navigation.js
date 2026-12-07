@@ -22,6 +22,14 @@
     return Boolean(style.sheet && style.sheet.cssRules.length);
   }
 
+  // a document taken from the back/forward cache comes back with the dom of
+  // the first visit, so every status on it is the one of that instant
+  window.addEventListener('pageshow', function (ev) {
+    if (ev.persisted) {
+      location.reload();
+    }
+  });
+
   if (!document.startViewTransition || parsesCrossDocument()) {
     return;
   }
@@ -77,6 +85,10 @@
 
   function go(url, push) {
     return load(url).then(function (html) {
+      // the cache is good for the hover that comes before the click and for
+      // nothing else: kept, it serves the status a page had on the first visit
+      cache.delete(url);
+
       if (push) {
         history.pushState({}, '', url);
       }
@@ -93,6 +105,7 @@
         running = false;
       });
     }).catch(function () {
+      cache.delete(url);
       // any failure here means the shim is worse than the real navigation
       location.href = url;
     });
