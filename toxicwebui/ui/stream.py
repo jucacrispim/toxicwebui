@@ -27,9 +27,23 @@ subscription per repository no matter how many tabs are open.
 
 import asyncio
 
+from starlette.websockets import WebSocketDisconnect
+
 EVENTS = ('buildset_added', 'buildset_started', 'buildset_finished',
           'build_started', 'build_preparing', 'build_finished',
           'build_cancelled')
+
+# the two events that move the status of a repository. A page that watches
+# the whole account asks for these and nothing else, so the broker sends one
+# queue instead of one per repository
+ACCOUNT_EVENTS = ('buildset_started', 'buildset_finished')
+
+# the close codes the scripts look at. 4401 is the private range, 1013 is
+# the standard "try again later" for a broker that did not come up
+WS_UNAUTHORIZED = 4401
+WS_FORBIDDEN = 4403
+WS_NOT_FOUND = 4404
+WS_NOT_READY = 1013
 
 # the connector binds the queues after asking the master for a stream, so a
 # page that starts reading before that loses the first events
@@ -132,3 +146,54 @@ async def subscribe(user, repo_id, events=EVENTS):
 
     connector = await StreamConnector.plug(user, repo_id, events, callback)
     return Subscriber(connector, queue, user, repo_id, events, callback)
+
+
+async def _wait_disconnect(websocket, subscriber):
+    """Ends the subscription when the tab goes away.
+
+    Nothing is read from the socket, so without this the loop would sit on
+    the queue of a tab that is gone and the connector would hold the broker
+    channel until the queue expires.
+    """
+
+    try:
+        while True:
+            message = await websocket.receive()
+            if message.get('type') == 'websocket.disconnect':
+                return
+    except (WebSocketDisconnect, RuntimeError):
+        return
+    finally:
+        subscriber.close()
+
+
+async def forward(websocket, subscriber):
+    """Sends the events of ``subscriber`` until the tab or the stream ends.
+
+    The first frame is ``{"event_type": "ready"}``: until then the events
+    can be lost, so the script waits for it before trusting the page.
+    """
+
+    reader = asyncio.ensure_future(_wait_disconnect(websocket, subscriber))
+
+    try:
+        if not await subscriber.wait_ready():
+            await websocket.close(code=WS_NOT_READY)
+            return
+
+        await websocket.send_json({'event_type': 'ready'})
+        while True:
+            message = await subscriber.get()
+            if message is None:
+                break
+            await websocket.send_json(message)
+
+        # the route owns the socket, and starlette does not close it when the
+        # endpoint returns, so the last frame has to be said here
+        await websocket.close()
+    except (WebSocketDisconnect, RuntimeError):
+        # the tab closed between two events. Nothing to report.
+        pass
+    finally:
+        reader.cancel()
+        subscriber.close()

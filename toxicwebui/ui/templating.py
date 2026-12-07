@@ -50,7 +50,8 @@ TEMPLATE_DIR = HERE / 'templates'
 # ev.defaultPrevented, and listeners of the document run in the order they
 # were registered, so it has to come after the handlers.
 SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/waterfall.js',
-           'js/stream.js', 'js/actions.js', 'js/navigation.js')
+           'js/stream.js', 'js/repos-stream.js', 'js/actions.js',
+           'js/navigation.js')
 
 # the sprite every icon points at, versioned in setup()
 _SPRITE = {'url': '{}/sprite.svg'.format(STATIC_URL)}

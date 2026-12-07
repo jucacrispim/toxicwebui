@@ -19,12 +19,10 @@
 
 """The waterfall: one row per buildset, one column per builder."""
 
-import asyncio
 import datetime
 
 from fastapi import APIRouter, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse, RedirectResponse
-from starlette.websockets import WebSocketDisconnect
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface, WaterfallInterface
@@ -34,13 +32,6 @@ from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
 
 router = APIRouter()
-
-# the close codes the script looks at. 4401 is the private range, 1013 is
-# the standard "try again later" for a broker that did not come up
-WS_UNAUTHORIZED = 4401
-WS_FORBIDDEN = 4403
-WS_NOT_FOUND = 4404
-WS_NOT_READY = 1013
 
 # statuses with nothing to report yet, so the square is a dashed outline. A
 # pending build is not one of them: it is queued and shows its own colour
@@ -220,70 +211,25 @@ async def rerun(request: Request, owner: str, name: str):
     return {'rerun': 'build' if builder else 'buildset'}
 
 
-async def _wait_disconnect(websocket, subscriber):
-    """Ends the subscription when the tab goes away.
-
-    Nothing is read from the socket, so without this the loop would sit on
-    the queue of a tab that is gone and the connector would hold the broker
-    channel until the queue expires.
-    """
-
-    try:
-        while True:
-            message = await websocket.receive()
-            if message.get('type') == 'websocket.disconnect':
-                return
-    except (WebSocketDisconnect, RuntimeError):
-        return
-    finally:
-        subscriber.close()
-
-
 @router.websocket('/{owner}/{name}/stream')
 async def stream_events(websocket: WebSocket, owner: str, name: str):
-    """Forwards the events of a repository to the page.
-
-    The first frame is ``{"event_type": "ready"}``: until then the events
-    can be lost, so the script waits for it before trusting the table.
-    """
+    """Forwards the events of a repository to the page."""
 
     user = session.get_user(websocket)
     if user is None:
-        await websocket.close(code=WS_UNAUTHORIZED)
+        await websocket.close(code=stream.WS_UNAUTHORIZED)
         return
 
     full_name = '{}/{}'.format(owner, name)
     try:
         repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
     except RepositoryDoesNotExist:
-        await websocket.close(code=WS_NOT_FOUND)
+        await websocket.close(code=stream.WS_NOT_FOUND)
         return
     except NotEnoughPerms:
-        await websocket.close(code=WS_FORBIDDEN)
+        await websocket.close(code=stream.WS_FORBIDDEN)
         return
 
     await websocket.accept()
     subscriber = await stream.subscribe(user, str(repo.id))
-    reader = asyncio.ensure_future(_wait_disconnect(websocket, subscriber))
-
-    try:
-        if not await subscriber.wait_ready():
-            await websocket.close(code=WS_NOT_READY)
-            return
-
-        await websocket.send_json({'event_type': 'ready'})
-        while True:
-            message = await subscriber.get()
-            if message is None:
-                break
-            await websocket.send_json(message)
-
-        # the route owns the socket, and starlette does not close it when the
-        # endpoint returns, so the last frame has to be said here
-        await websocket.close()
-    except (WebSocketDisconnect, RuntimeError):
-        # the tab closed between two events. Nothing to report.
-        pass
-    finally:
-        reader.cancel()
-        subscriber.close()
+    await stream.forward(websocket, subscriber)

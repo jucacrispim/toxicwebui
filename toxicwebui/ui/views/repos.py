@@ -21,16 +21,20 @@
 
 import datetime
 
-from fastapi import APIRouter, Request
+from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import RedirectResponse
 
 from toxiccommon.interfaces import RepositoryInterface
-from toxicwebui.ui import i18n, session
+from toxicwebui.ui import i18n, session, stream
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.utils import humanize
 
 router = APIRouter()
+
+# the list follows the events of the whole account, so it asks for one queue
+# and not one per repository
+STREAM_URL = '/stream'
 
 
 def _buildset_finish(buildset):
@@ -74,6 +78,7 @@ def _card(repo, t):
                        'plain': plain},
             'has_builds': bool(commit),
             'commit': commit[:7],
+            'commit_full': commit,
             'title': getattr(buildset, 'title', '') or '',
             'when': humanize(when, t=t),
             'when_label': when_label}
@@ -107,4 +112,23 @@ async def list_repos(request: Request):
     cards = [_card(repo, t) for repo in repos]
 
     return render(request, 'repos.html',
-                  {'cards': cards, 'summary': _summary(cards, t)})
+                  {'cards': cards, 'summary': _summary(cards, t),
+                   'stream_url': STREAM_URL})
+
+
+@router.websocket(STREAM_URL)
+async def stream_account(websocket: WebSocket):
+    """Forwards the buildset events of the account to the repository list.
+
+    Every event carries the repository dict and the whole buildset, so the
+    script paints the card without asking anything else.
+    """
+
+    user = session.get_user(websocket)
+    if user is None:
+        await websocket.close(code=stream.WS_UNAUTHORIZED)
+        return
+
+    await websocket.accept()
+    subscriber = await stream.subscribe(user, None, stream.ACCOUNT_EVENTS)
+    await stream.forward(websocket, subscriber)

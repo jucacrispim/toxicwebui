@@ -30,9 +30,14 @@
       </div>
     </div>
 
-    <div class="repo-grid">
+    <div class="repo-grid"{% if cards %}
+         data-stream-url="{{ stream_url }}"
+         data-started-label="{{ t('buildset started') }}"
+         data-finished-label="{{ t('buildset finished') }}"
+         data-just-now="{{ t('just now') }}"{% endif %}>
       {% for repo in cards %}
       <article class="repo-card" data-status="{{ repo.status.css }}"
+               data-repo-id="{{ repo.id }}"
                data-repo-card data-name="{{ repo.name|lower }}">
 
         <div>
@@ -42,7 +47,7 @@
           </h2>
           {% if repo.has_builds %}
           <p class="repo-card-commit">
-            <button class="hash" data-copy="{{ repo.commit }}"
+            <button class="hash" data-copy="{{ repo.commit_full }}"
                     title="{{ t('Copy commit hash') }}">{{ repo.commit }}</button>
             <span class="commit-title">{{ repo.title }}</span>
           </p>

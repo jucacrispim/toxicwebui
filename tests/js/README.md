@@ -48,6 +48,7 @@ because `navigator.clipboard` is a getter and cannot be assigned.
 | `stream.spec.js` | socket, event routing, retry, reload |
 | `actions.spec.js` | rerun, copy |
 | `navigation.spec.js` | the shim: swap, history, guards, prefetch, back |
+| `repos-stream.spec.js` | the account socket, the card repaint, retry, reload |
 
 `reporter.js` writes the result of the run to `window.__toxicResults`, which
 is what `run_js_tests.py` reads. jasmine 7 only installs the html reporter.

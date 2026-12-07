@@ -119,6 +119,22 @@ class ReposTest(BaseViewTest):
         self.assertIn('buildset finished', response.text)
         self.assertIn('1 enabled', response.text)
 
+    def test_the_cards_carry_the_data_the_stream_needs(self):
+        with self._list([make_repo()]):
+            response = self.get('/', cookies=login_cookies())
+
+        self.assertIn('data-stream-url="/stream"', response.text)
+        self.assertIn('data-repo-id="1"', response.text)
+        # the button copies the whole hash, and shows the short one
+        self.assertIn('data-copy="8f3a2c1aabbccdd"', response.text)
+        self.assertIn('>8f3a2c1<', response.text)
+
+    def test_no_cards_means_no_stream(self):
+        with self._list([]):
+            response = self.get('/', cookies=login_cookies())
+
+        self.assertNotIn('data-stream-url', response.text)
+
     def test_list_in_portuguese(self):
         cookies = dict(login_cookies(), ui_locale='pt_BR')
 

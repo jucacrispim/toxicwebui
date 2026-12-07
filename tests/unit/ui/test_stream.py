@@ -31,7 +31,7 @@ from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface
 from toxicwebui.ui import stream
 from toxicwebui.ui.app import create_app
-from toxicwebui.ui.views import waterfall
+from toxicwebui.ui.views import repos, waterfall
 
 URL = '/juca/tupi/stream'
 
@@ -149,6 +149,15 @@ class SubscribeTest(TestCase):
         subscriber.queue.put_nowait({'event_type': 'queued'})
 
         self.assertEqual({'event_type': 'queued'}, await subscriber.get())
+
+    @async_test
+    async def test_plug_of_the_whole_account(self):
+        with patch('toxicwebui.connectors.StreamConnector.plug', self.plug):
+            await stream.subscribe(make_user(), None, stream.ACCOUNT_EVENTS)
+
+        args = self.plug.call_args[0]
+        self.assertIsNone(args[1])
+        self.assertEqual(list(stream.ACCOUNT_EVENTS), args[2])
 
 
 class SubscriberTest(TestCase):
@@ -273,7 +282,7 @@ class EndpointTest(TestCase):
 
         await run()
 
-        self.assertEqual(waterfall.WS_UNAUTHORIZED, websocket.closed_code)
+        self.assertEqual(stream.WS_UNAUTHORIZED, websocket.closed_code)
         self.assertFalse(websocket.accepted)
 
     @async_test
@@ -283,7 +292,7 @@ class EndpointTest(TestCase):
 
         await run()
 
-        self.assertEqual(waterfall.WS_NOT_FOUND, websocket.closed_code)
+        self.assertEqual(stream.WS_NOT_FOUND, websocket.closed_code)
 
     @async_test
     async def test_not_enough_perms(self):
@@ -292,7 +301,7 @@ class EndpointTest(TestCase):
 
         await run()
 
-        self.assertEqual(waterfall.WS_FORBIDDEN, websocket.closed_code)
+        self.assertEqual(stream.WS_FORBIDDEN, websocket.closed_code)
 
     @async_test
     async def test_not_ready(self):
@@ -302,7 +311,7 @@ class EndpointTest(TestCase):
         await run()
 
         self.assertTrue(websocket.accepted)
-        self.assertEqual(waterfall.WS_NOT_READY, websocket.closed_code)
+        self.assertEqual(stream.WS_NOT_READY, websocket.closed_code)
         self.assertEqual([], websocket.sent)
 
     @async_test
@@ -329,6 +338,63 @@ class EndpointTest(TestCase):
         self.assertTrue(subscriber.closed)
 
 
+class AccountEndpointTest(TestCase):
+
+    def _call(self, websocket, subscriber=None):
+        subscriber = subscriber or FakeSubscriber()
+        subscribe = AsyncMock(return_value=subscriber)
+
+        async def run():
+            with patch.object(stream, 'subscribe', subscribe):
+                await repos.stream_account(websocket)
+
+        return run, subscriber, subscribe
+
+    @async_test
+    async def test_without_a_session(self):
+        websocket = FakeWebSocket()
+        run, _, subscribe = self._call(websocket)
+
+        await run()
+
+        self.assertEqual(stream.WS_UNAUTHORIZED, websocket.closed_code)
+        self.assertFalse(websocket.accepted)
+        self.assertFalse(subscribe.called)
+
+    @async_test
+    async def test_asks_for_the_events_of_the_account(self):
+        websocket = FakeWebSocket(cookies=login_cookies())
+        run, _, subscribe = self._call(websocket)
+
+        await run()
+
+        args = subscribe.call_args[0]
+        self.assertIsNone(args[1])
+        self.assertEqual(stream.ACCOUNT_EVENTS, args[2])
+
+    @async_test
+    async def test_ready_then_the_events(self):
+        websocket = FakeWebSocket(cookies=login_cookies())
+        event = {'event_type': 'buildset_started', 'repository': {'id': 'r1'}}
+        run, subscriber, _ = self._call(websocket,
+                                        FakeSubscriber([event]))
+
+        await run()
+
+        self.assertEqual([{'event_type': 'ready'}, event], websocket.sent)
+        self.assertTrue(subscriber.closed)
+
+    @async_test
+    async def test_not_ready(self):
+        websocket = FakeWebSocket(cookies=login_cookies())
+        run, _, _ = self._call(websocket, FakeSubscriber(ready=False))
+
+        await run()
+
+        self.assertEqual(stream.WS_NOT_READY, websocket.closed_code)
+        self.assertEqual([], websocket.sent)
+
+
 class WaitDisconnectTest(TestCase):
 
     @async_test
@@ -336,7 +402,7 @@ class WaitDisconnectTest(TestCase):
         websocket = FakeWebSocket(messages=[{'type': 'websocket.disconnect'}])
         subscriber = FakeSubscriber()
 
-        await waterfall._wait_disconnect(websocket, subscriber)
+        await stream._wait_disconnect(websocket, subscriber)
 
         self.assertTrue(subscriber.closed)
 
@@ -345,7 +411,7 @@ class WaitDisconnectTest(TestCase):
         websocket = FakeWebSocket(receive_error=WebSocketDisconnect())
         subscriber = FakeSubscriber()
 
-        await waterfall._wait_disconnect(websocket, subscriber)
+        await stream._wait_disconnect(websocket, subscriber)
 
         self.assertTrue(subscriber.closed)
 
@@ -355,7 +421,7 @@ class WaitDisconnectTest(TestCase):
                                             {'type': 'websocket.disconnect'}])
         subscriber = FakeSubscriber()
 
-        await waterfall._wait_disconnect(websocket, subscriber)
+        await stream._wait_disconnect(websocket, subscriber)
 
         self.assertTrue(subscriber.closed)
 
@@ -381,5 +447,28 @@ class AppStreamTest(TestCase):
                                  websocket.receive_json()['event_type'])
                 with self.assertRaises(WebSocketDisconnect):
                     websocket.receive_json()
+
+        self.assertTrue(subscriber.closed)
+
+
+class AppAccountStreamTest(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.client = TestClient(create_app(), cookies=login_cookies())
+
+    def test_over_the_app(self):
+        subscriber = FakeSubscriber([{'event_type': 'buildset_started',
+                                      'repository': {'id': 'repo1'}}])
+
+        with patch.object(stream, 'subscribe',
+                          AsyncMock(return_value=subscriber)):
+            with self.client.websocket_connect(repos.STREAM_URL) as socket:
+                self.assertEqual({'event_type': 'ready'},
+                                 socket.receive_json())
+                self.assertEqual('buildset_started',
+                                 socket.receive_json()['event_type'])
+                with self.assertRaises(WebSocketDisconnect):
+                    socket.receive_json()
 
         self.assertTrue(subscriber.closed)
