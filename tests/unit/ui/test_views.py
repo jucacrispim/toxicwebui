@@ -18,12 +18,18 @@
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
 import datetime
+import re
+from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import AsyncMock, patch
 
 from toxiccommon.interfaces import RepositoryInterface, UserInterface
 from tests.unit.ui.base import BaseViewTest, login_cookies, make_user
-from toxicwebui.ui import session
+from toxicwebui.ui import session, templating
+
+# the browser specs and their runner, checked from here because neither
+# needs python to be useful
+JS_DIR = Path(__file__).parents[2] / 'js'
 
 
 def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
@@ -204,3 +210,54 @@ class StaticTest(BaseViewTest):
 
         self.assertEqual(200, response.status_code)
         self.assertIn('data-status', response.text)
+
+    def test_every_script_exists(self):
+        # a renamed file only shows up as missing behaviour in the browser
+        for script in templating.SCRIPTS:
+            response = self.get('/static/{}'.format(script))
+
+            self.assertEqual(200, response.status_code, script)
+
+    def test_the_page_loads_the_scripts(self):
+        response = self.get('/login')
+
+        for script in templating.SCRIPTS:
+            self.assertIn('/static/{}'.format(script), response.text)
+
+        self.assertNotIn('app.js', response.text)
+
+    def test_spec_runner_scripts_exist(self):
+        # the runner lists files by hand, so a renamed spec only shows up as
+        # a 404 in a browser console
+        page = (JS_DIR / 'SpecRunner.html').read_text()
+        sources = re.findall(r'<script src="([^"]+)"', page)
+
+        self.assertTrue(sources, 'no script tags in SpecRunner.html')
+        for source in sources:
+            self.assertTrue((JS_DIR / source).exists(), source)
+
+    def test_spec_runner_loads_the_specs(self):
+        page = (JS_DIR / 'SpecRunner.html').read_text()
+
+        for spec in sorted(JS_DIR.glob('*.spec.js')):
+            self.assertIn(spec.name, page)
+
+    def test_spec_runner_has_the_jasmine_bundle(self):
+        page = (JS_DIR / 'SpecRunner.html').read_text()
+        library = JS_DIR / 'lib' / 'jasmine-7.0.1'
+
+        self.assertIn('lib/jasmine-7.0.1/jasmine.js', page)
+        self.assertIn('lib/jasmine-7.0.1/jasmine-html.js', page)
+        self.assertIn('lib/jasmine-7.0.1/boot.js', page)
+        for name in ('jasmine.js', 'jasmine-html.js', 'boot.js',
+                     'jasmine.css'):
+            self.assertTrue((library / name).exists(), name)
+
+    def test_navigation_comes_last(self):
+        # it reads ev.defaultPrevented, and document listeners run in the
+        # order they were registered
+        response = self.get('/login')
+
+        self.assertTrue(response.text.index('js/navigation.js') >
+                        response.text.index('js/actions.js'))
+        self.assertEqual('js/navigation.js', templating.SCRIPTS[-1])

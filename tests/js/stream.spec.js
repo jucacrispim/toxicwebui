@@ -1,0 +1,134 @@
+describe('stream.js', function () {
+  'use strict';
+
+  var HTML = [
+    '<table class="waterfall" data-stream-url="/juca/tupi/stream"',
+    '       data-rerun-url="/juca/tupi/waterfall/rerun">',
+    '  <thead>',
+    '    <tr><th class="wf-commit">Buildset</th>',
+    '        <th data-builder="b1">build</th></tr>',
+    '  </thead>',
+    '  <tbody></tbody>',
+    '</table>'
+  ].join('\n');
+
+  var win;
+  var sockets;
+
+  function buildset(overrides) {
+    return Object.assign({
+      id: 'bs1',
+      title: 'Fix the symlink escape',
+      branch: 'master',
+      commit: '8f3a2c1aabbccdd',
+      total_time: '0:04:56',
+      started: '',
+      builds: [{ builder: { id: 'b1', name: 'build' }, status: 'success',
+                 total_time: '0:01:20' }]
+    }, overrides || {});
+  }
+
+  function send(payload) {
+    sockets[0].onmessage({ data: JSON.stringify(payload) });
+  }
+
+  function added(overrides) {
+    return Object.assign(buildset(overrides), { event_type: 'buildset_added' });
+  }
+
+  function rows() {
+    return win.document.querySelectorAll('tr[data-buildset]');
+  }
+
+  beforeEach(async function () {
+    sockets = [];
+    win = await toxicPage({
+      html: HTML,
+      scripts: ['ui', 'waterfall', 'stream'],
+      before: function (frameWindow) {
+        sockets = toxicSockets(frameWindow);
+      }
+    });
+  });
+
+  afterEach(toxicCleanup);
+
+  it('opens one socket on the stream of the page', function () {
+    expect(sockets.length).toBe(1);
+    expect(sockets[0].url).toBe('ws://' + win.location.host +
+                                '/juca/tupi/stream');
+  });
+
+  it('keeps the table still on the ready frame', function () {
+    send({ event_type: 'ready' });
+
+    expect(rows().length).toBe(0);
+  });
+
+  it('adds a row on buildset_added', function () {
+    send(added());
+
+    expect(rows().length).toBe(1);
+    expect(rows()[0].dataset.buildset).toBe('bs1');
+  });
+
+  it('patches a cell on a build event', function () {
+    send(added());
+
+    send({
+      event_type: 'build_started',
+      builder: { id: 'b1', name: 'build' },
+      status: 'running',
+      total_time: '',
+      buildset: { id: 'bs1' }
+    });
+
+    var square = win.document.querySelector('td[data-builder="b1"] .square');
+    expect(square.dataset.status).toBe('running');
+  });
+
+  it('patches the duration on buildset_finished', function () {
+    send(added({ total_time: '' }));
+
+    send({ event_type: 'buildset_finished', id: 'bs1',
+           total_time: '0:05:10' });
+
+    expect(win.document.querySelector('.wf-time').textContent)
+      .toBe('5m 10s');
+  });
+
+  it('retries while it never connected', async function () {
+    sockets[0].onclose();
+
+    // the backoff is a timer on the page, so the retry is one tick away
+    await toxicWaitFor(function () { return sockets.length === 2; });
+
+    expect(sockets.length).toBe(2);
+    expect(win.document.querySelector('tr[data-buildset]')).toBeNull();
+  });
+
+  it('reloads once it has connected, because events were missed',
+     async function () {
+       send({ event_type: 'ready' });
+       sockets[0].onclose();
+
+       // a reload drops the document the fixture was written into
+       await toxicWaitFor(function () {
+         return win.document.querySelector('.waterfall') === null;
+       });
+
+       expect(win.document.querySelector('.waterfall')).toBeNull();
+       expect(sockets.length).toBe(1);
+     });
+
+  it('does nothing while the page is going away', async function () {
+    send({ event_type: 'ready' });
+    win.dispatchEvent(new win.Event('pagehide'));
+    sockets[0].onclose();
+
+    await toxicFlush();
+
+    expect(sockets.length).toBe(1);
+    expect(win.document.querySelector('.waterfall')).not.toBeNull();
+  });
+});

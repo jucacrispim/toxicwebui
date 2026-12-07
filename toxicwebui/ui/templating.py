@@ -45,6 +45,13 @@ STATIC_DIR = HERE / 'static'
 STATIC_URL = '/static'
 TEMPLATE_DIR = HERE / 'templates'
 
+# the scripts every page loads, in the order they depend on each other. The
+# last one is the navigation shim: it stays out of the way by reading
+# ev.defaultPrevented, and listeners of the document run in the order they
+# were registered, so it has to come after the handlers.
+SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/waterfall.js',
+           'js/stream.js', 'js/actions.js', 'js/navigation.js')
+
 # the sprite every icon points at, versioned in setup()
 _SPRITE = {'url': '{}/sprite.svg'.format(STATIC_URL)}
 
@@ -142,6 +149,7 @@ def build(dirs):
     env.env.globals['icon'] = icon
     env.env.globals['static_url'] = STATIC_URL
     env.env.globals['sprite_url'] = sprite_url()
+    env.env.globals['scripts'] = lambda: SCRIPTS
     return env
 
 

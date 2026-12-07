@@ -72,8 +72,8 @@
   {% block body %}{% endblock %}
 
   <script>
-    // the labels app.js writes come from the catalogue, so the pages and the
-    // script say the same thing. The literals in app.js are the fallback.
+    // the labels the scripts write come from the catalogue, so the pages and
+    // the scripts say the same thing. The literals in the js are the fallback.
     window.TOXIC_I18N = {
       themeLight: {{ t('Switch to light theme')|tojson }},
       themeDark: {{ t('Switch to dark theme')|tojson }},
@@ -90,6 +90,8 @@
     // script adds say the same thing. The label is already translated.
     window.TOXIC_STATUS = {{ status_map|tojson }};
   </script>
-  <script src="{{ url_for('static', path='app.js') }}"></script>
+  {% for script in scripts() %}
+  <script src="{{ url_for('static', path=script) }}"></script>
+  {% endfor %}
 </body>
 </html>

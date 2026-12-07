@@ -1,0 +1,109 @@
+describe('ui.js', function () {
+  'use strict';
+
+  var win;
+
+  beforeEach(async function () {
+    win = await toxicPage({ scripts: ['ui'] });
+  });
+
+  afterEach(toxicCleanup);
+
+  describe('formatDuration', function () {
+    it('writes seconds', function () {
+      expect(win.TOXIC.formatDuration(20)).toBe('20s');
+    });
+
+    it('rounds a float down', function () {
+      expect(win.TOXIC.formatDuration(90.7)).toBe('1m 30s');
+    });
+
+    it('reads the timedelta string of a buildset', function () {
+      // the repository list sends seconds, a buildset sends H:MM:SS
+      expect(win.TOXIC.formatDuration('0:04:56')).toBe('4m 56s');
+    });
+
+    it('reads hours', function () {
+      expect(win.TOXIC.formatDuration('1:30:00')).toBe('1h 30m');
+    });
+
+    it('reads days', function () {
+      expect(win.TOXIC.formatDuration('1 day, 0:00:00')).toBe('24h 0m');
+    });
+
+    it('is empty without a value', function () {
+      expect(win.TOXIC.formatDuration('')).toBe('');
+      expect(win.TOXIC.formatDuration(null)).toBe('');
+    });
+
+    it('keeps a string it cannot read', function () {
+      expect(win.TOXIC.formatDuration('soon')).toBe('soon');
+    });
+  });
+
+  describe('epochOf', function () {
+    it('reads the date format of the master', function () {
+      var expected = Date.UTC(2026, 11, 7, 3, 0, 0) / 1000;
+
+      expect(win.TOXIC.epochOf('0 12 07 03:00:00 2026 +0000')).toBe(expected);
+    });
+
+    it('applies the offset', function () {
+      var utc = win.TOXIC.epochOf('0 12 07 03:00:00 2026 +0000');
+      var west = win.TOXIC.epochOf('0 12 07 03:00:00 2026 -0300');
+
+      expect(west - utc).toBe(3 * 3600);
+    });
+
+    it('is empty for something else', function () {
+      expect(win.TOXIC.epochOf('2026-12-07T03:00:00Z')).toBe('');
+      expect(win.TOXIC.epochOf(null)).toBe('');
+    });
+  });
+
+  describe('tr', function () {
+    it('uses the catalogue of the page', function () {
+      expect(win.TOXIC.tr('rerunBuild')).toBe('Rerun build');
+    });
+
+    it('falls back to the literal', function () {
+      expect(win.TOXIC.tr('nope', 'literal')).toBe('literal');
+    });
+  });
+
+  describe('icon', function () {
+    it('points at the versioned sprite', function () {
+      var svg = win.TOXIC.icon('cog');
+      var use = svg.querySelector('use');
+
+      expect(use.getAttribute('href')).toBe(
+        win.TOXIC_I18N.spriteUrl + '#cog');
+      expect(svg.getAttribute('aria-hidden')).toBe('true');
+    });
+  });
+
+  describe('toast', function () {
+    it('shows the message with the status', function () {
+      win.TOXIC.toast('done', 'success');
+
+      var node = win.document.querySelector('.toast');
+      expect(node.textContent).toBe('done');
+      expect(node.dataset.status).toBe('success');
+      expect(node.getAttribute('role')).toBe('status');
+    });
+
+    it('goes away by itself', function () {
+      var timers = [];
+      var realSetTimeout = win.setTimeout;
+      win.setTimeout = function (fn) { timers.push(fn); };
+
+      win.TOXIC.toast('done', 'success');
+      expect(win.document.querySelector('.toast')).not.toBeNull();
+
+      timers.forEach(function (fn) { fn(); });
+      win.setTimeout = realSetTimeout;
+
+      expect(win.document.querySelector('.toast')).toBeNull();
+    });
+  });
+});
