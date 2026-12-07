@@ -48,7 +48,7 @@ builders:
 
     steps:
       - name: Run js unit tests
-        command: ./scripts/run_jasmine_tests.sh
+        command: ./scripts/run_js_tests.py
 
       - name: Setup env
         command: ./scripts/env.sh
