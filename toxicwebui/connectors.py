@@ -283,5 +283,11 @@ class StreamConnector(LoggerMixin):
         :param callback: A callable that will handle messages from
           a repository."""
 
-        message_arrived.disconnect(callback, sender=repo_id)
+        kw = {}
+        if repo_id is not None:
+            kw = {'sender': repo_id}
+
+        # without the sender kwarg blinker disconnects from ANY, which is how
+        # plug() registered a callback for the whole account
+        message_arrived.disconnect(callback, **kw)
         cls._release_instance(user, repo_id, events)

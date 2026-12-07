@@ -474,3 +474,41 @@ class StreamConnectorTest(TestCase):
         connectors.StreamConnector.unplug(user, repo_id, event_types, callback)
         self.assertTrue(connectors.message_arrived.disconnect.called)
         self.assertTrue(connectors.StreamConnector._release_instance.called)
+
+    @patch.object(connectors, 'message_arrived', MagicMock())
+    @patch.object(connectors.StreamConnector, '_release_instance', MagicMock())
+    def test_unplug_without_repo_id(self):
+        user = MagicMock()
+        user.id = 'some-id'
+
+        def callback(msg):
+            return None
+
+        connectors.StreamConnector.unplug(user, None, ['event'], callback)
+
+        # plug() registers an account callback with no sender, and a
+        # disconnect that passes sender=None matches nothing
+        called_kw = connectors.message_arrived.disconnect.call_args[1]
+        self.assertFalse(called_kw)
+
+    @patch.object(connectors.StreamConnector, '_prepare_instance',
+                  AsyncMock())
+    @patch.object(connectors.StreamConnector, '_release_instance',
+                  MagicMock())
+    @async_test
+    async def test_unplug_of_an_account_callback(self):
+        user = MagicMock()
+        user.id = 'some-id'
+        received = []
+
+        def callback(sender, **message):
+            received.append(message['event_type'])
+
+        await connectors.StreamConnector.plug(user, None, ['build_started'],
+                                              callback)
+        connectors.message_arrived.send('repo1', event_type='build_started')
+        connectors.StreamConnector.unplug(user, None, ['build_started'],
+                                          callback)
+        connectors.message_arrived.send('repo1', event_type='build_started')
+
+        self.assertEqual(['build_started'], received)
