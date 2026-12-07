@@ -52,12 +52,13 @@
     <path d="M8 4.6V8l2.4 1.4"/>
   </symbol>
 
-  <!-- a cog: two rings and eight teeth, which is what reads as a gear at
-       13px. It spins in the waterfall, so the teeth have to be symmetric -->
-  <symbol id="cog" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round">
-    <circle cx="8" cy="8" r="1.9"/>
-    <circle cx="8" cy="8" r="4.5"/>
-    <path d="M8 1.2v2.3M8 12.5v2.3M1.2 8h2.3M12.5 8h2.3M3.2 3.2l1.6 1.6M11.2 11.2l1.6 1.6M12.8 3.2l-1.6 1.6M4.8 11.2l-1.6 1.6"/>
+  <!-- a solid gear, the shape people read as settings: a filled body with
+       eight teeth and a hole. The stroke rounds the corners of the teeth and
+       widens the body, which is why the outline is drawn as one path. It
+       spins in the waterfall, so the teeth are evenly spaced -->
+  <symbol id="cog" viewBox="0 0 16 16" fill="currentColor" stroke="currentColor"
+          stroke-width="1" stroke-linejoin="round" fill-rule="evenodd">
+    <path d="M6.67 3.65 L6.63 1.54 L9.37 1.54 L9.33 3.65 L10.14 3.98 L11.59 2.46 L13.54 4.41 L12.02 5.86 L12.35 6.67 L14.46 6.63 L14.46 9.37 L12.35 9.33 L12.02 10.14 L13.54 11.59 L11.59 13.54 L10.14 12.02 L9.33 12.35 L9.37 14.46 L6.63 14.46 L6.67 12.35 L5.86 12.02 L4.41 13.54 L2.46 11.59 L3.98 10.14 L3.65 9.33 L1.54 9.37 L1.54 6.63 L3.65 6.67 L3.98 5.86 L2.46 4.41 L4.41 2.46 L5.86 3.98 Z M8 5.7a2.3 2.3 0 1 0 0 4.6 2.3 2.3 0 1 0 0-4.6Z"/>
   </symbol>
 
   <symbol id="chevron-down" viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round">

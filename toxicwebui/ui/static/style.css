@@ -737,16 +737,19 @@ td:hover .rerun,
 .gear {
   display: inline-flex;
   align-items: center;
-  width: 13px;
-  margin-left: 3px;
-  color: var(--st-running);
+  width: 16px;
+  margin-left: 4px;
+  /* the cog is the strongest neutral of the page, not a status colour: it
+     marks that something is running, and the square beside it already says
+     which status */
+  color: var(--text-strong);
   vertical-align: middle;
   visibility: hidden;
 }
 
 .gear.is-on { visibility: visible; }
 
-.gear .icon { width: 13px; height: 13px; }
+.gear .icon { width: 16px; height: 16px; }
 
 .gear.is-on .icon { animation: spin 3s linear infinite; }
 
