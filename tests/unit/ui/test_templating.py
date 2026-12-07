@@ -27,20 +27,9 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from toxiccommon.interfaces import RepositoryInterface
+from tests.unit.ui.base import login_cookies
 from toxicwebui.ui import app as app_module
-from toxicwebui.ui import session, templating
-from toxicwebui.ui.config import get_cookie_secret
-
-
-def make_user():
-    return SimpleNamespace(id='5b7a125d0f0f15440f7256dd',
-                           email='root@toxicbuild.local', username='root')
-
-
-def login_cookies():
-    value = session.encode(session.encode_user(make_user()),
-                           get_cookie_secret())
-    return {session.COOKIE_NAME: value}
+from toxicwebui.ui import templating
 
 
 class TemplateDirsTest(TestCase):

@@ -80,6 +80,61 @@ class HumanizeTest(TestCase):
         self.assertEqual('2 minutes ago', returned)
 
 
+class SecondsSinceTest(TestCase):
+
+    def setUp(self):
+        self.now = datetime.datetime(2026, 12, 6, 12, 0, 0)
+
+    def test_not_a_datetime(self):
+        self.assertIsNone(utils.seconds_since(None, now=self.now))
+        self.assertIsNone(utils.seconds_since('', now=self.now))
+
+    def test_naive(self):
+        value = self.now - datetime.timedelta(minutes=2)
+
+        self.assertEqual(120, utils.seconds_since(value, now=self.now))
+
+    def test_aware(self):
+        value = (self.now - datetime.timedelta(hours=1)).replace(
+            tzinfo=datetime.timezone.utc)
+
+        self.assertEqual(3600, utils.seconds_since(value, now=self.now))
+
+    def test_now_defaults_to_the_clock(self):
+        value = datetime.datetime.now(datetime.timezone.utc)
+
+        returned = utils.seconds_since(value)
+
+        self.assertEqual(0, returned)
+
+
+class FormatDurationTest(TestCase):
+
+    def test_seconds(self):
+        self.assertEqual('20s', utils.format_duration(20))
+
+    def test_seconds_of_a_timedelta_string(self):
+        self.assertEqual('4m 56s', utils.format_duration('0:04:56'))
+
+    def test_hours(self):
+        self.assertEqual('1h 30m', utils.format_duration('1:30:00'))
+
+    def test_days(self):
+        self.assertEqual('24h 0m', utils.format_duration('1 day, 0:00:00'))
+
+    def test_float(self):
+        self.assertEqual('1m 30s', utils.format_duration(90.7))
+
+    def test_empty_string(self):
+        self.assertEqual('', utils.format_duration(''))
+
+    def test_a_string_that_is_not_a_duration(self):
+        self.assertEqual('soon', utils.format_duration('soon'))
+
+    def test_none(self):
+        self.assertEqual('', utils.format_duration(None))
+
+
 class StatusTest(TestCase):
 
     def test_known_status(self):

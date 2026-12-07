@@ -38,14 +38,16 @@
       <details class="usermenu">
         <summary>
           {{ icon('user') }}
-          {{ user.username }}
+          {% if user %}{{ user.username }}{% endif %}
           {{ icon('chevron-down') }}
         </summary>
         <div class="usermenu-panel">
+          {% if user %}
           <div class="who">
             <strong>{{ user.username }}</strong>
             {{ user.email }}
           </div>
+          {% endif %}
           <a class="menu-item" href="#">
             {{ icon('sliders') }} {{ t('User settings') }}
           </a>

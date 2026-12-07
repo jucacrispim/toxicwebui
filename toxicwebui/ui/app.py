@@ -24,12 +24,17 @@ cross document view transitions do the rest in the browser.
 """
 
 from fastapi import FastAPI
+from starlette.exceptions import HTTPException as StarletteHTTPException
 
 from toxicwebui.ui import templating
 from toxicwebui.ui.config import get_settings
 from toxicwebui.ui.staticfiles import ThemeStaticFiles
 from toxicwebui.ui.templating import STATIC_URL
-from toxicwebui.ui.views import auth, locale, repos
+from toxicwebui.ui.views import auth, locale, repos, waterfall
+
+# the pages are documents, so an error is a page too
+ERROR_MESSAGES = {403: 'You are not allowed to see this page.',
+                  404: 'Page not found.'}
 
 
 def create_app():
@@ -44,4 +49,14 @@ def create_app():
     app.include_router(auth.router)
     app.include_router(locale.router)
     app.include_router(repos.router)
+    app.include_router(waterfall.router)
+
+    @app.exception_handler(StarletteHTTPException)
+    async def render_error(request, exc):
+        message = ERROR_MESSAGES.get(exc.status_code, str(exc.detail))
+        return templating.render(request, 'error.html',
+                                 {'status': exc.status_code,
+                                  'message': message},
+                                 status_code=exc.status_code)
+
     return app

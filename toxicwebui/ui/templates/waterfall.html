@@ -1,0 +1,96 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo_name }} · {{ t('Waterfall') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ repo_name }}</span>
+<span class="sep">/</span>
+<span class="current">{{ t('Waterfall') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1 style="view-transition-name: repo-{{ repo_name|transition_name }}">{{ repo_name }}</h1>
+        <p class="lead">
+          {% if last_buildset %}
+          <span class="branch">{{ icon('git') }} {{ last_buildset.branch }}</span> ·
+          {% endif %}
+          {{ summary }}
+          {% if last_buildset %}
+          · {{ t('last buildset') }} {{ last_buildset.when }}
+          {% endif %}
+        </p>
+      </div>
+      <div class="page-tools">
+        <a class="btn" href="{{ url_for('list_repos') }}" title="{{ t('Summary') }}">
+          {{ icon('repo') }} {{ t('Summary') }}
+        </a>
+        <a class="btn btn-primary" href="#">{{ icon('play') }}
+          {{ t('Run buildset') }}</a>
+      </div>
+    </div>
+
+    {% if rows %}
+    <div class="waterfall-wrap">
+      <table class="waterfall">
+        <thead>
+          <tr>
+            <th class="wf-commit" scope="col">{{ t('Buildset') }}</th>
+            {% for builder in builders %}
+            <th scope="col">{{ builder.name }}</th>
+            {% endfor %}
+          </tr>
+        </thead>
+        <tbody>
+          {% for row in rows %}
+          <tr>
+            <td class="wf-commit">
+              <span class="wf-title"><a href="#{{ row.id }}">{{ row.title }}</a></span>
+              <span class="wf-meta">
+                <span class="branch">{{ icon('git') }} {{ row.branch }}</span>
+                <span class="mono">{{ row.commit }}</span>
+                {% if row.duration %}
+                <span>{{ icon('clock') }} {{ row.duration }}</span>
+                {% endif %}
+              </span>
+            </td>
+            {% for cell in row.cells %}
+            <td>
+              {% if not cell.empty %}
+              <a class="{{ cell.class }}" href="#{{ row.id }}"{% if cell.css %}
+                 data-status="{{ cell.css }}"{% endif %}
+                 title="{{ cell.title }}"></a>
+              {% endif %}
+            </td>
+            {% endfor %}
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="wf-legend">
+      <span class="item"><span class="square" data-status="success"></span>
+        {{ t('success') }}</span>
+      <span class="item"><span class="square" data-status="fail"></span>
+        {{ t('fail') }}</span>
+      <span class="item"><span class="square" data-status="exception"></span>
+        {{ t('exception') }}</span>
+      <span class="item"><span class="square is-running" data-status="running"></span>
+        {{ t('running') }}</span>
+      <span class="item"><span class="square is-pending"></span>
+        {{ t('pending / skipped') }}</span>
+    </div>
+    {% else %}
+    <p class="no-builds">{{ t('No buildsets yet.') }}</p>
+    {% endif %}
+
+  </div>
+</main>
+{% endblock %}

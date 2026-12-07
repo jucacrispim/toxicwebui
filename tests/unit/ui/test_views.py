@@ -19,26 +19,11 @@
 
 import datetime
 from types import SimpleNamespace
-from unittest import TestCase
 from unittest.mock import AsyncMock, patch
 
-from fastapi.testclient import TestClient
-
 from toxiccommon.interfaces import RepositoryInterface, UserInterface
+from tests.unit.ui.base import BaseViewTest, login_cookies, make_user
 from toxicwebui.ui import session
-from toxicwebui.ui.app import create_app
-from toxicwebui.ui.config import get_cookie_secret
-
-
-def make_user():
-    return SimpleNamespace(id='5b7a125d0f0f15440f7256dd',
-                           email='root@toxicbuild.local', username='root')
-
-
-def login_cookies():
-    user = make_user()
-    value = session.encode(session.encode_user(user), get_cookie_secret())
-    return {session.COOKIE_NAME: value}
 
 
 def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
@@ -53,23 +38,6 @@ def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
 
     return SimpleNamespace(id='1', name=name, enabled=True, status=status,
                            last_buildset=buildset)
-
-
-class BaseViewTest(TestCase):
-
-    def setUp(self):
-        super().setUp()
-        self.app = create_app()
-
-    def client(self, cookies=None):
-        return TestClient(self.app, follow_redirects=False,
-                          cookies=cookies or {})
-
-    def get(self, url, cookies=None):
-        return self.client(cookies).get(url)
-
-    def post(self, url, data=None, cookies=None):
-        return self.client(cookies).post(url, data=data or {})
 
 
 class LoginTest(BaseViewTest):
@@ -186,6 +154,12 @@ class ReposTest(BaseViewTest):
             response = self.get('/', cookies=login_cookies())
 
         self.assertIn('buildset started', response.text)
+
+    def test_card_links_to_the_waterfall(self):
+        with self._list([make_repo()]):
+            response = self.get('/', cookies=login_cookies())
+
+        self.assertIn('/tupi/waterfall', response.text)
 
     def test_list_empty(self):
         with self._list([]):

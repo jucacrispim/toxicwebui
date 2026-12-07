@@ -20,15 +20,69 @@
 """Small computations the templates should not carry."""
 
 import datetime
+import re
 
 from toxicwebui.ui import i18n
 
 _UNITS = ((365 * 86400, 'year'), (30 * 86400, 'month'), (7 * 86400, 'week'),
           (86400, 'day'), (3600, 'hour'), (60, 'minute'))
 
+# what str(timedelta) produces, days included
+_DURATION_RE = re.compile(r'^(?:(\d+) days?, )?(\d+):(\d{2}):(\d{2})$')
+
 
 def _now():
     return datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None)
+
+
+def seconds_since(value, now=None):
+    """Returns how many seconds passed since ``value``, or ``None``."""
+
+    if not isinstance(value, datetime.datetime):
+        return None
+
+    if value.tzinfo:
+        value = value.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+    return int(((now or _now()) - value).total_seconds())
+
+
+def _duration_seconds(value):
+    """Returns the seconds in a ``H:MM:SS`` string, or ``None``."""
+
+    match = _DURATION_RE.match(value)
+    if match is None:
+        return None
+
+    days, hours, minutes, seconds = (int(g or 0) for g in match.groups())
+    return days * 86400 + hours * 3600 + minutes * 60 + seconds
+
+
+def format_duration(value):
+    """Returns a duration as text, like ``4m 56s``.
+
+    The repository list sends seconds and every build sends a ``H:MM:SS``
+    string, so both shapes have to land here.
+    """
+
+    if isinstance(value, str):
+        seconds = _duration_seconds(value)
+        if seconds is None:
+            return value
+    elif isinstance(value, (int, float)):
+        seconds = int(value)
+    else:
+        return ''
+
+    if seconds < 60:
+        return '{}s'.format(seconds)
+
+    minutes, seconds = divmod(seconds, 60)
+    if minutes < 60:
+        return '{}m {}s'.format(minutes, seconds)
+
+    hours, minutes = divmod(minutes, 60)
+    return '{}h {}m'.format(hours, minutes)
 
 
 def humanize(value, now=None, t=None):

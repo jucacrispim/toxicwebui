@@ -63,9 +63,12 @@ def _card(repo, t):
     css_status, icon, label, plain = get_status(getattr(repo, 'status', None))
     commit = getattr(buildset, 'commit', '') or ''
     when, when_label = _buildset_finish(buildset)
+    full_name = getattr(repo, 'full_name', None) or repo.name
 
     return {'id': str(repo.id),
             'name': repo.name,
+            'full_name': full_name,
+            'url': '/{}/waterfall'.format(full_name),
             'enabled': repo.enabled,
             'status': {'css': css_status, 'icon': icon, 'label': label,
                        'plain': plain},

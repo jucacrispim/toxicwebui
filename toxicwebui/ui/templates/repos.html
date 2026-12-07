@@ -37,7 +37,7 @@
 
         <div>
           <h2 class="repo-card-title">
-            <a href="#"
+            <a href="{{ repo.url }}"
                style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</a>
           </h2>
           {% if repo.has_builds %}
@@ -69,7 +69,7 @@
         <div class="repo-card-foot">
           <span>{% if repo.when %}{{ t(repo.when_label) }} {{ repo.when }}{% endif %}</span>
           <span><a href="#">{{ t('Settings') }}</a> ·
-            <a href="#">{{ t('Waterfall') }} &rarr;</a></span>
+            <a href="{{ repo.url }}">{{ t('Waterfall') }} &rarr;</a></span>
         </div>
       </article>
       {% else %}
