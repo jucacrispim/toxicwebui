@@ -18,6 +18,7 @@
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
 import datetime
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import AsyncMock, patch
@@ -32,6 +33,7 @@ from toxicwebui.ui.app import create_app
 from toxicwebui.ui.views import waterfall
 
 URL = '/juca/tupi/waterfall'
+STATIC_DIR = Path(__file__).parents[3] / 'toxicwebui' / 'ui' / 'static'
 
 
 def make_builder(name='build', builder_id='b1'):
@@ -428,6 +430,33 @@ class ErrorPageTest(TestCase):
         self.assertEqual(404, response.status_code)
         self.assertIn('Page not found.', response.text)
         self.assertIn('<html', response.text)
+
+
+class LayoutTest(TestCase):
+
+    """The stylesheet is the other half of the markup the server writes."""
+
+    def setUp(self):
+        super().setUp()
+        self.css = (STATIC_DIR / 'style.css').read_text()
+
+    def test_the_first_column_is_left_aligned(self):
+        # .waterfall td wins on specificity over .wf-commit, so the rule has
+        # to name the element as well, otherwise the title is centred
+        self.assertIn('.waterfall td { padding', self.css)
+        self.assertIn('.waterfall td.wf-commit { text-align: left; }',
+                      self.css)
+
+    def test_the_square_is_centred_in_the_cell(self):
+        # the gear and the rerun button sit in the cell too, and in the flow
+        # they would push the square off centre under its header
+        self.assertIn('.waterfall tbody td > .rerun {\n  position: absolute',
+                      self.css)
+        self.assertIn('left: calc(50% + 14px)', self.css)
+
+    def test_the_first_column_keeps_its_sticky_position(self):
+        # position relative on the cell would beat the sticky of the column
+        self.assertIn('td:not(.wf-commit) { position: relative; }', self.css)
 
 
 class HelpersTest(TestCase):

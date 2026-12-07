@@ -665,11 +665,20 @@ code {
 
 .waterfall td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--border); }
 
+/* the rule above wins on specificity for every td, so the first column has
+   to say it again with the element in the selector */
+.waterfall td.wf-commit { text-align: left; }
+
+/* every builder cell holds the square plus the gear and the rerun button,
+   and those two are positioned so the square stays centred under its
+   header. The first column keeps its sticky position, which is why the
+   selector skips it: position relative here would break the sticky */
+.waterfall tbody td:not(.wf-commit) { position: relative; }
+
 .wf-commit {
   position: sticky;
   left: 0;
   z-index: 1;
-  text-align: left;
   min-width: 260px;
   background: inherit;
   padding: 9px 12px;
@@ -731,19 +740,30 @@ td:hover .rerun,
 .rerun.is-busy { opacity: 1; }
 .rerun.is-busy .icon { animation: spin 0.8s linear infinite; }
 
-/* the gear turns next to a running square. The slot is always there and
-   only the visibility changes: a box that appears and disappears would
-   recentre the cell and move the square sideways */
+/* in a builder cell the button is out of the flow, at the right edge, so it
+   never pushes the square off centre */
+.waterfall tbody td > .rerun {
+  position: absolute;
+  top: 50%;
+  right: 4px;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+/* the gear turns next to a running square, out of the flow for the same
+   reason: the square sits centred under the header with or without it */
 .gear {
+  position: absolute;
+  top: 50%;
+  left: calc(50% + 14px);
   display: inline-flex;
   align-items: center;
   width: 16px;
-  margin-left: 4px;
   /* the cog is the strongest neutral of the page, not a status colour: it
      marks that something is running, and the square beside it already says
      which status */
   color: var(--text-strong);
-  vertical-align: middle;
+  transform: translateY(-50%);
   visibility: hidden;
 }
 
