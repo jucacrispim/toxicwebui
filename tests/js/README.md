@@ -47,6 +47,7 @@ because `navigator.clipboard` is a getter and cannot be assigned.
 | `waterfall.spec.js` | row, cells, square, gear, duration, clock |
 | `stream.spec.js` | socket, event routing, retry, reload |
 | `actions.spec.js` | rerun, copy |
+| `navigation.spec.js` | the shim: swap, history, guards, prefetch, back |
 
 `reporter.js` writes the result of the run to `window.__toxicResults`, which
 is what `run_js_tests.py` reads. jasmine 7 only installs the html reporter.
