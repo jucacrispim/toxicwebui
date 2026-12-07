@@ -77,8 +77,18 @@
     window.TOXIC_I18N = {
       themeLight: {{ t('Switch to light theme')|tojson }},
       themeDark: {{ t('Switch to dark theme')|tojson }},
-      copied: {{ t('copied')|tojson }}
+      copied: {{ t('copied')|tojson }},
+      buildRerun: {{ t('Build re-scheduled')|tojson }},
+      buildsetRerun: {{ t('Buildset re-scheduled')|tojson }},
+      rerunError: {{ t('Error re-scheduling buildset')|tojson }},
+      rerunBuild: {{ t('Rerun build')|tojson }},
+      rerunBuildset: {{ t('Rerun buildset')|tojson }},
+      staticUrl: {{ static_url|tojson }},
+      spriteUrl: {{ sprite_url|tojson }}
     };
+    // the status table the server paints the pills with, so the rows the
+    // script adds say the same thing. The label is already translated.
+    window.TOXIC_STATUS = {{ status_map|tojson }};
   </script>
   <script src="{{ url_for('static', path='app.js') }}"></script>
 </body>

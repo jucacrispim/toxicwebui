@@ -31,42 +31,59 @@
         <a class="btn" href="{{ url_for('list_repos') }}" title="{{ t('Summary') }}">
           {{ icon('repo') }} {{ t('Summary') }}
         </a>
-        <a class="btn btn-primary" href="#">{{ icon('play') }}
-          {{ t('Run buildset') }}</a>
       </div>
     </div>
 
     {% if rows %}
     <div class="waterfall-wrap">
-      <table class="waterfall">
+      <table class="waterfall" data-stream-url="{{ stream_url }}"
+             data-rerun-url="{{ rerun_url }}">
         <thead>
           <tr>
             <th class="wf-commit" scope="col">{{ t('Buildset') }}</th>
             {% for builder in builders %}
-            <th scope="col">{{ builder.name }}</th>
+            <th scope="col" data-builder="{{ builder.id }}">{{ builder.name }}</th>
             {% endfor %}
           </tr>
         </thead>
         <tbody>
           {% for row in rows %}
-          <tr>
+          <tr data-buildset="{{ row.id }}">
             <td class="wf-commit">
               <span class="wf-title"><a href="#{{ row.id }}">{{ row.title }}</a></span>
               <span class="wf-meta">
                 <span class="branch">{{ icon('git') }} {{ row.branch }}</span>
                 <span class="mono">{{ row.commit }}</span>
-                {% if row.duration %}
-                <span>{{ icon('clock') }} {{ row.duration }}</span>
-                {% endif %}
+                <span class="wf-duration"{% if row.since %}
+                      data-since="{{ row.since }}"{% endif %}>{% if row.duration or row.since %}{{ icon('clock') }}<span class="wf-time">{{ row.duration }}</span>{% endif %}</span>
+                <button class="rerun" type="button" data-rerun
+                        data-url="{{ rerun_url }}"
+                        data-branch="{{ row.branch }}"
+                        data-named-tree="{{ row.commit_full }}"
+                        title="{{ t('Rerun buildset') }}"
+                        aria-label="{{ t('Rerun buildset') }}">
+                  {{ icon('refresh') }}
+                </button>
               </span>
             </td>
             {% for cell in row.cells %}
-            <td>
+            <td data-builder="{{ cell.builder }}">
               {% if not cell.empty %}
               <a class="{{ cell.class }}" href="#{{ row.id }}"{% if cell.css %}
                  data-status="{{ cell.css }}"{% endif %}
                  title="{{ cell.title }}"></a>
               {% endif %}
+              <span class="gear{% if cell.running %} is-on{% endif %}"
+                    aria-hidden="true">{{ icon('cog') }}</span>
+              <button class="rerun" type="button" data-rerun
+                      data-url="{{ rerun_url }}"
+                      data-branch="{{ row.branch }}"
+                      data-named-tree="{{ row.commit_full }}"
+                      data-builder="{{ cell.builder }}"
+                      title="{{ t('Rerun build') }}"
+                      aria-label="{{ t('Rerun build') }}">
+                {{ icon('refresh') }}
+              </button>
             </td>
             {% endfor %}
           </tr>

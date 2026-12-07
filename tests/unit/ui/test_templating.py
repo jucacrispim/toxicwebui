@@ -17,6 +17,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
+import os
 import shutil
 import tempfile
 from pathlib import Path
@@ -94,6 +95,56 @@ class StaticDirsTest(TestCase):
         returned = self._dirs(STATIC_DIRS=[templating.STATIC_DIR])
 
         self.assertEqual([templating.STATIC_DIR], returned)
+
+
+class SpriteTest(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        self.tmp = Path(tempfile.mkdtemp())
+        self.addCleanup(shutil.rmtree, str(self.tmp), True)
+
+    def write_sprite(self, mtime=1234567890):
+        path = self.tmp / 'sprite.svg'
+        path.write_text('<svg xmlns="http://www.w3.org/2000/svg"/>')
+        os.utime(str(path), (mtime, mtime))
+        return path
+
+    def test_versioned_by_the_file(self):
+        returned = templating._sprite_in([templating.STATIC_DIR])
+
+        mtime = int((templating.STATIC_DIR / 'sprite.svg').stat().st_mtime)
+        self.assertEqual('/static/sprite.svg?v={}'.format(mtime), returned)
+
+    def test_theme_sprite_comes_first(self):
+        self.write_sprite()
+
+        returned = templating._sprite_in([self.tmp, templating.STATIC_DIR])
+
+        self.assertEqual('/static/sprite.svg?v=1234567890', returned)
+
+    def test_without_a_sprite(self):
+        self.assertEqual('/static/sprite.svg',
+                         templating._sprite_in([self.tmp]))
+
+    def test_icons_use_the_versioned_url(self):
+        returned = templating._use_sprite([self.tmp, templating.STATIC_DIR])
+
+        self.assertIn(returned + '#cog', templating.icon('cog'))
+
+    def test_setup_moves_the_sprite(self):
+        self.write_sprite()
+        self.addCleanup(templating.setup)
+        settings = SimpleNamespace(TEMPLATE_DIRS=[templating.TEMPLATE_DIR],
+                                   STATIC_DIRS=[self.tmp])
+
+        with patch.object(templating, 'get_settings', lambda: settings):
+            templating.setup()
+
+        self.assertEqual('/static/sprite.svg?v=1234567890',
+                         templating.sprite_url())
+        self.assertEqual(templating.sprite_url(),
+                         templating.templates.env.globals['sprite_url'])
 
 
 class BuildTest(TestCase):

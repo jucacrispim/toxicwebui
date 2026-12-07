@@ -47,6 +47,22 @@ def seconds_since(value, now=None):
     return int(((now or _now()) - value).total_seconds())
 
 
+def epoch(value):
+    """Returns ``value`` as seconds since the epoch, or ``None``.
+
+    The interfaces turn the hole's strings into naive datetimes that are
+    already in UTC, which is what makes the replacement here correct.
+    """
+
+    if not isinstance(value, datetime.datetime):
+        return None
+
+    if value.tzinfo:
+        value = value.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+    return int(value.replace(tzinfo=datetime.timezone.utc).timestamp())
+
+
 def _duration_seconds(value):
     """Returns the seconds in a ``H:MM:SS`` string, or ``None``."""
 

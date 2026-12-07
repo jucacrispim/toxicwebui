@@ -19,8 +19,6 @@
 
 """Sign in, sign out."""
 
-import urllib.parse
-
 import toxicwebui
 
 from fastapi import APIRouter, Request
@@ -29,6 +27,7 @@ from fastapi.responses import RedirectResponse
 from toxiccommon.interfaces import UserInterface
 from toxicwebui.ui import session
 from toxicwebui.ui.config import get_cookie_secret
+from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.templating import render
 
 router = APIRouter()
@@ -46,10 +45,7 @@ async def show_login(request: Request):
 
 @router.post('/login')
 async def do_login(request: Request):
-    # the sign in form is urlencoded, so the standard library parses it and
-    # the ui does not need python-multipart
-    body = (await request.body()).decode('utf-8')
-    form = dict(urllib.parse.parse_qsl(body))
+    form = await read_form(request)
     username_or_email = form.get('username_or_email', '')
     password = form.get('password', '')
 

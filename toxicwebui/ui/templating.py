@@ -38,11 +38,26 @@ from markupsafe import Markup
 
 from toxicwebui.ui import i18n, session
 from toxicwebui.ui.config import get_settings
+from toxicwebui.ui.status import STATUS_MAP, get_status
 
 HERE = Path(__file__).resolve().parent
 STATIC_DIR = HERE / 'static'
 STATIC_URL = '/static'
 TEMPLATE_DIR = HERE / 'templates'
+
+# the sprite every icon points at, versioned in setup()
+_SPRITE = {'url': '{}/sprite.svg'.format(STATIC_URL)}
+
+
+def sprite_url():
+    """Returns the url every icon is drawn from.
+
+    The url carries the mtime of the file. Without it a browser keeps the
+    sprite it cached and an icon added in an upgrade never shows up, which
+    looks like a missing symbol in the page.
+    """
+
+    return _SPRITE['url']
 
 
 def icon(name):
@@ -53,8 +68,7 @@ def icon(name):
     """
 
     return Markup('<svg class="icon" aria-hidden="true">'
-                  '<use href="{}/sprite.svg#{}"/></svg>'.format(
-                      STATIC_URL, name))
+                  '<use href="{}#{}"/></svg>'.format(sprite_url(), name))
 
 
 def transition_name(name):
@@ -65,6 +79,25 @@ def transition_name(name):
     """
 
     return ''.join(c if c.isalnum() else '-' for c in name)
+
+
+def _sprite_in(dirs):
+    """Returns the versioned url of the first sprite in ``dirs``."""
+
+    for directory in dirs:
+        path = Path(directory) / 'sprite.svg'
+        if path.exists():
+            return '{}/sprite.svg?v={}'.format(STATIC_URL,
+                                               int(path.stat().st_mtime))
+
+    return '{}/sprite.svg'.format(STATIC_URL)
+
+
+def _use_sprite(dirs):
+    """Points the icons at the sprite of ``dirs`` and returns its url."""
+
+    _SPRITE['url'] = _sprite_in(dirs)
+    return _SPRITE['url']
 
 
 def _paths(values):
@@ -108,9 +141,11 @@ def build(dirs):
     env.env.filters['transition_name'] = transition_name
     env.env.globals['icon'] = icon
     env.env.globals['static_url'] = STATIC_URL
+    env.env.globals['sprite_url'] = sprite_url()
     return env
 
 
+_use_sprite([STATIC_DIR])
 templates = build([TEMPLATE_DIR])
 
 
@@ -125,6 +160,8 @@ def setup():
     templates.env.loader = FileSystemLoader(
         [str(d) for d in template_dirs()])
     templates.env.cache.clear()
+    # a theme may ship its own sprite, so this follows the same directories
+    templates.env.globals['sprite_url'] = _use_sprite(static_dirs())
     return templates
 
 
@@ -132,15 +169,29 @@ def render(request, template, context, status_code=200):
     """Renders ``template`` with the logged user in the context.
 
     Every page needs the same three things, so they come from here and not
-    from each view: the user, the ``t`` callable and the locale.
+    from each view: the user, the ``t`` callable and the locale. The status
+    map goes along because the script paints the squares of the waterfall
+    too, and two copies of that table would drift.
     """
 
     payload = dict(context)
     locale = i18n.get_locale(request)
+    t = i18n.translator(locale)
     payload['user'] = session.get_user(request)
     payload['locale'] = locale
     payload['locales'] = i18n.available_locales()
     payload['html_lang'] = i18n.html_lang(locale)
-    payload['t'] = i18n.translator(locale)
+    payload['t'] = t
+    payload['status_map'] = status_map(t)
     return templates.TemplateResponse(request, template, payload,
                                       status_code=status_code)
+
+
+def status_map(t):
+    """Returns the status table as json, with the labels translated."""
+
+    mapped = {}
+    for name, (css_status, icon, label) in STATUS_MAP.items():
+        mapped[name] = [css_status, icon, str(t(label)), get_status(name)[3]]
+
+    return mapped

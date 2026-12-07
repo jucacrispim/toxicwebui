@@ -19,18 +19,28 @@
 
 """The waterfall: one row per buildset, one column per builder."""
 
+import asyncio
 import datetime
 
-from fastapi import APIRouter, HTTPException, Request
-from fastapi.responses import RedirectResponse
+from fastapi import APIRouter, HTTPException, Request, WebSocket
+from fastapi.responses import JSONResponse, RedirectResponse
+from starlette.websockets import WebSocketDisconnect
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
-from toxiccommon.interfaces import WaterfallInterface
-from toxicwebui.ui import i18n, session, utils
+from toxiccommon.interfaces import RepositoryInterface, WaterfallInterface
+from toxicwebui.ui import i18n, session, stream, utils
+from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
 
 router = APIRouter()
+
+# the close codes the script looks at. 4401 is the private range, 1013 is
+# the standard "try again later" for a broker that did not come up
+WS_UNAUTHORIZED = 4401
+WS_FORBIDDEN = 4403
+WS_NOT_FOUND = 4404
+WS_NOT_READY = 1013
 
 # a build that did not start yet has no colour, only the dashed border
 NO_COLOUR = ('pending', 'ready', 'no builds', 'no config')
@@ -57,7 +67,9 @@ def _square(build):
     title = [str(p) for p in parts if p]
 
     return {'empty': False, 'class': ' '.join(classes), 'css': css_status,
-            'label': label, 'title': ' \u00b7 '.join(title)}
+            'label': label, 'title': ' \u00b7 '.join(title),
+            'builder': str(build.builder.id),
+            'running': status in RUNNING}
 
 
 def _row(buildset, builders):
@@ -70,14 +82,34 @@ def _row(buildset, builders):
     cells = []
     for builder in builders:
         build = by_builder.get(str(builder.id))
-        cells.append(_square(build) if build else {'empty': True})
+        if build:
+            cells.append(_square(build))
+        else:
+            cells.append({'empty': True, 'builder': str(builder.id)})
+
+    commit = getattr(buildset, 'commit', '') or ''
 
     return {'id': str(buildset.id),
             'title': getattr(buildset, 'title', '') or '',
             'branch': getattr(buildset, 'branch', '') or '',
-            'commit': (getattr(buildset, 'commit', '') or '')[:8],
+            'commit': commit[:8],
+            'commit_full': commit,
             'duration': _duration(buildset),
+            'since': _running_since(buildset),
             'cells': cells}
+
+
+def _running_since(buildset):
+    """Returns when the buildset started, if it is still running.
+
+    The page ticks this value in the browser. ``started`` is empty before
+    the first build, and ``total_time`` is what marks the end.
+    """
+
+    if getattr(buildset, 'total_time', None):
+        return None
+
+    return utils.epoch(getattr(buildset, 'started', None))
 
 
 def _duration(buildset):
@@ -115,6 +147,12 @@ def _requested_branch(request):
     return request.query_params.get('branch') or None
 
 
+def _json_error(status, message):
+    """Returns the error body the script expects from the rerun route."""
+
+    return JSONResponse({'detail': message}, status_code=status)
+
+
 @router.get('/{owner}/{name}/waterfall')
 async def show_waterfall(request: Request, owner: str, name: str):
     user = session.get_user(request)
@@ -141,6 +179,110 @@ async def show_waterfall(request: Request, owner: str, name: str):
                   {'repo_name': full_name,
                    'builders': builders,
                    'rows': rows,
+                   'rerun_url': '/{}/waterfall/rerun'.format(full_name),
+                   'stream_url': '/{}/stream'.format(full_name),
                    'last_buildset': _last_buildset(buildsets, t),
                    'summary': t.ngettext('%(num)s buildset',
                                          '%(num)s buildsets', len(rows))})
+
+
+@router.post('/{owner}/{name}/waterfall/rerun')
+async def rerun(request: Request, owner: str, name: str):
+    """Schedules a buildset, or one builder of it, again.
+
+    The answer is json because the page asks for it with fetch. A redirect
+    here would be followed by fetch and the script would read the login page
+    as a success, so a missing session is a 401.
+    """
+
+    user = session.get_user(request)
+    if user is None:
+        return _json_error(401, 'Not signed in')
+
+    form = await read_form(request)
+    branch = form.get('branch')
+    if not branch:
+        return _json_error(400, 'Missing branch')
+
+    builder = form.get('builder') or None
+    named_tree = form.get('named_tree') or None
+    full_name = '{}/{}'.format(owner, name)
+
+    try:
+        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
+        await repo.start_build(branch, builder, named_tree)
+    except RepositoryDoesNotExist:
+        return _json_error(404, 'Repository not found')
+    except NotEnoughPerms:
+        return _json_error(403, 'Not enough permissions')
+
+    return {'rerun': 'build' if builder else 'buildset'}
+
+
+async def _wait_disconnect(websocket, subscriber):
+    """Ends the subscription when the tab goes away.
+
+    Nothing is read from the socket, so without this the loop would sit on
+    the queue of a tab that is gone and the connector would hold the broker
+    channel until the queue expires.
+    """
+
+    try:
+        while True:
+            message = await websocket.receive()
+            if message.get('type') == 'websocket.disconnect':
+                return
+    except (WebSocketDisconnect, RuntimeError):
+        return
+    finally:
+        subscriber.close()
+
+
+@router.websocket('/{owner}/{name}/stream')
+async def stream_events(websocket: WebSocket, owner: str, name: str):
+    """Forwards the events of a repository to the page.
+
+    The first frame is ``{"event_type": "ready"}``: until then the events
+    can be lost, so the script waits for it before trusting the table.
+    """
+
+    user = session.get_user(websocket)
+    if user is None:
+        await websocket.close(code=WS_UNAUTHORIZED)
+        return
+
+    full_name = '{}/{}'.format(owner, name)
+    try:
+        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
+    except RepositoryDoesNotExist:
+        await websocket.close(code=WS_NOT_FOUND)
+        return
+    except NotEnoughPerms:
+        await websocket.close(code=WS_FORBIDDEN)
+        return
+
+    await websocket.accept()
+    subscriber = await stream.subscribe(user, str(repo.id))
+    reader = asyncio.ensure_future(_wait_disconnect(websocket, subscriber))
+
+    try:
+        if not await subscriber.wait_ready():
+            await websocket.close(code=WS_NOT_READY)
+            return
+
+        await websocket.send_json({'event_type': 'ready'})
+        while True:
+            message = await subscriber.get()
+            if message is None:
+                break
+            await websocket.send_json(message)
+
+        # the route owns the socket, and starlette does not close it when the
+        # endpoint returns, so the last frame has to be said here
+        await websocket.close()
+    except (WebSocketDisconnect, RuntimeError):
+        # the tab closed between two events. Nothing to report.
+        pass
+    finally:
+        reader.cancel()
+        subscriber.close()

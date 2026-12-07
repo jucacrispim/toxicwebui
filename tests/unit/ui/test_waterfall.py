@@ -25,7 +25,7 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
-from toxiccommon.interfaces import WaterfallInterface
+from toxiccommon.interfaces import RepositoryInterface, WaterfallInterface
 from tests.unit.ui.base import BaseViewTest, login_cookies
 from toxicwebui.ui import i18n
 from toxicwebui.ui.app import create_app
@@ -146,8 +146,10 @@ class WaterfallTest(BaseViewTest):
 
         response = self._fetch(make_waterfall([buildset], builders))
 
-        self.assertIn('<th scope="col">build</th>', response.text)
-        self.assertIn('<th scope="col">lint</th>', response.text)
+        self.assertIn('<th scope="col" data-builder="b1">build</th>',
+                      response.text)
+        self.assertIn('<th scope="col" data-builder="b2">lint</th>',
+                      response.text)
 
     def test_row(self):
         builder = make_builder()
@@ -156,8 +158,9 @@ class WaterfallTest(BaseViewTest):
         response = self._fetch(make_waterfall([buildset], [builder]))
 
         self.assertIn('Fix the symlink escape', response.text)
-        self.assertIn('8f3a2c1a', response.text)
-        self.assertNotIn('8f3a2c1aabbccdd', response.text)
+        # the row shows a short commit, the button carries the whole one
+        self.assertIn('>8f3a2c1a<', response.text)
+        self.assertIn('data-named-tree="8f3a2c1aabbccdd"', response.text)
         self.assertIn('4m 56s', response.text)
         self.assertIn('data-status="success"', response.text)
         self.assertIn('build \u00b7 success \u00b7 1m 20s', response.text)
@@ -174,7 +177,7 @@ class WaterfallTest(BaseViewTest):
 
         self.assertIn('build \u00b7 success \u00b7 1m 20s', table)
         self.assertEqual(1, table.count('class="square'))
-        self.assertEqual(2, table.count('<td>'))
+        self.assertEqual(2, table.count('<td data-builder='))
 
     def test_buildset_without_builds(self):
         passed = make_buildset()
@@ -221,6 +224,170 @@ class WaterfallTest(BaseViewTest):
         self.assertEqual(200, response.status_code)
         self.assertIn('No buildsets yet.', response.text)
         self.assertIn('0 buildsets', response.text)
+
+    def test_running_buildset_carries_its_start(self):
+        # the page ticks this value, so it has to be an absolute instant and
+        # not the duration the row was rendered with
+        started = datetime.datetime(2026, 12, 6, 11, 0, 0)
+        buildset = make_buildset(total_time='', started=started)
+        expected = int(started.replace(
+            tzinfo=datetime.timezone.utc).timestamp())
+
+        response = self._fetch(make_waterfall([buildset], []))
+
+        self.assertIn('data-since="{}"'.format(expected), response.text)
+
+    def test_finished_buildset_has_no_clock(self):
+        buildset = make_buildset(total_time='0:04:56')
+
+        response = self._fetch(make_waterfall([buildset], []))
+
+        self.assertNotIn('data-since', response.text)
+
+    def test_a_running_build_gets_a_gear(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'running',
+                                                    '0:00:40')])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="gear is-on"', response.text)
+        self.assertIn('sprite.svg?v=', response.text)
+        self.assertIn('#cog', response.text)
+
+    def test_a_finished_build_keeps_the_gear_slot(self):
+        # the slot holds its place, otherwise the square would jump when the
+        # gear appears and disappears
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="gear"', response.text)
+        self.assertNotIn('gear is-on', response.text)
+
+
+def make_repo():
+    repo = SimpleNamespace(id='1', name='tupi', full_name='juca/tupi')
+    repo.start_build = AsyncMock()
+    return repo
+
+
+class RerunTest(BaseViewTest):
+
+    url = URL + '/rerun'
+
+    def _fetch(self, waterfall):
+        with patch.object(WaterfallInterface, 'get',
+                          AsyncMock(return_value=waterfall)):
+            return self.get(URL, cookies=login_cookies())
+
+    def _post(self, data, repo=None, error=None, cookies=None):
+        getter = AsyncMock(return_value=repo, side_effect=error)
+        with patch.object(RepositoryInterface, 'get', getter):
+            return self.post(self.url, data=data,
+                             cookies=cookies or login_cookies())
+
+    def test_buildset(self):
+        repo = make_repo()
+
+        response = self._post({'branch': 'master',
+                               'named_tree': '8f3a2c1aabbccdd'}, repo=repo)
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'rerun': 'buildset'}, response.json())
+        repo.start_build.assert_awaited_once_with(
+            'master', None, '8f3a2c1aabbccdd')
+
+    def test_build(self):
+        repo = make_repo()
+
+        response = self._post({'branch': 'master', 'builder': 'b1',
+                               'named_tree': '8f3a2c1aabbccdd'}, repo=repo)
+
+        self.assertEqual({'rerun': 'build'}, response.json())
+        repo.start_build.assert_awaited_once_with(
+            'master', 'b1', '8f3a2c1aabbccdd')
+
+    def test_without_a_named_tree(self):
+        repo = make_repo()
+
+        self._post({'branch': 'master'}, repo=repo)
+
+        repo.start_build.assert_awaited_once_with('master', None, None)
+
+    def test_without_a_session(self):
+        response = self._post({'branch': 'master'}, repo=make_repo(),
+                              cookies={'other': 'cookie'})
+
+        self.assertEqual(401, response.status_code)
+
+    def test_without_a_branch(self):
+        repo = make_repo()
+
+        response = self._post({}, repo=repo)
+
+        self.assertEqual(400, response.status_code)
+        repo.start_build.assert_not_awaited()
+
+    def test_repository_does_not_exist(self):
+        response = self._post({'branch': 'master'},
+                              error=RepositoryDoesNotExist())
+
+        self.assertEqual(404, response.status_code)
+
+    def test_not_enough_perms(self):
+        response = self._post({'branch': 'master'}, error=NotEnoughPerms())
+
+        self.assertEqual(403, response.status_code)
+
+    def test_buttons_on_the_page(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertEqual(2, response.text.count('type="button" data-rerun'))
+        self.assertIn('data-url="/juca/tupi/waterfall/rerun"', response.text)
+        self.assertIn('data-builder="b1"', response.text)
+        self.assertIn('Rerun buildset', response.text)
+        self.assertIn('Rerun build', response.text)
+
+    def test_button_for_a_builder_without_a_build(self):
+        builders = [make_builder('build', 'b1'), make_builder('lint', 'b2')]
+        buildset = make_buildset(builds=[make_build(builders[0])])
+
+        response = self._fetch(make_waterfall([buildset], builders))
+
+        self.assertEqual(3, response.text.count('type="button" data-rerun'))
+        self.assertIn('data-builder="b2"', response.text)
+
+    def test_stream_urls(self):
+        # the script reads both from the table, so they cannot be guessed
+        # there
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('data-stream-url="/juca/tupi/stream"', response.text)
+        self.assertIn('data-rerun-url="/juca/tupi/waterfall/rerun"',
+                      response.text)
+        self.assertIn('data-buildset="bs1"', response.text)
+        self.assertIn('<td data-builder="b1">', response.text)
+
+    def test_sprite_url_is_versioned(self):
+        # a browser that cached the old sprite would not find a new symbol
+        response = self._fetch(make_waterfall())
+
+        self.assertIn('spriteUrl: "/static/sprite.svg?v=', response.text)
+
+    def test_status_map_for_the_script(self):
+        # the script paints the squares of the new rows with this table
+        response = self._fetch(make_waterfall())
+
+        self.assertIn('TOXIC_STATUS', response.text)
+        self.assertIn('"fail"', response.text)
 
 
 class ErrorPageTest(TestCase):

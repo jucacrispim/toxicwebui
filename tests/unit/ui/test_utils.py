@@ -108,6 +108,27 @@ class SecondsSinceTest(TestCase):
         self.assertEqual(0, returned)
 
 
+class EpochTest(TestCase):
+
+    def test_not_a_datetime(self):
+        self.assertIsNone(utils.epoch(None))
+        self.assertIsNone(utils.epoch(''))
+
+    def test_naive_is_utc(self):
+        value = datetime.datetime(2026, 12, 6, 12, 0, 0)
+        expected = int(value.replace(
+            tzinfo=datetime.timezone.utc).timestamp())
+
+        self.assertEqual(expected, utils.epoch(value))
+
+    def test_aware(self):
+        value = datetime.datetime(2026, 12, 6, 12, 0, 0,
+                                  tzinfo=datetime.timezone.utc)
+
+        self.assertEqual(utils.epoch(value.replace(tzinfo=None)),
+                         utils.epoch(value))
+
+
 class FormatDurationTest(TestCase):
 
     def test_seconds(self):
