@@ -42,8 +42,9 @@ WS_FORBIDDEN = 4403
 WS_NOT_FOUND = 4404
 WS_NOT_READY = 1013
 
-# a build that did not start yet has no colour, only the dashed border
-NO_COLOUR = ('pending', 'ready', 'no builds', 'no config')
+# statuses with nothing to report yet, so the square is a dashed outline. A
+# pending build is not one of them: it is queued and shows its own colour
+NO_COLOUR = ('ready', 'no builds', 'no config')
 
 # statuses the stylesheet paints as a striped square
 RUNNING = ('running', 'preparing', 'cloning')

@@ -27,11 +27,11 @@ read the colour from there.
 """
 
 # the statuses the stylesheet has colours for
-CSS_STATUSES = ('success', 'fail', 'warning', 'exception', 'running',
-                'pending')
+CSS_STATUSES = ('success', 'fail', 'warning', 'exception', 'cancelled',
+                'running', 'pending')
 
 # statuses that have nothing to report yet, so the card shows a plain pill
-PLAIN = ('ready', 'no builds', 'pending')
+PLAIN = ('ready', 'no builds')
 
 # master status -> (css status, sprite icon, label)
 STATUS_MAP = {
@@ -39,7 +39,9 @@ STATUS_MAP = {
     'fail': ('fail', 'x', 'failing'),
     'exception': ('exception', 'alert', 'exception'),
     'warning': ('warning', 'alert', 'warning'),
-    'cancelled': ('exception', 'x', 'cancelled'),
+    # a cancelled build is grey, not an exception: somebody stopped it, and
+    # that is not an error of the build
+    'cancelled': ('cancelled', 'x', 'cancelled'),
     'running': ('running', 'dot', 'running'),
     'preparing': ('running', 'dot', 'preparing'),
     'pending': ('pending', 'dot', 'pending'),

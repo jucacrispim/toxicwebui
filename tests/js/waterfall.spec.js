@@ -130,7 +130,8 @@ describe('waterfall.js', function () {
         .toBe(true);
     });
 
-    it('puts a pending build without a colour', function () {
+    it('paints a pending build instead of leaving it blank', function () {
+      // pending is queued, so it has a colour: there is no skipped status
       win.TOXIC.addBuildset(buildset({
         id: 'bs2',
         builds: [build('b1', 'pending', '')]
@@ -139,8 +140,8 @@ describe('waterfall.js', function () {
       var first = win.document.querySelector('tr[data-buildset="bs2"]');
       var square = first.querySelector('.square');
 
-      expect(square.dataset.status).toBeUndefined();
-      expect(square.classList.contains('is-pending')).toBe(true);
+      expect(square.dataset.status).toBe('pending');
+      expect(square.classList.contains('is-pending')).toBe(false);
     });
 
     it('counts a running buildset from its start', function () {

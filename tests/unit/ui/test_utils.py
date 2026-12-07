@@ -168,6 +168,14 @@ class StatusTest(TestCase):
         self.assertEqual(('pending', 'dot', 'no builds', True),
                          (css_status, icon, label, plain))
 
+    def test_pending_is_not_plain(self):
+        # pending is queued and has its own colour, so the card shows a pill
+        # like any other status
+        css_status, icon, label, plain = status.get_status('pending')
+
+        self.assertEqual(('pending', 'dot', 'pending', False),
+                         (css_status, icon, label, plain))
+
     def test_unknown_status(self):
         returned = status.get_status('whatever')
         self.assertEqual(('pending', 'dot', 'whatever', False), returned)
@@ -175,6 +183,13 @@ class StatusTest(TestCase):
     def test_no_status(self):
         returned = status.get_status(None)
         self.assertEqual(('pending', 'dot', 'unknown', False), returned)
+
+    def test_cancelled_is_grey_not_exception(self):
+        # somebody stopped the build, which is not an error of the build
+        css_status, icon, label, plain = status.get_status('cancelled')
+
+        self.assertEqual(('cancelled', 'x', 'cancelled', False),
+                         (css_status, icon, label, plain))
 
     def test_css_statuses_have_a_rule(self):
         # the stylesheet is the other half of this mapping, and a status
@@ -186,3 +201,12 @@ class StatusTest(TestCase):
 
         for css_status, _, _ in status.STATUS_MAP.values():
             self.assertIn(css_status, status.CSS_STATUSES)
+
+    def test_every_status_has_a_colour(self):
+        # a name in CSS_STATUSES without the variables renders a square with
+        # no colour at all, which is how cancelled looked like exception
+        css = (STATIC_DIR / 'style.css').read_text()
+
+        for name in status.CSS_STATUSES:
+            self.assertIn('--st-{}:'.format(name), css)
+            self.assertIn('--st-{}-bg:'.format(name), css)

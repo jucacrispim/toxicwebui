@@ -24,8 +24,7 @@
   var RERUN_URL = table.dataset.rerunUrl;
 
   // the same three groups of views/waterfall.py
-  var NO_COLOUR = { 'pending': true, 'ready': true, 'no builds': true,
-                    'no config': true };
+  var NO_COLOUR = { 'ready': true, 'no builds': true, 'no config': true };
   var RUNNING = { 'running': true, 'preparing': true, 'cloning': true };
 
   function statusOf(status) {

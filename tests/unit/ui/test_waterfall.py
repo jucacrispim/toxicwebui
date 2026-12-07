@@ -196,10 +196,36 @@ class WaterfallTest(BaseViewTest):
 
         response = self._fetch(make_waterfall([buildset], builders))
 
-        self.assertIn('square is-pending', response.text)
+        self.assertIn('data-status="pending"', response.text)
         self.assertIn('square is-running', response.text)
         self.assertIn('data-status="running"', response.text)
         self.assertIn('lint \u00b7 running \u00b7 40s', response.text)
+        self.assertNotIn('square is-pending', response.text)
+
+    def test_unknown_status_is_a_dashed_square(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'no builds', '')])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('square is-pending', response.text)
+
+    def test_legend_has_pending_with_its_colour(self):
+        # pending is queued, not skipped: there is no skipped status, and the
+        # pending square is yellow like the cell
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('<span class="square" data-status="pending"></span>',
+                      response.text)
+        self.assertNotIn('pending / skipped', response.text)
+
+    def test_legend_only_shows_with_rows(self):
+        response = self._fetch(make_waterfall())
+
+        self.assertNotIn('wf-legend', response.text)
 
     def test_running_buildset_counts_from_started(self):
         started = datetime.datetime.now(datetime.timezone.utc)

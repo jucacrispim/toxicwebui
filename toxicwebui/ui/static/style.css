@@ -43,17 +43,22 @@
   /* status */
   --st-success: light-dark(#1e8f4e, #4fbf7f);
   --st-fail: light-dark(#d63a2a, #db655a);
-  --st-warning: light-dark(#a17500, #ca9f52);
+  /* the badge-warning and badge-cancelled of the old theme. The light tone
+     is darkened because these colours are also text on a light pill, and
+     the open one would vanish there */
+  --st-warning: light-dark(#c25e00, #fc8f34);
   --st-exception: light-dark(#9a009c, #c14ec4);
+  --st-cancelled: light-dark(#827f7f, #a8a29e);
   --st-running: light-dark(#2470a8, #71b2ea);
-  --st-pending: light-dark(#8a8a8a, #6b6b6b);
+  --st-pending: light-dark(#a67c00, #ffc857);
 
   --st-success-bg: light-dark(#e6f6ec, #1c2b22);
   --st-fail-bg: light-dark(#fdecea, #2e1f1e);
-  --st-warning-bg: light-dark(#fdf5e1, #2b2618);
+  --st-warning-bg: light-dark(#fdece0, #2e2119);
   --st-exception-bg: light-dark(#f9e9f9, #2a1c2b);
+  --st-cancelled-bg: light-dark(#f0efee, #26292a);
   --st-running-bg: light-dark(#e8f1f9, #1a2530);
-  --st-pending-bg: light-dark(#f0f1f2, #232526);
+  --st-pending-bg: light-dark(#fdf3d6, #2b2618);
 
   /* meter: light-dark() only takes colours, so the shadow is built here */
   --shadow-color: light-dark(rgba(2, 2, 2, 0.36), rgba(0, 0, 0, 0.5));
@@ -78,6 +83,7 @@
 [data-status="fail"] { --status: var(--st-fail); --status-bg: var(--st-fail-bg); }
 [data-status="warning"] { --status: var(--st-warning); --status-bg: var(--st-warning-bg); }
 [data-status="exception"] { --status: var(--st-exception); --status-bg: var(--st-exception-bg); }
+[data-status="cancelled"] { --status: var(--st-cancelled); --status-bg: var(--st-cancelled-bg); }
 [data-status="running"] { --status: var(--st-running); --status-bg: var(--st-running-bg); }
 [data-status="pending"] { --status: var(--st-pending); --status-bg: var(--st-pending-bg); }
 

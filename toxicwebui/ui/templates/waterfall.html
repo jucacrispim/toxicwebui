@@ -101,8 +101,10 @@
         {{ t('exception') }}</span>
       <span class="item"><span class="square is-running" data-status="running"></span>
         {{ t('running') }}</span>
-      <span class="item"><span class="square is-pending"></span>
-        {{ t('pending / skipped') }}</span>
+      <span class="item"><span class="square" data-status="cancelled"></span>
+        {{ t('cancelled') }}</span>
+      <span class="item"><span class="square" data-status="pending"></span>
+        {{ t('pending') }}</span>
     </div>
     {% else %}
     <p class="no-builds">{{ t('No buildsets yet.') }}</p>
