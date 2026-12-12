@@ -136,10 +136,41 @@ class SubscribeTest(TestCase):
                 patch.object(stream, 'QUEUE_SIZE', 1):
             subscriber = await stream.subscribe(make_user(), 'repo1')
 
-        subscriber.callback('repo1', event_type='first')
-        subscriber.callback('repo1', event_type='second')
+        subscriber.callback('repo1', event_type='build_started')
+        subscriber.callback('repo1', event_type='build_finished')
 
-        self.assertEqual({'event_type': 'first'}, await subscriber.get())
+        message = await subscriber.get()
+        self.assertEqual({'event_type': 'build_started'}, message)
+
+    @async_test
+    async def test_an_event_the_tab_did_not_ask_for_is_dropped(self):
+        # message_arrived is one signal for the whole process. A tab that
+        # watches the waterfall was receiving the output of the step of a
+        # page of a build open in another browser, and paintStep read the
+        # chunk as a status
+        with patch('toxicwebui.connectors.StreamConnector.plug', self.plug):
+            subscriber = await stream.subscribe(make_user(), 'repo1')
+
+        subscriber.callback('repo1', event_type='step_output_info',
+                            output='a line')
+        subscriber.callback('repo1', event_type='build_started')
+
+        message = await subscriber.get()
+        self.assertEqual({'event_type': 'build_started'}, message)
+        self.assertTrue(subscriber.queue.empty())
+
+    @async_test
+    async def test_the_page_of_a_build_gets_the_output(self):
+        # it asks for BUILD_EVENTS, so the chunk is its
+        with patch('toxicwebui.connectors.StreamConnector.plug', self.plug):
+            subscriber = await stream.subscribe(make_user(), 'repo1',
+                                                stream.BUILD_EVENTS)
+
+        subscriber.callback('repo1', event_type='step_output_info',
+                            output='a line')
+
+        message = await subscriber.get()
+        self.assertEqual('step_output_info', message['event_type'])
 
     @async_test
     async def test_queued_message_is_delivered(self):

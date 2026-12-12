@@ -1,8 +1,8 @@
 /* The websocket that keeps the waterfall current.
  *
  * The master publishes an event per change, the connector consumes it and
- * the server forwards it here. This file is only the transport: what a row
- * looks like lives in waterfall.js.
+ * the server forwards it here. This file is only what each event means for
+ * the table: what a row looks like lives in waterfall.js.
  *
  * A socket that closes is not silent. The events of the gap are gone, so the
  * page reloads and the server rebuilds the table.
@@ -38,42 +38,22 @@
       return;
     }
 
+    // by name and not by prefix: step_output_info starts with step_ and is
+    // a chunk of a terminal, not a status. An event nobody here knows must
+    // paint nothing
     if (data.event_type === 'buildset_added') { addBuildset(data); return; }
-    if (data.event_type.indexOf('buildset_') === 0) {
+    if (data.event_type === 'buildset_started' ||
+        data.event_type === 'buildset_finished') {
       patchBuildset(data);
       return;
     }
-    if (data.event_type.indexOf('step_') === 0) {
+    if (data.event_type === 'step_started' ||
+        data.event_type === 'step_finished') {
       patchStep(data);
       return;
     }
-    patchBuild(data);
+    if (data.event_type.indexOf('build_') === 0) { patchBuild(data); }
   }
 
-  var everConnected = false;
-  var leaving = false;
-  var retry = 1000;
-
-  function connect() {
-    var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    var socket = new WebSocket(scheme + location.host + streamUrl);
-
-    socket.onmessage = function (event) {
-      everConnected = true;
-      handle(JSON.parse(event.data));
-    };
-
-    socket.onclose = function () {
-      // the first connection failed, so the server may still be starting:
-      // try again. Once it worked, a close means events were missed.
-      if (leaving) { return; }
-      if (everConnected) { location.reload(); return; }
-      setTimeout(connect, retry);
-      retry = Math.min(retry * 2, 30000);
-    };
-  }
-
-  window.addEventListener('pagehide', function () { leaving = true; });
-
-  connect();
+  window.TOXIC.watchStream(streamUrl, handle);
 })();

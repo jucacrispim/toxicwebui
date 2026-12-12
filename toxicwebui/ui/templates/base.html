@@ -71,9 +71,11 @@
 
   {% block body %}{% endblock %}
 
-  <script>
+  <script data-page>
     // the labels the scripts write come from the catalogue, so the pages and
     // the scripts say the same thing. The literals in the js are the fallback.
+    // Marked as a page script: a navigation through the shim swaps the body
+    // and the new labels have to come with it
     window.TOXIC_I18N = {
       themeLight: {{ t('Switch to light theme')|tojson }},
       themeDark: {{ t('Switch to dark theme')|tojson }},
@@ -93,7 +95,7 @@
     window.TOXIC_STATUS = {{ status_map|tojson }};
   </script>
   {% for script in scripts() %}
-  <script src="{{ url_for('static', path=script) }}"></script>
+  <script src="{{ url_for('static', path=script) }}"{% if script in page_scripts() %} data-page{% endif %}></script>
   {% endfor %}
 </body>
 </html>

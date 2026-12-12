@@ -26,7 +26,10 @@ from unittest.mock import AsyncMock, patch
 from fastapi.testclient import TestClient
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
-from toxiccommon.interfaces import RepositoryInterface, WaterfallInterface
+from toxiccommon.interfaces import (BuildSetInterface, RepositoryInterface,
+                                    WaterfallInterface)
+from toxiccore.exceptions import ToxicClientException
+
 from tests.unit.ui.base import BaseViewTest, login_cookies
 from toxicwebui.ui import i18n
 from toxicwebui.ui.app import create_app
@@ -127,6 +130,34 @@ class WaterfallTest(BaseViewTest):
         self.assertIn('juca/tupi', response.text)
         self.assertIn('last buildset', response.text)
         self.assertIn('ago', response.text)
+
+    def test_the_block_of_the_build_keeps_the_italic(self):
+        # the catalogue marks the word with <i>, and the block shows it as
+        # html, so the italic is what the reader sees
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+        cookies = dict(login_cookies(), ui_locale='pt_BR')
+
+        response = self._fetch(make_waterfall([buildset], [builder]),
+                               cookies=cookies)
+
+        self.assertIn('<span class="wf-build-title"><i>Build</i> #1',
+                      response.text)
+
+    def test_the_labels_of_the_script_are_text(self):
+        # the script mounts the block of a new build with textContent, so a
+        # tag in TOXIC_I18N was printed in the middle of the title
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+        cookies = dict(login_cookies(), ui_locale='pt_BR')
+
+        response = self._fetch(make_waterfall([buildset], [builder]),
+                               cookies=cookies)
+
+        labels = response.text.split('window.TOXIC_I18N = ')[1]
+        labels = labels.split('};')[0]
+        self.assertIn('build: "Build"', labels)
+        self.assertNotIn('<i>', labels)
 
     def test_page_head_in_portuguese(self):
         buildset = make_buildset(
@@ -452,9 +483,12 @@ class RerunTest(BaseViewTest):
                           AsyncMock(return_value=waterfall)):
             return self.get(URL, cookies=login_cookies())
 
-    def _post(self, data, repo=None, error=None, cookies=None):
+    def _post(self, data, repo=None, error=None, cookies=None, buildsets=None):
         getter = AsyncMock(return_value=repo, side_effect=error)
-        with patch.object(RepositoryInterface, 'get', getter):
+        lister = AsyncMock(return_value=buildsets or [])
+
+        with patch.object(RepositoryInterface, 'get', getter), \
+                patch.object(BuildSetInterface, 'list', lister):
             return self.post(self.url, data=data,
                              cookies=cookies or login_cookies())
 
@@ -478,6 +512,92 @@ class RerunTest(BaseViewTest):
         self.assertEqual({'rerun': 'build'}, response.json())
         repo.start_build.assert_awaited_once_with(
             'master', 'b1', '8f3a2c1aabbccdd')
+
+    def test_the_answer_points_to_the_build_it_created(self):
+        # the page follows this url, so the rerun and the navigation are one
+        # round trip and not two sources racing
+        repo = make_repo()
+        build = make_build(make_builder(), uuid='bu2')
+        buildsets = [make_buildset(builds=[build])]
+
+        response = self._post({'branch': 'master', 'builder': 'b1',
+                               'named_tree': '8f3a2c1aabbccdd'},
+                              repo=repo, buildsets=buildsets)
+
+        self.assertEqual({'rerun': 'build',
+                          'url': '/juca/tupi/build/bu2'}, response.json())
+
+    def test_the_search_asks_for_the_builds_of_the_branch(self):
+        repo = make_repo()
+        lister = AsyncMock(return_value=[])
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)), \
+                patch.object(BuildSetInterface, 'list', lister):
+            self.post(self.url, data={'branch': 'fix/symlink',
+                                      'builder': 'b1',
+                                      'named_tree': '8f3a2c1'},
+                      cookies=login_cookies())
+
+        args = lister.call_args
+        self.assertEqual('juca/tupi', args[0][1])
+        self.assertFalse(args[1]['summary'])
+        self.assertEqual('fix/symlink', args[1]['branch'])
+
+    def test_a_buildset_of_another_commit_is_skipped(self):
+        # a push can land between the rerun and the answer
+        repo = make_repo()
+        buildsets = [make_buildset('bs2', commit='another',
+                                   builds=[make_build(make_builder(),
+                                                      uuid='bu9')]),
+                     make_buildset(builds=[make_build(make_builder(),
+                                                      uuid='bu2')])]
+
+        response = self._post({'branch': 'master', 'builder': 'b1',
+                               'named_tree': '8f3a2c1aabbccdd'},
+                              repo=repo, buildsets=buildsets)
+
+        self.assertEqual('/juca/tupi/build/bu2', response.json()['url'])
+
+    def test_without_a_build_of_the_builder(self):
+        repo = make_repo()
+        other = make_builder('lint', 'b2')
+        buildsets = [make_buildset(builds=[make_build(other)])]
+
+        response = self._post({'branch': 'master', 'builder': 'b1',
+                               'named_tree': '8f3a2c1aabbccdd'},
+                              repo=repo, buildsets=buildsets)
+
+        self.assertEqual({'rerun': 'build'}, response.json())
+
+    def test_a_failed_search_keeps_the_rerun(self):
+        # the build is scheduled by then, so a hole that cannot list the
+        # buildset must not turn a scheduled build into an error
+        lister = AsyncMock(side_effect=ToxicClientException('boom', 'error'))
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=make_repo())), \
+                patch.object(BuildSetInterface, 'list', lister):
+            response = self.post(self.url, data={'branch': 'master',
+                                                 'builder': 'b1',
+                                                 'named_tree': '8f3a2c1'},
+                                 cookies=login_cookies())
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'rerun': 'build'}, response.json())
+
+    def test_a_buildset_rerun_has_no_url(self):
+        # it does not leave the waterfall, so there is nothing to open
+        lister = AsyncMock(return_value=[])
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=make_repo())), \
+                patch.object(BuildSetInterface, 'list', lister):
+            response = self.post(self.url, data={'branch': 'master'},
+                                 cookies=login_cookies())
+
+        self.assertEqual({'rerun': 'buildset'}, response.json())
+        self.assertFalse(lister.called)
 
     def test_without_a_named_tree(self):
         repo = make_repo()
@@ -522,6 +642,9 @@ class RerunTest(BaseViewTest):
         self.assertIn('data-builder="b1"', response.text)
         self.assertIn('Rerun buildset', response.text)
         self.assertIn('Rerun build', response.text)
+        # the answer of a rerun carries the page of the new build, and none
+        # of the buttons here may follow it
+        self.assertNotIn('data-open', response.text)
 
     def test_button_for_a_builder_without_a_build(self):
         builders = [make_builder('build', 'b1'), make_builder('lint', 'b2')]
@@ -545,11 +668,24 @@ class RerunTest(BaseViewTest):
         self.assertIn('data-rerun-url="/juca/tupi/waterfall/rerun"',
                       response.text)
         self.assertIn('<table class="waterfall" '
-                      'data-rerun-url="/juca/tupi/waterfall/rerun">',
+                      'data-rerun-url="/juca/tupi/waterfall/rerun"\n'
+                      '             data-build-url="/juca/tupi/build/">',
                       response.text)
         self.assertIn('data-buildset="bs1"', response.text)
         self.assertIn('<td data-builder="b1">', response.text)
-        self.assertIn('<td data-builder="b1">', response.text)
+
+    def test_the_build_links_point_to_the_build_page(self):
+        # the square of the small screen and the block of the big one are the
+        # two ways into the build, and both are links
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('<a class="square" href="/juca/tupi/build/bd1"',
+                      response.text)
+        self.assertIn('<a class="wf-build" href="/juca/tupi/build/bd1"',
+                      response.text)
 
     def test_sprite_url_is_versioned(self):
         # a browser that cached the old sprite would not find a new symbol

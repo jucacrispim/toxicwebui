@@ -106,4 +106,65 @@ describe('ui.js', function () {
       expect(win.document.querySelector('.toast')).toBeNull();
     });
   });
+
+  describe('watchStream', function () {
+    var sockets;
+
+    beforeEach(async function () {
+      win = await toxicPage({
+        html: '<div class="marker"></div>',
+        scripts: ['ui'],
+        before: function (frameWindow) {
+          sockets = toxicSockets(frameWindow);
+        }
+      });
+    });
+
+    it('delivers the event of the socket', function () {
+      var seen = [];
+      win.TOXIC.watchStream('/stream', function (data) { seen.push(data); });
+
+      sockets[0].onmessage({ data: JSON.stringify({ event_type: 'ready' }) });
+
+      expect(seen).toEqual([{ event_type: 'ready' }]);
+    });
+
+    it('closes the socket on leave', function () {
+      win.TOXIC.watchStream('/stream', function () {});
+      win.TOXIC.leave();
+
+      expect(sockets[0].readyState).toBe(3);
+    });
+
+    it('closes every socket of the page', function () {
+      win.TOXIC.watchStream('/a', function () {});
+      win.TOXIC.watchStream('/b', function () {});
+
+      win.TOXIC.leave();
+
+      expect(sockets.map(function (s) { return s.readyState; }))
+        .toEqual([3, 3]);
+    });
+
+    it('does not reload the page when the close came from leave',
+       async function () {
+         win.TOXIC.watchStream('/stream', function () {});
+         sockets[0].onmessage({ data: JSON.stringify({ event_type: 'ready' }) });
+
+         win.TOXIC.leave();
+         sockets[0].onclose();
+         await toxicFlush();
+
+         // a reload would take the document the fixture was written into
+         expect(win.document.querySelector('.marker')).not.toBeNull();
+       });
+
+    it('closes the socket when the page is going away', function () {
+      win.TOXIC.watchStream('/stream', function () {});
+
+      win.dispatchEvent(new win.Event('pagehide'));
+
+      expect(sockets[0].readyState).toBe(3);
+    });
+  });
 });

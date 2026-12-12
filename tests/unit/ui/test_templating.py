@@ -229,3 +229,23 @@ class ThemeTest(TestCase):
         self.assertIs(returned, templating.templates)
         self.assertEqual('theme base', returned.get_template(
             'base.html').render())
+
+
+class PageScriptsTest(TestCase):
+
+    def test_they_are_part_of_the_scripts(self):
+        for script in templating.PAGE_SCRIPTS:
+            self.assertIn(script, templating.SCRIPTS)
+
+    def test_the_global_ones_are_not_page_scripts(self):
+        # ui.js, theme.js, actions.js and navigation.js listen on the
+        # document, and the shim swaps the body under them
+        for script in ('js/ui.js', 'js/theme.js', 'js/actions.js',
+                       'js/navigation.js'):
+            self.assertNotIn(script, templating.PAGE_SCRIPTS)
+
+    def test_the_template_reads_the_list(self):
+        env = templating.build([templating.TEMPLATE_DIR]).env
+
+        self.assertEqual(templating.PAGE_SCRIPTS,
+                         env.globals['page_scripts']())

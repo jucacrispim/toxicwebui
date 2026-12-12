@@ -164,3 +164,9 @@ Rerun build,Rodar build novamente
 Buildset re-scheduled,Buildset reagendado
 Build re-scheduled,Build reagendado
 Error re-scheduling buildset,Erro ao reagendar o buildset
+Build,<i>Build</i>
+Rerun,Rodar novamente
+steps,passos
+commit,commit
+branch,<i>branch</i>
+Follow output,Seguir saída

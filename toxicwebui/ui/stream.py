@@ -29,9 +29,17 @@ import asyncio
 
 from starlette.websockets import WebSocketDisconnect
 
+from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
+from toxiccommon.interfaces import RepositoryInterface
+
 EVENTS = ('buildset_added', 'buildset_started', 'buildset_finished',
           'build_started', 'build_preparing', 'build_finished',
           'build_cancelled', 'step_started', 'step_finished')
+
+# the page of a build also wants the output of the steps. It is a separate
+# subscription because the output is a message per chunk of the log, and the
+# waterfall has nothing to do with it
+BUILD_EVENTS = EVENTS + ('step_output_info',)
 
 # the two events that move the status of a repository. A page that watches
 # the whole account asks for these and nothing else, so the broker sends one
@@ -134,9 +142,18 @@ async def subscribe(user, repo_id, events=EVENTS):
     from toxicwebui.connectors import StreamConnector
 
     events = list(events)
+    wanted = frozenset(events)
     queue = asyncio.Queue(QUEUE_SIZE)
 
     def callback(sender, **message):
+        # message_arrived is one signal for the whole process, and a connector
+        # published what it consumed: the tab that only asked for the events
+        # of the waterfall was receiving the step output of the page of a
+        # build open in another browser. The list of this subscription is the
+        # only filter that holds
+        if message.get('event_type') not in wanted:
+            return
+
         # sync on purpose: asyncblink wraps coroutine receivers in tasks, and
         # a task per event loses their order
         try:
@@ -146,6 +163,31 @@ async def subscribe(user, repo_id, events=EVENTS):
 
     connector = await StreamConnector.plug(user, repo_id, events, callback)
     return Subscriber(connector, queue, user, repo_id, events, callback)
+
+
+async def serve_repository(websocket, user, full_name, events=EVENTS):
+    """Forwards the events of the repository ``full_name`` to one tab.
+
+    The route owns the socket, so the session and the permissions are
+    checked here and the tab gets the close code the script knows.
+    """
+
+    if user is None:
+        await websocket.close(code=WS_UNAUTHORIZED)
+        return
+
+    try:
+        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
+    except RepositoryDoesNotExist:
+        await websocket.close(code=WS_NOT_FOUND)
+        return
+    except NotEnoughPerms:
+        await websocket.close(code=WS_FORBIDDEN)
+        return
+
+    await websocket.accept()
+    subscriber = await subscribe(user, str(repo.id), events)
+    await forward(websocket, subscriber)
 
 
 async def _wait_disconnect(websocket, subscriber):

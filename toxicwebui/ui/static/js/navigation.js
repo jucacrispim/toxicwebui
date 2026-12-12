@@ -67,12 +67,35 @@
     return url;
   }
 
+  // a script that comes from the parser does not run when the node is put in
+  // the document, and every page of this app paints itself on load. The
+  // scripts marked as page scripts are run again here, in the order they
+  // appear, which is the order they depend on each other
+  function revive(root) {
+    root.querySelectorAll('script[data-page]').forEach(function (old) {
+      var script = document.createElement('script');
+
+      Array.prototype.forEach.call(old.attributes, function (attribute) {
+        script.setAttribute(attribute.name, attribute.value);
+      });
+      // inserted by hand a script is async by default, and stream.js needs
+      // the functions that waterfall.js publishes
+      script.async = false;
+      script.textContent = old.textContent;
+      old.replaceWith(script);
+    });
+  }
+
   function swap(html) {
     var next = new DOMParser().parseFromString(html, 'text/html');
     var body = document.adoptNode(next.body);
 
     document.title = next.title;
+    // the socket of the page that is leaving would close on its own and
+    // reload the document, undoing this navigation
+    window.TOXIC.leave();
     document.body.replaceWith(body);
+    revive(body);
 
     // the document changed without a navigation, so the screen reader would
     // keep reading the old page if the focus did not move

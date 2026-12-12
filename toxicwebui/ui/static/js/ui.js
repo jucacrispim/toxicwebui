@@ -23,7 +23,10 @@
   var STARTED = /^(\d+)\s+(\d{1,2})\s+(\d{1,2})\s+(\d{2}):(\d{2}):(\d{2})\s+(\d{4})\s+([+-])(\d{2})(\d{2})$/;
 
   function tr(key, fallback) {
-    return I18N[key] || fallback;
+    // read on every call and not captured at load: a navigation through the
+    // shim swaps the body and the labels of the new page come with it
+    var labels = window.TOXIC_I18N || I18N;
+    return labels[key] || fallback;
   }
 
   function el(tag, className, text) {
@@ -89,12 +92,74 @@
     return Math.floor((local - offset) / 1000);
   }
 
+  // the sockets of the page. A navigation of the shim swaps the body without
+  // a load, so the socket of the page that is leaving has to be closed by
+  // hand, and it must not reload the document that is already going away
+  var watchers = [];
+
+  function leave() {
+    watchers.slice().forEach(function (stop) { stop(); });
+  }
+
+  // a socket that repairs itself. The first connection may be racing the
+  // server start, so it retries with a backoff. Once it has worked, a close
+  // means the events of the gap are gone, and the loader of the page decides
+  // what to do with that.
+  function watchStream(url, onEvent) {
+    var everConnected = false;
+    var closing = false;
+    var retry = 1000;
+    var timer = null;
+    var socket = null;
+
+    function forget() {
+      var index = watchers.indexOf(stop);
+      if (index >= 0) {
+        watchers.splice(index, 1);
+      }
+    }
+
+    function connect() {
+      var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
+      socket = new WebSocket(scheme + location.host + url);
+
+      socket.onmessage = function (event) {
+        everConnected = true;
+        onEvent(JSON.parse(event.data));
+      };
+
+      socket.onclose = function () {
+        if (closing) { return; }
+        if (everConnected) { forget(); location.reload(); return; }
+        timer = setTimeout(connect, retry);
+        retry = Math.min(retry * 2, 30000);
+      };
+    }
+
+    function stop() {
+      if (closing) { return; }
+      closing = true;
+      clearTimeout(timer);
+      forget();
+      socket.close();
+    }
+
+    // a page that is going away closes its socket on purpose, and reloading
+    // it would be a loop
+    window.addEventListener('pagehide', stop);
+    watchers.push(stop);
+    connect();
+    return stop;
+  }
+
   window.TOXIC = {
     tr: tr,
     el: el,
     icon: icon,
     toast: toast,
     formatDuration: formatDuration,
-    epochOf: epochOf
+    epochOf: epochOf,
+    watchStream: watchStream,
+    leave: leave
   };
 })();

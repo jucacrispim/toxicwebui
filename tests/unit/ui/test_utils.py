@@ -19,6 +19,7 @@
 
 import datetime
 from pathlib import Path
+from types import SimpleNamespace
 from unittest import TestCase
 
 from toxicwebui.ui import i18n, status, utils
@@ -154,6 +155,52 @@ class FormatDurationTest(TestCase):
 
     def test_none(self):
         self.assertEqual('', utils.format_duration(None))
+
+
+class FormatDatetimeTest(TestCase):
+
+    def test_not_a_datetime(self):
+        self.assertEqual('', utils.format_datetime(None))
+        self.assertEqual('', utils.format_datetime(''))
+
+    def test_naive(self):
+        value = datetime.datetime(2026, 12, 6, 4, 12, 8)
+
+        self.assertEqual('2026-12-06 04:12:08', utils.format_datetime(value))
+
+    def test_aware_is_utc(self):
+        tz = datetime.timezone(datetime.timedelta(hours=-3))
+        value = datetime.datetime(2026, 12, 6, 4, 12, 8, tzinfo=tz)
+
+        self.assertEqual('2026-12-06 07:12:08', utils.format_datetime(value))
+
+
+class RunningSinceTest(TestCase):
+
+    def test_finished(self):
+        obj = SimpleNamespace(total_time='0:00:48', started=None)
+
+        self.assertIsNone(utils.running_since(obj))
+
+    def test_running_counts_from_the_start(self):
+        started = datetime.datetime(2026, 12, 6, 12, 0, 0)
+        obj = SimpleNamespace(total_time='', started=started)
+
+        self.assertEqual(utils.epoch(started), utils.running_since(obj))
+
+
+class DurationTextTest(TestCase):
+
+    def test_finished(self):
+        obj = SimpleNamespace(total_time='0:04:56', started=None)
+
+        self.assertEqual('4m 56s', utils.duration_text(obj))
+
+    def test_running_counts_from_the_start(self):
+        started = utils._now() - datetime.timedelta(seconds=600)
+        obj = SimpleNamespace(total_time='', started=started)
+
+        self.assertEqual('10m 0s', utils.duration_text(obj))
 
 
 class StatusTest(TestCase):

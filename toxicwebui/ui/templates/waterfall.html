@@ -28,7 +28,8 @@
 
     {% if rows %}
     <div class="waterfall-wrap">
-      <table class="waterfall" data-rerun-url="{{ rerun_url }}">
+      <table class="waterfall" data-rerun-url="{{ rerun_url }}"
+             data-build-url="{{ build_url }}">
         <thead>
           <tr>
             <th class="wf-commit" scope="col" aria-label="{{ t('Buildset') }}">
@@ -63,18 +64,19 @@
             {% for cell in row.cells %}
             <td data-builder="{{ cell.builder }}">
               <span class="wf-flat">{% if not cell.empty %}
-                <a class="{{ cell.class }}" href="#{{ row.id }}"{% if cell.css %}
+                <a class="{{ cell.class }}" href="{{ build_url }}{{ cell.build_uuid }}"{% if cell.css %}
                    data-status="{{ cell.css }}"{% endif %}
                    title="{{ cell.title }}"></a>
                 <span class="gear{% if cell.running %} is-on{% endif %}"
                       aria-hidden="true">{{ icon('cog') }}</span>{% endif %}</span>
               {% if not cell.empty %}
               <div class="wf-blocks">
-                <div class="wf-build" data-status="{{ cell.block_css }}"
-                     data-build="{{ cell.build_uuid }}">
-                  <span class="wf-build-title">{{ t('Build') }}{% if cell.number %} #{{ cell.number }}{% endif %}</span>
+                <a class="wf-build" href="{{ build_url }}{{ cell.build_uuid }}"
+                   data-status="{{ cell.block_css }}"
+                   data-build="{{ cell.build_uuid }}">
+                  <span class="wf-build-title">{{ t.html('Build') }}{% if cell.number %} #{{ cell.number }}{% endif %}</span>
                   <span class="wf-build-status">{{ t(cell.label) }}</span>
-                </div>
+                </a>
                 {% for step in cell.steps %}
                 <div class="wf-step" data-status="{{ step.css }}"
                      data-step="{{ step.uuid }}">

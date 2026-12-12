@@ -100,6 +100,19 @@ class ReposTest(BaseViewTest):
         return patch.object(RepositoryInterface, 'list',
                             AsyncMock(return_value=repos))
 
+    def test_the_labels_of_the_script_are_text(self):
+        # every page carries this block, and the scripts write the labels
+        # with textContent: a tag of the catalogue shows up in the page
+        repo = make_repo()
+        cookies = dict(login_cookies(), ui_locale='pt_BR')
+
+        with self._list([repo]):
+            response = self.get('/', cookies=cookies)
+
+        labels = response.text.split('window.TOXIC_I18N = ')[1].split('};')[0]
+        self.assertNotIn('<i>', labels)
+        self.assertNotIn('<b>', labels)
+
     def test_without_cookie(self):
         response = self.get('/')
 
@@ -227,6 +240,19 @@ class StaticTest(BaseViewTest):
         self.assertEqual(200, response.status_code)
         self.assertIn('data-status', response.text)
 
+    def test_the_build_block_keeps_its_colour_in_every_state(self):
+        # `a:visited` and `a:hover` carry a heavier selector than `.wf-build`,
+        # so a build already visited was painted with the link colour and the
+        # text of the block changed colour on hover
+        css = self.get('/static/style.css').text
+        rule = css[css.index('a.wf-build,'):]
+        rule = rule[:rule.index('}')]
+
+        self.assertIn('a.wf-build:visited', rule)
+        self.assertIn('a.wf-build:hover', rule)
+        self.assertIn('color: var(--status-block-fg, var(--status-fg))', rule)
+        self.assertNotIn('var(--link', rule)
+
     def test_every_script_exists(self):
         # a renamed file only shows up as missing behaviour in the browser
         for script in templating.SCRIPTS:
@@ -241,6 +267,28 @@ class StaticTest(BaseViewTest):
             self.assertIn('/static/{}'.format(script), response.text)
 
         self.assertNotIn('app.js', response.text)
+
+    def test_the_scripts_of_the_page_are_marked(self):
+        # the shim of the navigation swaps the body and a script inserted
+        # that way does not run, so these are the ones it runs again. It also
+        # runs the inline script of the labels, which is why it is the first
+        response = self.get('/login')
+
+        marked = re.findall(r'<script src="[^"]*/(js/[^"]+\.js)" data-page>',
+                            response.text)
+        self.assertEqual(list(templating.PAGE_SCRIPTS), marked)
+        self.assertIn('<script data-page>', response.text)
+
+    def test_the_global_scripts_are_not_marked(self):
+        # they listen on the document, which survives the swap. Running them
+        # again would double every handler they registered
+        response = self.get('/login')
+
+        for script in templating.SCRIPTS:
+            if script in templating.PAGE_SCRIPTS:
+                continue
+
+            self.assertNotIn('{}" data-page'.format(script), response.text)
 
     def test_spec_runner_scripts_exist(self):
         # the runner lists files by hand, so a renamed spec only shows up as

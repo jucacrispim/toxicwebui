@@ -22,6 +22,7 @@
   var epochOf = window.TOXIC.epochOf;
   var STATUS = window.TOXIC_STATUS || {};
   var RERUN_URL = table.dataset.rerunUrl;
+  var BUILD_URL = table.dataset.buildUrl || '';
 
   // the same three groups of views/waterfall.py
   var NO_COLOUR = { 'ready': true, 'no builds': true, 'no config': true };
@@ -35,7 +36,7 @@
     return Boolean(NO_COLOUR[status]);
   }
 
-  function square(build, buildsetId) {
+  function square(build) {
     var info = statusOf(build.status);
     var className = 'square';
     if (RUNNING[build.status]) {
@@ -45,7 +46,7 @@
     }
 
     var link = el('a', className);
-    link.href = '#' + (buildsetId || '');
+    link.href = BUILD_URL + (build.uuid || '');
     if (!isPending(build.status)) { link.dataset.status = info[0]; }
 
     var bits = [(build.builder || {}).name, build.status,
@@ -65,18 +66,21 @@
 
   // the small screen keeps the square and the big one wants the blocks of
   // the old waterfall. Both live in the cell and the stylesheet picks one
-  function flat(build, buildsetId) {
+  function flat(build) {
     var wrapper = el('span', 'wf-flat');
-    wrapper.appendChild(square(build, buildsetId));
+    wrapper.appendChild(square(build));
     wrapper.appendChild(gear(Boolean(RUNNING[build.status])));
     return wrapper;
   }
 
   function blockHead(build) {
     var info = statusOf(build.status);
-    var head = el('div', 'wf-build');
+    var head = el('a', 'wf-build');
     head.dataset.status = info[0];
-    if (build.uuid) { head.dataset.build = build.uuid; }
+    if (build.uuid) {
+      head.dataset.build = build.uuid;
+      head.href = BUILD_URL + build.uuid;
+    }
 
     var title = TR('build', 'Build');
     if (build.number) { title += ' #' + build.number; }
@@ -115,8 +119,8 @@
     return wrapper;
   }
 
-  function buildNodes(build, buildsetId) {
-    return [flat(build, buildsetId), blocks(build)];
+  function buildNodes(build) {
+    return [flat(build), blocks(build)];
   }
 
   function rerunButton(label, data) {
@@ -176,7 +180,7 @@
     var td = el('td');
     td.dataset.builder = String(builderId);
     if (build) {
-      buildNodes(build, buildset.id).forEach(function (node) {
+      buildNodes(build).forEach(function (node) {
         td.appendChild(node);
       });
     }
@@ -312,7 +316,7 @@
     var old = td.querySelectorAll('.wf-flat, .wf-blocks');
     old.forEach(function (node) { node.remove(); });
 
-    var nodes = buildNodes(build, buildset.id);
+    var nodes = buildNodes(build);
     for (var i = nodes.length - 1; i >= 0; i -= 1) {
       td.insertBefore(nodes[i], td.firstChild);
     }

@@ -50,8 +50,16 @@ TEMPLATE_DIR = HERE / 'templates'
 # ev.defaultPrevented, and listeners of the document run in the order they
 # were registered, so it has to come after the handlers.
 SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/waterfall.js',
-           'js/stream.js', 'js/repos-stream.js', 'js/actions.js',
-           'js/navigation.js')
+           'js/build.js', 'js/stream.js', 'js/repos-stream.js',
+           'js/actions.js', 'js/navigation.js')
+
+# the scripts of one page, which read the document when they load. The shim
+# of the navigation swaps the body, and a script that comes from the parser
+# does not run, so it runs these again. The others listen on the document
+# and survive the swap, and running them twice would double every handler
+# they register
+PAGE_SCRIPTS = ('js/repos.js', 'js/waterfall.js', 'js/build.js',
+                'js/stream.js', 'js/repos-stream.js')
 
 # the sprite every icon points at, versioned in setup()
 _SPRITE = {'url': '{}/sprite.svg'.format(STATIC_URL)}
@@ -68,15 +76,19 @@ def sprite_url():
     return _SPRITE['url']
 
 
-def icon(name):
+def icon(name, css=''):
     """Returns the markup for one icon of the sprite.
 
     The sprite is a stack of ``<symbol>``, so every icon is a ``<use>``
-    pointing at the file. Passing the name here keeps the path in one place.
+    pointing at the file. Passing the name here keeps the path in one place,
+    and ``css`` adds a class to the ones the stylesheet already knows by
+    position, like the caret of a step.
     """
 
-    return Markup('<svg class="icon" aria-hidden="true">'
-                  '<use href="{}#{}"/></svg>'.format(sprite_url(), name))
+    return Markup('<svg class="{}" aria-hidden="true">'
+                  '<use href="{}#{}"/></svg>'.format('icon ' + css if css
+                                                     else 'icon',
+                                                     sprite_url(), name))
 
 
 def transition_name(name):
@@ -151,6 +163,7 @@ def build(dirs):
     env.env.globals['static_url'] = STATIC_URL
     env.env.globals['sprite_url'] = sprite_url()
     env.env.globals['scripts'] = lambda: SCRIPTS
+    env.env.globals['page_scripts'] = lambda: PAGE_SCRIPTS
     return env
 
 
@@ -201,6 +214,6 @@ def status_map(t):
 
     mapped = {}
     for name, (css_status, icon, label) in STATUS_MAP.items():
-        mapped[name] = [css_status, icon, str(t(label)), get_status(name)[3]]
+        mapped[name] = [css_status, icon, t(label), get_status(name)[3]]
 
     return mapped

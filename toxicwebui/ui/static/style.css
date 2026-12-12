@@ -948,6 +948,17 @@ td:hover .rerun,
    distance from it */
 .wf-build { padding-right: 26px; font-weight: 700; font-size: 0.82rem; }
 
+/* the build block is a link to the build page, and its colour is the status,
+   not the colour of a link. The rules of `a` carry a heavier selector, so
+   all three states are said here: visited would paint the text with the link
+   colour and hover would paint it with the hover colour */
+a.wf-build,
+a.wf-build:visited,
+a.wf-build:hover {
+  color: var(--status-block-fg, var(--status-fg));
+  text-decoration: none;
+}
+
 .wf-step { font-size: 0.78rem; }
 
 .wf-build-title,
@@ -1067,7 +1078,10 @@ td:hover .rerun,
 .commit-box .commit-subject { font-weight: 700; color: var(--text-strong); margin-bottom: 3px; }
 .commit-box .kv { grid-template-columns: max-content 1fr; }
 
-.steps { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
+/* the follow of the output is one control for the page, above the steps */
+.steps-head { display: flex; justify-content: flex-end; margin-top: 18px; }
+
+.steps { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 
 .step {
   background: var(--surface);

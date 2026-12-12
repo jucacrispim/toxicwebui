@@ -23,6 +23,8 @@ from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import patch
 
+from markupsafe import Markup
+
 from toxicwebui.ui import i18n
 
 
@@ -56,17 +58,34 @@ class TranslateTest(TestCase):
 
         self.assertEqual('2 minutes ago', returned)
 
-    def test_html_is_not_escaped(self):
+    def test_the_tag_of_a_foreign_word_is_removed(self):
+        # the translation of this msgid marks the foreign word with <i>, and
+        # a title of the tab, an attribute or a string the scripts read can
+        # not show it
         returned = i18n.translate('Add branch', 'pt_BR')
 
-        self.assertIn('<i>branch</i>', returned)
-        self.assertIn('<i>branch</i>', str(returned))
+        self.assertEqual('Adicionar branch', returned)
+
+    def test_nested_tags_are_removed(self):
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, 'xx_XX.csv').write_text(
+                'Branches,<i><b>Branches</b></i>\n')
+
+            with patch.object(i18n, 'CATALOG_DIR', Path(tmp)):
+                returned = i18n.translate('Branches', 'xx_XX')
+
+        self.assertEqual('Branches', returned)
+
+    def test_the_result_is_not_html(self):
+        returned = i18n.translate('Add branch', 'pt_BR')
+
+        self.assertNotIsInstance(returned, Markup)
 
     def test_a_value_is_escaped(self):
         # a value comes from the data: an error detail with a url or a repo
         # name built by the user would otherwise reach the page as html
-        returned = i18n.translate('%(num)s minutes ago', 'pt_BR',
-                                  num='<script>alert(1)</script>')
+        returned = i18n.translate_html('%(num)s minutes ago', 'pt_BR',
+                                       num='<script>alert(1)</script>')
 
         self.assertNotIn('<script>', returned)
         self.assertIn('&lt;script&gt;', returned)
@@ -75,6 +94,32 @@ class TranslateTest(TestCase):
         self.assertEqual('2 minutes ago',
                          i18n.translate('%(num)s minutes ago', 'pt_BR',
                                         num=2))
+
+
+class TranslateHtmlTest(TestCase):
+
+    def test_the_tag_of_a_foreign_word_stays(self):
+        returned = i18n.translate_html('Add branch', 'pt_BR')
+
+        self.assertIn('<i>branch</i>', returned)
+        self.assertIsInstance(returned, Markup)
+
+    def test_a_value_is_not_escaped_by_translate(self):
+        # the plain result is a string, so the autoescape of the template
+        # escapes the whole thing once. Escaping here would double it
+        returned = i18n.translate('%(num)s minutes ago', 'pt_BR',
+                                  num='a & b')
+
+        self.assertEqual('a & b minutes ago', returned)
+
+    def test_unknown_msgid(self):
+        self.assertEqual('not in the catalog',
+                         i18n.translate_html('not in the catalog', 'pt_BR'))
+
+    def test_pipe_becomes_comma(self):
+        msgid = 'Here you can configure language| date format and theme used.'
+
+        self.assertNotIn('|', i18n.translate_html(msgid, 'pt_BR'))
 
 
 class NgettextTest(TestCase):
@@ -150,6 +195,13 @@ class TranslatorTest(TestCase):
         t = i18n.translator('pt_BR')
 
         self.assertEqual('Entrar', t('Sign in'))
+
+    def test_html(self):
+        # the place that shows the translation inside html asks for it
+        t = i18n.translator('pt_BR')
+
+        self.assertEqual('Build', t('Build'))
+        self.assertEqual('<i>Build</i>', t.html('Build'))
 
     def test_ngettext(self):
         t = i18n.translator('pt_BR')

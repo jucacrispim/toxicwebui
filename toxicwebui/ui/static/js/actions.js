@@ -36,11 +36,24 @@
       if (!res.ok) {
         throw new Error('HTTP ' + res.status);
       }
-      return res.json();
+      // a 200 is a success even with no body, and an empty body makes
+      // json() reject. Treating that as a failure told the reader the
+      // buildset was not scheduled when it was
+      return res.json().catch(function () { return {}; });
     }).then(function (data) {
       if (!data) {
         return;
       }
+      // a rerun of a build answers the page of the build it created. The
+      // server knows which one it is, and this is the only source that does
+      // not race the event of the stream. Only the button of the build page
+      // carries data-open: a rerun asked from the waterfall stays there
+      if (data.url && btn.dataset.open === 'build') {
+        window.TOXIC.leave();
+        location.href = data.url;
+        return;
+      }
+
       var msg = data.rerun === 'build'
         ? tr('buildRerun', 'Build re-scheduled')
         : tr('buildsetRerun', 'Buildset re-scheduled');
@@ -86,11 +99,17 @@
       return;
     }
 
-    var followBtn = ev.target.closest('[data-follow]');
+    var followBtn = ev.target.closest('[data-follow-all]');
     if (followBtn) {
-      var term = followBtn.closest('.step-body').querySelector('.term');
-      term.scrollTop = term.scrollHeight;
-      followBtn.classList.toggle('is-on');
+      // the state lives in the button and not in a variable of a script:
+      // the shim of the navigation runs the scripts of the page again, and
+      // the answer has to be the one the reader sees
+      var on = followBtn.getAttribute('aria-pressed') !== 'true';
+      followBtn.setAttribute('aria-pressed', on ? 'true' : 'false');
+      followBtn.classList.toggle('is-on', on);
+      document.dispatchEvent(new CustomEvent('toxic-follow', {
+        detail: { on: on }
+      }));
       return;
     }
 

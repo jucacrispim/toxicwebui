@@ -26,9 +26,16 @@ locale needs no catalogue.
 
 The comma replaces ``|`` in the msgstr, which is how the catalogues carry a
 comma without quoting the field.
+
+The catalogues mark a foreign word with ``<i>``, because the Tornado UI renders
+the msgstr as html. Most of the places that show a translation here are text:
+the title of the tab, an attribute, the value of the json the scripts read. So
+``translate`` returns plain text and ``translate_html`` is what keeps the tag,
+for the few places where the translation lands in a flow of html.
 """
 
 import csv
+import re
 
 from markupsafe import Markup, escape
 
@@ -43,6 +50,10 @@ LOCALES = (('en_US', 'English'), ('pt_BR', 'Português'))
 _CODES = tuple(code for code, _ in LOCALES)
 
 _catalogs = {}
+
+# the only markup the catalogues carry is the tag of a foreign word, and it
+# is what a text context has to lose
+_TAGS = re.compile(r'<[^>]+>')
 
 
 def available_locales():
@@ -83,11 +94,48 @@ def get_catalog(locale):
     return _catalogs[locale]
 
 
-def _render(text, values):
-    # the msgid may carry markup, which is why the result is Markup, but a
-    # value is data: an error detail built from a url or a name would
-    # otherwise be the one way html reaches the page unescaped
-    text = text.replace('|', ',')
+def _msgstr(msgid, locale, marker=None):
+    """Returns the catalog entry, or the msgid, with ``|`` as a comma."""
+
+    catalog = get_catalog(locale)
+    if marker:
+        text = catalog.get((msgid, marker), catalog.get(msgid, msgid))
+    else:
+        text = catalog.get(msgid, msgid)
+
+    return text.replace('|', ',')
+
+
+def translate(msgid, locale=DEFAULT_LOCALE, **values):
+    """Returns ``msgid`` in ``locale`` as plain text.
+
+    The tag of a foreign word is removed: this is the value of an attribute,
+    a title of the tab or a string the scripts read, and none of them can
+    render it. A page that shows the translation as html asks
+    :func:`translate_html` for it.
+
+    A value is interpolated as it is and not escaped here: the result is a
+    plain string, so the autoescape of the template escapes the whole thing
+    once.
+    """
+
+    text = _TAGS.sub('', _msgstr(msgid, locale))
+
+    if values:
+        text = text % values
+
+    return text
+
+
+def translate_html(msgid, locale=DEFAULT_LOCALE, **values):
+    """Returns ``msgid`` in ``locale`` as html, the tag of the word included.
+
+    A value is data, so it is escaped here: the msgid may carry markup and the
+    result is trusted as it is, and an error detail built from a url or a name
+    would otherwise be the one way html reaches the page unescaped.
+    """
+
+    text = _msgstr(msgid, locale)
 
     if values:
         text = text % {key: escape(value) for key, value in values.items()}
@@ -95,34 +143,33 @@ def _render(text, values):
     return Markup(text)
 
 
-def translate(msgid, locale=DEFAULT_LOCALE, **values):
-    """Returns ``msgid`` in ``locale``, or ``msgid`` when there is no entry."""
-
-    return _render(get_catalog(locale).get(msgid, msgid), values)
-
-
 def ngettext(singular, plural, count, locale=DEFAULT_LOCALE):
-    """Returns the singular or the plural form for ``count``."""
+    """Returns the singular or the plural form for ``count``, as text."""
 
     if count == 1:
         msgid, marker = singular, 'singular'
     else:
         msgid, marker = plural, 'plural'
 
-    catalog = get_catalog(locale)
-    msgstr = catalog.get((msgid, marker), catalog.get(msgid, msgid))
-    return _render(msgstr, {'num': count})
+    return _TAGS.sub('', _msgstr(msgid, locale, marker)) % {'num': count}
 
 
 class Translator:
 
-    """Binds the two lookups to one locale."""
+    """Binds the lookups to one locale.
+
+    Calling it returns text, ``html`` returns markup and ``ngettext``
+    returns the form for a count.
+    """
 
     def __init__(self, locale=DEFAULT_LOCALE):
         self.locale = locale
 
     def __call__(self, msgid, **values):
         return translate(msgid, self.locale, **values)
+
+    def html(self, msgid, **values):
+        return translate_html(msgid, self.locale, **values)
 
     def ngettext(self, singular, plural, count):
         return ngettext(singular, plural, count, self.locale)

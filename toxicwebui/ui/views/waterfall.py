@@ -25,7 +25,9 @@ from fastapi import APIRouter, HTTPException, Request, WebSocket
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
-from toxiccommon.interfaces import RepositoryInterface, WaterfallInterface
+from toxiccommon.interfaces import (BuildSetInterface, RepositoryInterface,
+                                    WaterfallInterface)
+from toxiccore.exceptions import ToxicClientException
 from toxicwebui.ui import i18n, session, stream, utils
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.status import get_status
@@ -134,36 +136,9 @@ def _row(buildset, builders):
             'branch': getattr(buildset, 'branch', '') or '',
             'commit': commit[:8],
             'commit_full': commit,
-            'duration': _duration(buildset),
-            'since': _running_since(buildset),
+            'duration': utils.duration_text(buildset),
+            'since': utils.running_since(buildset),
             'cells': cells}
-
-
-def _running_since(buildset):
-    """Returns when the buildset started, if it is still running.
-
-    The page ticks this value in the browser. ``started`` is empty before
-    the first build, and ``total_time`` is what marks the end.
-    """
-
-    if getattr(buildset, 'total_time', None):
-        return None
-
-    return utils.epoch(getattr(buildset, 'started', None))
-
-
-def _duration(buildset):
-    """Returns the buildset duration as text.
-
-    ``total_time`` is empty while the buildset runs, so a buildset without
-    it counts from ``started``.
-    """
-
-    if getattr(buildset, 'total_time', None):
-        return utils.format_duration(buildset.total_time)
-
-    return utils.format_duration(utils.seconds_since(
-        getattr(buildset, 'started', None)))
 
 
 def _last_buildset(buildsets, t):
@@ -191,6 +166,32 @@ def _json_error(status, message):
     """Returns the error body the script expects from the rerun route."""
 
     return JSONResponse({'detail': message}, status_code=status)
+
+
+async def _build_url(user, full_name, branch, builder, named_tree):
+    """Returns the page of the build a rerun created, or ``None``.
+
+    The master publishes the new buildset on the stream and answers the
+    request that created it, so the two are two sources for the same news.
+    The page follows this answer: waiting for the event decides the
+    navigation by which one arrives first.
+    """
+
+    if not builder or not named_tree:
+        return None
+
+    buildsets = await BuildSetInterface.list(user, full_name, summary=False,
+                                             branch=branch)
+    for buildset in buildsets:
+        if getattr(buildset, 'commit', None) != named_tree:
+            continue
+
+        for build in getattr(buildset, 'builds', None) or []:
+            if str(getattr(build.builder, 'id', '')) != builder:
+                continue
+            return '/{}/build/{}'.format(full_name, build.uuid)
+
+    return None
 
 
 @router.get('/{owner}/{name}/waterfall')
@@ -225,6 +226,7 @@ async def show_waterfall(request: Request, owner: str, name: str):
                    'builders': builders,
                    'columns': columns,
                    'rows': rows,
+                   'build_url': '/{}/build/'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name),
                    'last_buildset': _last_buildset(buildsets, t)})
@@ -260,7 +262,18 @@ async def rerun(request: Request, owner: str, name: str):
     except NotEnoughPerms:
         return _json_error(403, 'Not enough permissions')
 
-    return {'rerun': 'build' if builder else 'buildset'}
+    answer = {'rerun': 'build' if builder else 'buildset'}
+    try:
+        url = await _build_url(user, full_name, branch, builder, named_tree)
+    except (NotEnoughPerms, RepositoryDoesNotExist, ToxicClientException):
+        # the build is already scheduled and the search only says where to
+        # open it, so a failure of the search is not a failure of the rerun
+        url = None
+
+    if url:
+        answer['url'] = url
+
+    return answer
 
 
 @router.websocket('/{owner}/{name}/stream')
@@ -268,20 +281,5 @@ async def stream_events(websocket: WebSocket, owner: str, name: str):
     """Forwards the events of a repository to the page."""
 
     user = session.get_user(websocket)
-    if user is None:
-        await websocket.close(code=stream.WS_UNAUTHORIZED)
-        return
-
-    full_name = '{}/{}'.format(owner, name)
-    try:
-        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
-    except RepositoryDoesNotExist:
-        await websocket.close(code=stream.WS_NOT_FOUND)
-        return
-    except NotEnoughPerms:
-        await websocket.close(code=stream.WS_FORBIDDEN)
-        return
-
-    await websocket.accept()
-    subscriber = await stream.subscribe(user, str(repo.id))
-    await stream.forward(websocket, subscriber)
+    await stream.serve_repository(websocket, user,
+                                  '{}/{}'.format(owner, name))

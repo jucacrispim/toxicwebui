@@ -3,7 +3,8 @@ describe('waterfall.js', function () {
 
   var HTML = [
     '<table class="waterfall" data-stream-url="/juca/tupi/stream"',
-    '       data-rerun-url="/juca/tupi/waterfall/rerun">',
+    '       data-rerun-url="/juca/tupi/waterfall/rerun"',
+    '       data-build-url="/juca/tupi/build/">',
     '  <thead>',
     '    <tr>',
     '      <th class="wf-commit">Buildset</th>',
@@ -21,7 +22,8 @@ describe('waterfall.js', function () {
     return {
       builder: { id: builderId, name: builderId },
       status: status || 'success',
-      total_time: totalTime === undefined ? '0:01:20' : totalTime
+      total_time: totalTime === undefined ? '0:01:20' : totalTime,
+      uuid: 'bu-' + builderId
     };
   }
 
@@ -105,6 +107,15 @@ describe('waterfall.js', function () {
 
       expect(square.dataset.status).toBe('success');
       expect(square.title).toBe('b1 \u00b7 success \u00b7 1m 20s');
+    });
+
+    it('links the square and the block to the page of the build', function () {
+      // the two shapes of the cell are the two ways into the build, so both
+      // are links to the same page
+      expect(cells()[0].querySelector('.square').getAttribute('href'))
+        .toBe('/juca/tupi/build/bu-b1');
+      expect(cells()[0].querySelector('.wf-build').getAttribute('href'))
+        .toBe('/juca/tupi/build/bu-b1');
     });
 
     it('keeps the gear slot, off, on a build that is not running',

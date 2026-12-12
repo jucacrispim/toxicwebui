@@ -101,6 +101,45 @@ def format_duration(value):
     return '{}h {}m'.format(hours, minutes)
 
 
+def format_datetime(value):
+    """Returns ``value`` as text, like ``2026-12-06 04:12:08``."""
+
+    if not isinstance(value, datetime.datetime):
+        return ''
+
+    if value.tzinfo:
+        value = value.astimezone(datetime.timezone.utc).replace(tzinfo=None)
+
+    return value.strftime('%Y-%m-%d %H:%M:%S')
+
+
+def running_since(obj):
+    """Returns when ``obj`` started, if it has not finished yet.
+
+    The page ticks this value in the browser, so it has to be an absolute
+    instant and not the duration the page was rendered with. ``total_time``
+    is what marks the end, and it is empty while the obj runs.
+    """
+
+    if getattr(obj, 'total_time', None):
+        return None
+
+    return epoch(getattr(obj, 'started', None))
+
+
+def duration_text(obj):
+    """Returns the duration of ``obj`` as text.
+
+    A running build or buildset has no ``total_time``, so it counts from
+    ``started`` and the browser keeps counting.
+    """
+
+    if getattr(obj, 'total_time', None):
+        return format_duration(obj.total_time)
+
+    return format_duration(seconds_since(getattr(obj, 'started', None)))
+
+
 def humanize(value, now=None, t=None):
     """Returns how long ago ``value`` was, like ``12 minutes ago``.
 

@@ -110,7 +110,7 @@ describe('navigation.js', function () {
   async function shim(pages, options) {
     return toxicPage({
       html: HTML,
-      scripts: ['navigation'],
+      scripts: ['ui', 'navigation'],
       before: prepare(pages || {}, options)
     });
   }
@@ -401,4 +401,65 @@ describe('navigation.js', function () {
 
        expect(calls.length).toBe(0);
      });
+
+  describe('the scripts of the body it swaps in', function () {
+    // a script that comes from the parser does not run when the node is put
+    // in the document, so the page paints itself only if the shim runs it
+    function scriptsPage(scripts) {
+      return [
+        '<!doctype html><html><head><title>Scripts</title></head><body>',
+        '<div class="main"><h1>build</h1></div>',
+        scripts.join(''),
+        '</body></html>'
+      ].join('');
+    }
+
+    it('runs the scripts marked as page scripts', async function () {
+      win = await shim({ [PAGE]: scriptsPage([
+        '<script data-page>window.__ran = ["page"]</script>'
+      ]) });
+
+      click(anchor(PAGE));
+      await toxicFlush();
+
+      expect(win.__ran).toEqual(['page']);
+    });
+
+    it('leaves the global scripts alone', async function () {
+      // actions.js and navigation.js listen on the document: running them
+      // again would double every handler they registered
+      win = await shim({ [PAGE]: scriptsPage([
+        '<script>window.__ran = ["global"]</script>'
+      ]) });
+
+      click(anchor(PAGE));
+      await toxicFlush();
+
+      expect(win.__ran).toBeUndefined();
+    });
+
+    it('runs them in the order they appear', async function () {
+      win = await shim({ [PAGE]: scriptsPage([
+        '<script data-page>window.__order = ["first"]</script>',
+        '<script data-page>window.__order.push("second")</script>'
+      ]) });
+
+      click(anchor(PAGE));
+      await toxicFlush();
+
+      expect(win.__order).toEqual(['first', 'second']);
+    });
+
+    it('closes the stream of the page that is leaving', async function () {
+      win = await shim({ [PAGE]: page('Waterfall', 'tupi') });
+
+      var left = 0;
+      win.TOXIC.leave = function () { left += 1; };
+
+      click(anchor(PAGE));
+      await toxicFlush();
+
+      expect(left).toBe(1);
+    });
+  });
 });

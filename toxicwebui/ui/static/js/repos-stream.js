@@ -99,44 +99,23 @@
   function handle(data) {
     if (data.event_type === 'ready') { return; }
 
+    // the two events that move the status of a repository. Anything else
+    // used to be read as a finished buildset, which painted the card with a
+    // status the body did not have
+    var started = data.event_type === 'buildset_started';
+    if (!started && data.event_type !== 'buildset_finished') { return; }
+
     var repo = data.repository || {};
     if (!repo.id) { return; }
 
     var card = cardOf(String(repo.id));
     if (!card) { return; }
 
-    var started = data.event_type === 'buildset_started';
     patchStatus(card, started ? 'running' : data.status);
     patchCommit(card, data);
     patchWhen(card, started ? grid.dataset.startedLabel
                             : grid.dataset.finishedLabel);
   }
 
-  var everConnected = false;
-  var leaving = false;
-  var retry = 1000;
-
-  function connect() {
-    var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
-    var socket = new WebSocket(
-      scheme + location.host + grid.dataset.streamUrl);
-
-    socket.onmessage = function (event) {
-      everConnected = true;
-      handle(JSON.parse(event.data));
-    };
-
-    socket.onclose = function () {
-      // the first connection failed, so the server may still be starting:
-      // try again. Once it worked, a close means events were missed.
-      if (leaving) { return; }
-      if (everConnected) { location.reload(); return; }
-      setTimeout(connect, retry);
-      retry = Math.min(retry * 2, 30000);
-    };
-  }
-
-  window.addEventListener('pagehide', function () { leaving = true; });
-
-  connect();
+  window.TOXIC.watchStream(grid.dataset.streamUrl, handle);
 })();

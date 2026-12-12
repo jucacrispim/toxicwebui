@@ -167,6 +167,18 @@ describe('repos-stream.js', function () {
     expect(card().dataset.status).toBe('success');
   });
 
+  it('leaves the card alone on an event that is not a buildset', function () {
+    // anything that was not buildset_started used to be read as a finished
+    // buildset, which painted the card with a status the body did not have
+    send({ event_type: 'step_output_info', repository: { id: 'r1' },
+           output: 'a line of the terminal' });
+    send(finished({ event_type: 'build_started', status: 'running' }));
+
+    expect(card().dataset.status).toBe('success');
+    expect(card().querySelector('.repo-card-foot span').textContent)
+      .toBe('buildset finished 2 hours ago');
+  });
+
   it('retries while it never connected', async function () {
     sockets[0].onclose();
 

@@ -113,6 +113,24 @@ describe('stream.js', function () {
     expect(node.querySelector('.wf-step-status').textContent).toBe('failing');
   });
 
+  it('leaves a step block alone on a chunk of output', function () {
+    // step_output_info starts with step_ and is a chunk of the terminal of a
+    // build page. Read as a status it painted the block as unknown, which is
+    // what the waterfall tab showed while another browser watched the build
+    send(added({ builds: [{ builder: { id: 'b1', name: 'build' },
+                            status: 'running', total_time: '',
+                            number: 163, uuid: 'bu1',
+                            steps: [{ name: 'Linter checks',
+                                      status: 'running', uuid: 'st1' }] }] }));
+
+    send({ event_type: 'step_output_info', uuid: 'st1',
+           output: 'a line of the terminal' });
+
+    var node = win.document.querySelector('[data-step="st1"]');
+    expect(node.dataset.status).toBe('running');
+    expect(node.querySelector('.wf-step-status').textContent).toBe('running');
+  });
+
   it('draws the block of a step that just started', function () {
     // a buildset with a running build and no steps is what the page has
     // before the first step of that build begins

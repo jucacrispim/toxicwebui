@@ -30,7 +30,7 @@ from toxicwebui.ui import templating
 from toxicwebui.ui.config import get_settings
 from toxicwebui.ui.staticfiles import ThemeStaticFiles
 from toxicwebui.ui.templating import STATIC_URL
-from toxicwebui.ui.views import auth, locale, repos, waterfall
+from toxicwebui.ui.views import auth, build, locale, repos, waterfall
 
 # the pages are documents, so an error is a page too
 ERROR_MESSAGES = {403: 'You are not allowed to see this page.',
@@ -50,6 +50,7 @@ def create_app():
     app.include_router(locale.router)
     app.include_router(repos.router)
     app.include_router(waterfall.router)
+    app.include_router(build.router)
 
     @app.exception_handler(StarletteHTTPException)
     async def render_error(request, exc):
