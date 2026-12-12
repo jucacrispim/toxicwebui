@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('Add repository') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('Add repository') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1>{{ t('Add repository') }}</h1>
+        <p class="lead">
+          {{ t('Point the master at a clone URL. The rest of the settings come after the first clone.') }}
+        </p>
+      </div>
+    </div>
+
+    {% include "repo_form.html" %}
+
+  </div>
+</main>
+{% endblock %}

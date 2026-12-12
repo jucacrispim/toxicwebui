@@ -197,5 +197,6 @@ async def show_repo(request: Request, owner: str, name: str):
                    'buildsets': [_buildset(b, names, t) for b in buildsets],
                    'build_url': '/{}/build/'.format(full_name),
                    'waterfall_url': '/{}/waterfall'.format(full_name),
+                   'settings_url': '/{}/settings'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name)})

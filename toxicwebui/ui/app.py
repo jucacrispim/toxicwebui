@@ -30,7 +30,8 @@ from toxicwebui.ui import templating
 from toxicwebui.ui.config import get_settings
 from toxicwebui.ui.staticfiles import ThemeStaticFiles
 from toxicwebui.ui.templating import STATIC_URL
-from toxicwebui.ui.views import auth, build, locale, repo, repos, waterfall
+from toxicwebui.ui.views import (auth, build, locale, repo, repo_settings,
+                                 repos, waterfall)
 
 # the pages are documents, so an error is a page too
 ERROR_MESSAGES = {403: 'You are not allowed to see this page.',
@@ -48,6 +49,9 @@ def create_app():
               name='static')
     app.include_router(auth.router)
     app.include_router(locale.router)
+    # before the repo one: /repository/add is two segments and would be a
+    # repository called add, owned by repository
+    app.include_router(repo_settings.router)
     # after the locale one: the two segments of /{owner}/{name} match
     # /locale/{code} as well, and the first route wins
     app.include_router(repo.router)

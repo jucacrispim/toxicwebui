@@ -170,3 +170,15 @@ steps,passos
 commit,commit
 branch,<i>branch</i>
 Follow output,Seguir saída
+General,Geral
+URL,URL
+Enabled,Habilitado
+Danger zone,Zona de perigo
+"The clone URL, not the web address.",A URL de clone| não o endereço web.
+Changing the URL moves the clone on the next poll.,Mudar a URL move o clone na próxima verificação.
+The name of a repository does not change.,O nome de um repositório não muda.
+Point the master at a clone URL. The rest of the settings come after the first clone.,Aponte o mestre para uma URL de clone. O resto das configurações vem depois do primeiro clone.
+"Deleting the repository removes its buildsets, its builds and the output of its steps. The clone goes away on the next poll.",Excluir o repositório remove seus <i>buildsets</i>| seus <i>builds</i> e a saída de seus passos. O clone some na próxima verificação.
+The name and the url are required.,O nome e a url são obrigatórios.
+The url is required.,A url é obrigatória.
+A repository with this name already exists.,Já existe um repositório com este nome.

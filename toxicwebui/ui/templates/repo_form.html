@@ -1,0 +1,63 @@
+{# The general card, shared by the add form and the settings of a repository.
+
+   ``is_new`` decides three things: the name is read only once the
+   repository exists, the hint under the url says what saving it does, and
+   the button adds instead of saving. #}
+<section class="card">
+  <div class="card-head">
+    <h2>{{ t('General') }}</h2>
+  </div>
+
+  <form method="post" action="{{ action }}">
+    <div class="card-body">
+      {% if error %}
+      <p class="field-hint is-bad">{{ t(error) }}</p>
+      {% endif %}
+
+      <div class="form-grid">
+
+        <div class="field">
+          <label for="repo-name">{{ t('Name') }}</label>
+          <input class="input" type="text" id="repo-name" name="name"
+                 value="{{ form.name }}" autocomplete="off" required
+                 {%- if not is_new %} readonly{% endif %}>
+          {% if not is_new %}
+          <span class="field-hint">{{ t('The name of a repository does not change.') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="field">
+          <label for="repo-url">{{ t('URL') }}</label>
+          <input class="input" type="text" id="repo-url" name="url"
+                 value="{{ form.url }}" placeholder="git@example.com:user/repo.git"
+                 autocomplete="off" required>
+          {% if is_new %}
+          <span class="field-hint">{{ t('The clone URL, not the web address.') }}</span>
+          {% else %}
+          <span class="field-hint">{{ t('Changing the URL moves the clone on the next poll.') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="field span-2">
+          <label class="switch" for="repo-enabled">
+            <input type="checkbox" id="repo-enabled" name="enabled"
+                   {%- if form.enabled %} checked{% endif %}>
+            <span class="switch-track"></span>
+            {{ t('Enabled') }}
+          </label>
+          <span class="field-hint">
+            {{ t('Once a repository is enabled all configured checks and tests will be executed when a change is detected.') }}
+          </span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
+      <button class="btn btn-primary" type="submit">
+        {% if is_new %}{{ icon('plus') }} {{ t('Add repository') }}{% else %}{{ t('Save changes') }}{% endif %}
+      </button>
+    </div>
+  </form>
+</section>

@@ -25,7 +25,7 @@
         </label>
         {% endif %}
         <a class="btn" href="#">{{ icon('sliders') }} {{ t('Manage') }}</a>
-        <a class="btn btn-primary" href="#">{{ icon('plus') }}
+        <a class="btn btn-primary" href="/repository/add">{{ icon('plus') }}
           {{ t('Add repository') }}</a>
       </div>
     </div>
@@ -73,7 +73,7 @@
 
         <div class="repo-card-foot">
           <span>{% if repo.when %}{{ t(repo.when_label) }} {{ repo.when }}{% endif %}</span>
-          <span><a href="#">{{ t('Settings') }}</a> ·
+          <span><a href="{{ repo.settings_url }}">{{ t('Settings') }}</a> ·
             <a href="{{ repo.url }}">{{ t('Waterfall') }} &rarr;</a></span>
         </div>
       </article>

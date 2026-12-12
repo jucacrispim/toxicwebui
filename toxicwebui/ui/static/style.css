@@ -1481,6 +1481,17 @@ a.wf-build:hover {
 
 .danger-row p { margin: 0; max-width: 62ch; }
 
+/* the second click of a delete, without a line of javascript: the summary
+   is the button and the form inside the details is the question */
+.confirm > summary {
+  list-style: none;
+  cursor: pointer;
+}
+
+.confirm > summary::-webkit-details-marker { display: none; }
+
+.confirm form { margin-top: 10px; }
+
 /* manage ------------------------------------------------------------- */
 
 .manage-grid {

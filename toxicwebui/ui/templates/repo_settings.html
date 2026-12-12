@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} · {{ t('Settings') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<a href="{{ summary_url }}">{{ repo.full_name }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('Settings') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1 style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</h1>
+        <p class="lead">
+          <span class="mono">{{ repo.url }}</span>
+          {% if not repo.enabled %} · {{ t('disabled') }}{% endif %}
+        </p>
+      </div>
+      <div class="page-tools">
+        <a class="btn" href="{{ summary_url }}">
+          {{ icon('repo') }} {{ t('Summary') }}
+        </a>
+        <a class="btn" href="{{ waterfall_url }}">
+          {{ icon('clock') }} {{ t('Waterfall') }}
+        </a>
+      </div>
+    </div>
+
+    <div class="section-stack">
+
+      {% include "repo_form.html" %}
+
+      {# the delete asks for a second click with no line of javascript: the
+         summary is the button and the form inside it is the question #}
+      <section class="card danger-card" data-status="fail">
+        <div class="card-head">
+          <h2>{{ t('Danger zone') }}</h2>
+        </div>
+        <div class="card-body">
+          <div class="danger-row">
+            <p class="muted">
+              {{ t('Deleting the repository removes its buildsets, its builds and the output of its steps. The clone goes away on the next poll.') }}
+            </p>
+            <details class="confirm">
+              <summary class="btn btn-danger">
+                {{ icon('x') }} {{ t('Delete repository') }}
+              </summary>
+              <form method="post" action="{{ delete_url }}">
+                <button class="btn btn-danger" type="submit">
+                  {{ icon('x') }} {{ t('Delete') }} {{ repo.name }}
+                </button>
+              </form>
+            </details>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+{% endblock %}
