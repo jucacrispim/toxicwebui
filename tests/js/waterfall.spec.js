@@ -168,6 +168,41 @@ describe('waterfall.js', function () {
       expect(rows[0].classList.contains('is-new')).toBe(true);
     });
 
+    it('slides the rows below out of its way', function () {
+      // the fixture lives in a hidden iframe, so every rect is zero, the
+      // same as a page that never painted. The stub gives the new row a
+      // height for the two measurements
+      var calls = 0;
+      win.Element.prototype.getBoundingClientRect = function () {
+        calls += 1;
+        return { top: calls < 2 ? 0 : 40, left: 0, right: 0, bottom: 0,
+                 width: 0, height: 0 };
+      };
+
+      win.TOXIC.addBuildset(buildset({ id: 'bs2' }));
+
+      var old = win.document.querySelector('tr[data-buildset="bs1"]');
+      expect(old.classList.contains('is-pushed')).toBe(true);
+      expect(old.style.getPropertyValue('--row-push')).toBe('40.0px');
+    });
+
+    it('lets the row go once the slide is over', function () {
+      var calls = 0;
+      win.Element.prototype.getBoundingClientRect = function () {
+        calls += 1;
+        return { top: calls < 2 ? 0 : 40, left: 0, right: 0, bottom: 0,
+                 width: 0, height: 0 };
+      };
+
+      win.TOXIC.addBuildset(buildset({ id: 'bs2' }));
+
+      var old = win.document.querySelector('tr[data-buildset="bs1"]');
+      old.dispatchEvent(new win.Event('animationend'));
+
+      expect(old.classList.contains('is-pushed')).toBe(false);
+      expect(old.style.getPropertyValue('--row-push')).toBe('');
+    });
+
     it('ignores the same buildset twice', function () {
       win.TOXIC.addBuildset(buildset());
 
@@ -230,6 +265,22 @@ describe('waterfall.js', function () {
       expect(cells()[0].querySelector('.wf-flat .square')).not.toBeNull();
       expect(blocks().length).toBe(1);
     });
+
+    it('marks a step that arrived with the build and not the ones already here',
+       function () {
+         win.TOXIC.patchBuild({
+           builder: { id: 'b1' }, status: 'running', total_time: '',
+           buildset: { id: 'bs1' }, number: 162, uuid: 'bu1',
+           steps: [{ name: 'Linter checks', status: 'success', uuid: 's1' },
+                   { name: 'Deploy', status: 'running', uuid: 's3' }]
+         });
+
+         var arrived = win.document.querySelector('[data-step="s3"]');
+         var kept = win.document.querySelector('[data-step="s1"]');
+
+         expect(arrived.classList.contains('is-new')).toBe(true);
+         expect(kept.classList.contains('is-new')).toBe(false);
+       });
 
     it('replaces the blocks on a build patch instead of adding more',
        function () {

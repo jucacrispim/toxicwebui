@@ -550,6 +550,22 @@ class LayoutTest(TestCase):
     def test_the_builder_header_is_painted_by_its_status(self):
         self.assertIn('.builder-chip[data-status] {', self.css)
 
+    def test_a_new_row_slides_in_and_pushes_the_others(self):
+        # the row below a new one starts shifted back up by the distance it
+        # was pushed, which the script measures and puts in the property
+        self.assertIn('.waterfall tr.is-new > td {', self.css)
+        self.assertIn('animation: row-arrived 0.5s ease-out,', self.css)
+        self.assertIn('animation: row-pushed 0.5s ease-out;', self.css)
+        self.assertIn('@keyframes row-pushed {', self.css)
+        self.assertIn('var(--row-push, 0px)', self.css)
+
+    def test_a_new_step_slides_into_the_stack(self):
+        # a step that starts arrives inside a rebuilt cell, so the block is
+        # marked by the script and the animation is the same one of a row
+        self.assertIn('.wf-step.is-new { animation: step-arrived 0.5s '
+                      'ease-out; }', self.css)
+        self.assertIn('@keyframes step-arrived {', self.css)
+
     def test_the_blocks_start_at_the_top_of_the_cell(self):
         # the default of a td is middle, so a cell with one block floats down
         # to the middle of the row and its Build #N line loses the alignment

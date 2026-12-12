@@ -239,13 +239,42 @@
     chip.dataset.status = statusOf(build.status)[0];
   }
 
+  // a row that was pushed down starts shifted back up by the distance it
+  // moved, so it slides to its place instead of appearing there
+  function pushRow(node, distance) {
+    if (!distance) { return; }
+
+    node.style.setProperty('--row-push', distance.toFixed(1) + 'px');
+    node.classList.add('is-pushed');
+    // once, because a row can be pushed again by the next buildset and the
+    // listener would pile up on the same node
+    node.addEventListener('animationend', function () {
+      node.classList.remove('is-pushed');
+      node.style.removeProperty('--row-push');
+    }, { once: true });
+  }
+
+  function pushBelow(row, distance) {
+    var node = row.nextElementSibling;
+    while (node) {
+      pushRow(node, distance);
+      node = node.nextElementSibling;
+    }
+  }
+
   function addBuildset(buildset) {
     if (rowFor(buildset.id)) { return; }
 
     var body = table.tBodies[0];
     var row = buildRow(buildset);
     row.classList.add('is-new');
+    // the row that was on top shows how far everything below it moved, and
+    // that distance already counts the gap of the border spacing. Measuring
+    // the height of the new row instead would miss the gap
+    var moved = body.firstElementChild;
+    var was = moved ? moved.getBoundingClientRect().top : 0;
     body.insertBefore(row, body.firstChild);
+    pushBelow(row, moved ? moved.getBoundingClientRect().top - was : 0);
 
     (buildset.builds || []).forEach(function (build) {
       paintHeader(build, row);
@@ -263,6 +292,14 @@
     // table under the reader
     if (!td) { return; }
 
+    // a step that starts arrives inside a rebuilt cell, so the steps already
+    // on the page are read before the blocks go away and only the missing
+    // ones are marked as new
+    var drawn = {};
+    td.querySelectorAll('.wf-step[data-step]').forEach(function (node) {
+      drawn[node.dataset.step] = true;
+    });
+
     var old = td.querySelectorAll('.wf-flat, .wf-blocks');
     old.forEach(function (node) { node.remove(); });
 
@@ -270,6 +307,10 @@
     for (var i = nodes.length - 1; i >= 0; i -= 1) {
       td.insertBefore(nodes[i], td.firstChild);
     }
+
+    td.querySelectorAll('.wf-step[data-step]').forEach(function (node) {
+      if (!drawn[node.dataset.step]) { node.classList.add('is-new'); }
+    });
 
     paintHeader(build, row);
   }

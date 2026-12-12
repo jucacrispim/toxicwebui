@@ -929,11 +929,43 @@ td:hover .rerun,
 .wf-legend span.item { display: inline-flex; align-items: center; gap: 6px; }
 .wf-legend .square { width: 12px; height: 12px; border-radius: 2px; }
 
-/* a row that arrived through the stream, so the eye finds it */
-.waterfall tr.is-new { animation: row-arrived 1.2s ease-out; }
+/* a row that arrived through the stream: it drops from just above its place
+   while the flash fades, so the eye finds it. The animation is on the cells
+   and not on the row because a transform on a tr is not the same everywhere,
+   and every cell moves together, so the row moves as a whole */
+.waterfall tr.is-new > td {
+  animation: row-arrived 0.5s ease-out,
+             row-arrived-flash 1.2s ease-out;
+}
 
 @keyframes row-arrived {
-  from { background: var(--st-success-bg); }
+  from { opacity: 0; transform: translateY(-10px); }
+}
+
+@keyframes row-arrived-flash {
+  from { background-color: var(--st-success-bg); }
+}
+
+/* the rows below a new one are pushed down in the frame it lands. They start
+   shifted back up by the distance they were pushed (--row-push, measured by
+   waterfall.js) and slide to their place, so the table grows instead of
+   jumping */
+.waterfall tr.is-pushed > td {
+  animation: row-pushed 0.5s ease-out;
+}
+
+@keyframes row-pushed {
+  from { transform: translateY(calc(-1 * var(--row-push, 0px))); }
+}
+
+/* a step that arrived through the stream drops into the stack the way a row
+   does, so a build that starts a step is not a silent change. The class is
+   put by waterfall.js, which compares the steps of the cell before and after
+   the rebuild */
+.wf-step.is-new { animation: step-arrived 0.5s ease-out; }
+
+@keyframes step-arrived {
+  from { opacity: 0; transform: translateY(-8px); }
 }
 
 /* build detail ------------------------------------------------------- */
@@ -1676,6 +1708,9 @@ td:hover .rerun,
   ::view-transition-new(*) { animation: none !important; }
   .spinner { animation: none; }
   .gear .icon { animation: none; }
+  .waterfall tr.is-new > td,
+  .waterfall tr.is-pushed > td,
+  .wf-step.is-new { animation: none; }
   * { transition-duration: 0.01ms !important; }
 }
 
