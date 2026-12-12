@@ -40,9 +40,15 @@ def make_builder(name='build', builder_id='b1'):
     return SimpleNamespace(id=builder_id, name=name)
 
 
-def make_build(builder, status='success', total_time='0:01:20'):
+def make_build(builder, status='success', total_time='0:01:20', number=1,
+               uuid='bd1', steps=None):
     return SimpleNamespace(builder=builder, status=status,
-                           total_time=total_time)
+                           total_time=total_time, number=number, uuid=uuid,
+                           steps=steps or [])
+
+
+def make_step(name='Linter checks', status='success', uuid='st1'):
+    return SimpleNamespace(name=name, status=status, uuid=uuid)
 
 
 def make_buildset(buildset_id='bs1', title='Fix the symlink escape',
@@ -148,10 +154,31 @@ class WaterfallTest(BaseViewTest):
 
         response = self._fetch(make_waterfall([buildset], builders))
 
-        self.assertIn('<th scope="col" data-builder="b1">build</th>',
+        self.assertIn('data-builder="b1"', response.text)
+        self.assertIn('data-builder="b2"', response.text)
+        # the head of a column is painted with its newest build, and a
+        # builder with no build keeps plain text
+        self.assertIn('class="builder-chip" data-status="success">build',
                       response.text)
-        self.assertIn('<th scope="col" data-builder="b2">lint</th>',
+        self.assertIn('class="builder-chip">lint', response.text)
+
+    def test_the_header_takes_the_newest_build(self):
+        builder = make_builder()
+        newest = make_buildset('bs2', builds=[make_build(builder, 'fail')])
+        older = make_buildset('bs1', builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([newest, older], [builder]))
+
+        self.assertIn('class="builder-chip" data-status="fail">build',
                       response.text)
+
+    def test_a_header_without_a_build_has_no_colour(self):
+        # the table only exists with a row, so the buildset has no builds
+        response = self._fetch(make_waterfall([make_buildset()],
+                                              [make_builder()]))
+
+        self.assertIn('class="builder-chip">build', response.text)
+        self.assertNotIn('builder-chip" data-status', response.text)
 
     def test_row(self):
         builder = make_builder()
@@ -203,6 +230,48 @@ class WaterfallTest(BaseViewTest):
         self.assertIn('data-status="running"', response.text)
         self.assertIn('lint \u00b7 running \u00b7 40s', response.text)
         self.assertNotIn('square is-pending', response.text)
+
+    def test_the_build_is_a_block_with_its_number_and_its_status(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="wf-blocks"', response.text)
+        self.assertIn('data-build="bd1"', response.text)
+        self.assertIn('Build #1', response.text)
+        self.assertIn('class="wf-build-status">passing', response.text)
+
+    def test_one_block_per_step(self):
+        builder = make_builder()
+        steps = [make_step('Linter checks', 'success', 'st1'),
+                 make_step('Unit tests', 'fail', 'st2')]
+        buildset = make_buildset(builds=[make_build(builder, steps=steps)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertEqual(2, response.text.count('class="wf-step"'))
+        self.assertIn('data-step="st1"', response.text)
+        self.assertIn('class="wf-step-status">failing', response.text)
+
+    def test_the_square_keeps_its_own_wrapper(self):
+        # the small screen shows the square, and it lives in a wrapper so the
+        # breakpoint can hide it without a script
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="wf-flat"', response.text)
+
+    def test_a_build_without_steps_has_only_the_header(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertEqual(1, response.text.count('class="wf-build"'))
+        self.assertEqual(0, response.text.count('class="wf-step"'))
 
     def test_unknown_status_is_a_dashed_square(self):
         builder = make_builder()
@@ -458,8 +527,97 @@ class LayoutTest(TestCase):
         # position relative on the cell would beat the sticky of the column
         self.assertIn('td:not(.wf-commit) { position: relative; }', self.css)
 
+    def test_the_small_screen_keeps_the_square(self):
+        # both shapes live in the cell and the breakpoint picks one, so the
+        # window can be resized without a script
+        self.assertIn('.wf-flat { display: none; }', self.css)
+        self.assertIn('@media (max-width: 900px) {\n'
+                      '  .wf-flat { display: block; }\n'
+                      '  .wf-blocks { display: none; }', self.css)
+
+    def test_the_exception_block_is_the_old_purple(self):
+        self.assertIn('--status-block: #75094a;', self.css)
+
+    def test_the_rows_are_not_a_spreadsheet(self):
+        # the gap between the rows is what the old waterfall had between its
+        # blocks: no hairline border and no zebra stripe
+        self.assertIn('border-collapse: separate;', self.css)
+        self.assertIn('border-spacing: 0 12px;', self.css)
+        self.assertIn('.waterfall td { padding: 10px 12px; '
+                      'text-align: center; }', self.css)
+        self.assertNotIn('.waterfall tbody tr:nth-child(even)', self.css)
+
+    def test_the_builder_header_is_painted_by_its_status(self):
+        self.assertIn('.builder-chip[data-status] {', self.css)
+
+    def test_the_blocks_start_at_the_top_of_the_cell(self):
+        # the default of a td is middle, so a cell with one block floats down
+        # to the middle of the row and its Build #N line loses the alignment
+        # with the neighbour that has two
+        self.assertIn('.waterfall td { vertical-align: top; }', self.css)
+
 
 class HelpersTest(TestCase):
+
+    def test_builder_status_of_a_builder_with_no_build(self):
+        returned = waterfall._builder_status([make_buildset()],
+                                             make_builder())
+
+        self.assertEqual('', returned)
+
+    def test_builder_status_of_a_status_with_no_colour(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'no builds',
+                                                    '')])
+
+        self.assertEqual('',
+                         waterfall._builder_status([buildset], builder))
+
+    def test_builder_status_skips_the_builds_of_other_builders(self):
+        one = make_builder('build', 'b1')
+        other = make_builder('lint', 'b2')
+        buildset = make_buildset(builds=[make_build(other, 'fail')])
+
+        self.assertEqual('', waterfall._builder_status([buildset], one))
+        self.assertEqual('fail',
+                         waterfall._builder_status([buildset], other))
+
+    def test_builder_status_falls_to_an_older_buildset(self):
+        builder = make_builder()
+        newest = make_buildset('bs2')
+        older = make_buildset('bs1', builds=[make_build(builder, 'fail')])
+
+        self.assertEqual('fail', waterfall._builder_status([newest, older],
+                                                           builder))
+
+    def test_the_cell_carries_the_block_shape(self):
+        build = make_build(make_builder(), steps=[make_step()])
+
+        returned = waterfall._square(build)
+
+        self.assertEqual('success', returned['block_css'])
+        self.assertEqual(1, returned['number'])
+        self.assertEqual('bd1', returned['build_uuid'])
+        self.assertEqual([{'name': 'Linter checks', 'uuid': 'st1',
+                           'css': 'success', 'label': 'passing'}],
+                         returned['steps'])
+
+    def test_a_status_with_no_colour_still_paints_its_block(self):
+        build = make_build(make_builder(), 'no builds', '')
+
+        returned = waterfall._square(build)
+
+        # the square of that status is a dashed outline, and the block of the
+        # same status still needs a colour
+        self.assertEqual('', returned['css'])
+        self.assertEqual('pending', returned['block_css'])
+
+    def test_step_without_a_name_or_an_id(self):
+        returned = waterfall._step(SimpleNamespace(status=None))
+
+        self.assertEqual('', returned['name'])
+        self.assertEqual('', returned['uuid'])
+        self.assertEqual('pending', returned['css'])
 
     def test_square_title_without_a_duration(self):
         build = make_build(make_builder(), 'pending', '')
@@ -475,6 +633,8 @@ class HelpersTest(TestCase):
         returned = waterfall._square(build)
 
         self.assertEqual('build', returned['title'])
+        self.assertEqual([], returned['steps'])
+        self.assertEqual('', returned['build_uuid'])
 
     def test_row_without_builds(self):
         buildset = SimpleNamespace(id='bs1', title=None, branch=None,

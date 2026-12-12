@@ -7,8 +7,8 @@ describe('waterfall.js', function () {
     '  <thead>',
     '    <tr>',
     '      <th class="wf-commit">Buildset</th>',
-    '      <th data-builder="b1">build</th>',
-    '      <th data-builder="b2">lint</th>',
+    '      <th data-builder="b1"><span class="builder-chip">build</span></th>',
+    '      <th data-builder="b2"><span class="builder-chip">lint</span></th>',
     '    </tr>',
     '  </thead>',
     '  <tbody></tbody>',
@@ -173,6 +173,188 @@ describe('waterfall.js', function () {
 
       expect(win.document.querySelectorAll('tr[data-buildset]').length)
         .toBe(1);
+    });
+  });
+
+  describe('the blocks of the big screen', function () {
+    function withSteps() {
+      var b = build('b1');
+      b.number = 162;
+      b.uuid = 'bu1';
+      b.steps = [{ name: 'Linter checks', status: 'success', uuid: 's1' },
+                 { name: 'Unit tests', status: 'fail', uuid: 's2' }];
+      return b;
+    }
+
+    function blocks() {
+      return row().querySelectorAll('.wf-blocks');
+    }
+
+    function steps() {
+      return row().querySelectorAll('.wf-step');
+    }
+
+    beforeEach(function () {
+      win.TOXIC.addBuildset(buildset({ builds: [withSteps()] }));
+    });
+
+    it('draws the build as a block with its number and its status',
+       function () {
+         var head = row().querySelector('.wf-build');
+
+         expect(head.dataset.status).toBe('success');
+         expect(head.dataset.build).toBe('bu1');
+         expect(head.querySelector('.wf-build-title').textContent)
+           .toBe('Build #162');
+         expect(head.querySelector('.wf-build-status').textContent)
+           .toBe('passing');
+       });
+
+    it('stacks one block per step, in order', function () {
+      var list = steps();
+
+      expect(list.length).toBe(2);
+      expect(list[0].querySelector('.wf-step-name').textContent)
+        .toBe('Linter checks');
+      expect(list[1].querySelector('.wf-step-name').textContent)
+        .toBe('Unit tests');
+    });
+
+    it('paints each step with its own status', function () {
+      expect(steps()[1].dataset.status).toBe('fail');
+      expect(steps()[1].querySelector('.wf-step-status').textContent)
+        .toBe('failing');
+    });
+
+    it('keeps the square of the small screen beside the blocks', function () {
+      expect(cells()[0].querySelector('.wf-flat .square')).not.toBeNull();
+      expect(blocks().length).toBe(1);
+    });
+
+    it('replaces the blocks on a build patch instead of adding more',
+       function () {
+         win.TOXIC.patchBuild({
+           builder: { id: 'b1' }, status: 'fail', total_time: '0:00:48',
+           buildset: { id: 'bs1' }, number: 162, uuid: 'bu1',
+           steps: [{ name: 'Linter checks', status: 'success', uuid: 's1' }]
+         });
+
+         expect(blocks().length).toBe(1);
+         expect(steps().length).toBe(1);
+         expect(row().querySelector('.wf-build').dataset.status).toBe('fail');
+       });
+
+    it('patches one step block by its uuid', function () {
+      win.TOXIC.patchStep({ uuid: 's2', status: 'success' });
+
+      var node = win.document.querySelector('[data-step="s2"]');
+      expect(node.dataset.status).toBe('success');
+      expect(node.querySelector('.wf-step-status').textContent)
+        .toBe('passing');
+    });
+
+    it('leaves a step that is not on the page alone', function () {
+      win.TOXIC.patchStep({ uuid: 'nope', status: 'running' });
+
+      expect(win.document.querySelector('[data-step="nope"]')).toBeNull();
+      expect(steps()[1].dataset.status).toBe('fail');
+    });
+
+    it('draws a step that arrived with its whole build', function () {
+      // the master creates the step when it starts, so the first event of a
+      // step has no block here to be found by the uuid
+      win.TOXIC.patchStep({
+        uuid: 's3',
+        status: 'running',
+        build: {
+          builder: { id: 'b1' }, status: 'running', total_time: '',
+          number: 162, uuid: 'bu1', buildset: { id: 'bs1' },
+          steps: [{ name: 'Deploy', status: 'running', uuid: 's3' }]
+        }
+      });
+
+      var node = row().querySelector('[data-step="s3"]');
+      expect(node).not.toBeNull();
+      expect(node.dataset.status).toBe('running');
+      expect(node.querySelector('.wf-step-name').textContent).toBe('Deploy');
+      // the header of the build comes from the same event
+      expect(row().querySelector('.wf-build').dataset.status).toBe('running');
+    });
+
+    it('does not duplicate the blocks of a step that was already drawn',
+       function () {
+         win.TOXIC.patchStep({
+           uuid: 's3',
+           status: 'running',
+           build: {
+             builder: { id: 'b1' }, status: 'running', total_time: '',
+             number: 162, uuid: 'bu1', buildset: { id: 'bs1' },
+             steps: [{ name: 'Deploy', status: 'running', uuid: 's3' }]
+           }
+         });
+         win.TOXIC.patchStep({ uuid: 's3', status: 'fail' });
+
+         expect(blocks().length).toBe(1);
+         expect(steps().length).toBe(1);
+         expect(steps()[0].dataset.status).toBe('fail');
+       });
+  });
+
+  describe('the head of a column', function () {
+    function chip(builderId) {
+      return win.document.querySelector(
+        'th[data-builder="' + builderId + '"] .builder-chip');
+    }
+
+    it('paints the column with the newest build', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      expect(chip('b1').dataset.status).toBe('success');
+    });
+
+    it('leaves a column without a build alone', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      expect(chip('b2').dataset.status).toBeUndefined();
+    });
+
+    it('follows the build that changes', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      win.TOXIC.patchBuild({
+        builder: { id: 'b1' }, status: 'running', total_time: '',
+        buildset: { id: 'bs1' }
+      });
+
+      expect(chip('b1').dataset.status).toBe('running');
+    });
+
+    it('keeps the colour of the row that is on top', function () {
+      win.TOXIC.addBuildset(buildset());
+      win.TOXIC.addBuildset(buildset({
+        id: 'bs2', builds: [build('b1', 'fail')]
+      }));
+
+      expect(chip('b1').dataset.status).toBe('fail');
+
+      // an event of a row below the first one does not reach the head
+      win.TOXIC.patchBuild({
+        builder: { id: 'b1' }, status: 'success', total_time: '',
+        buildset: { id: 'bs1' }
+      });
+
+      expect(chip('b1').dataset.status).toBe('fail');
+    });
+
+    it('drops the colour of a build with nothing to report', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      win.TOXIC.patchBuild({
+        builder: { id: 'b1' }, status: 'no builds', total_time: '',
+        buildset: { id: 'bs1' }
+      });
+
+      expect(chip('b1').dataset.status).toBeUndefined();
     });
   });
 

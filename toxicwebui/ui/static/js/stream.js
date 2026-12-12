@@ -17,13 +17,20 @@
   var addBuildset = window.TOXIC.addBuildset;
   var patchBuild = window.TOXIC.patchBuild;
   var patchBuildset = window.TOXIC.patchBuildset;
-  if (!addBuildset || !patchBuild || !patchBuildset) { return; }
+  var patchStep = window.TOXIC.patchStep;
+  if (!addBuildset || !patchBuild || !patchBuildset || !patchStep) {
+    return;
+  }
 
   function handle(data) {
     if (data.event_type === 'ready') { return; }
     if (data.event_type === 'buildset_added') { addBuildset(data); return; }
     if (data.event_type.indexOf('buildset_') === 0) {
       patchBuildset(data);
+      return;
+    }
+    if (data.event_type.indexOf('step_') === 0) {
+      patchStep(data);
       return;
     }
     patchBuild(data);

@@ -44,7 +44,7 @@ because `navigator.clipboard` is a getter and cannot be assigned.
 | `ui.spec.js` | `formatDuration`, `epochOf`, `tr`, `icon`, `toast` |
 | `theme.spec.js` | light/dark, `localStorage`, the settings switch |
 | `repos.spec.js` | the repository filter |
-| `waterfall.spec.js` | row, cells, square, gear, duration, clock |
+| `waterfall.spec.js` | row, cells, square, gear, blocks, steps, duration, clock |
 | `stream.spec.js` | socket, event routing, retry, reload |
 | `actions.spec.js` | rerun, copy |
 | `navigation.spec.js` | the shim: swap, history, guards, prefetch, back |

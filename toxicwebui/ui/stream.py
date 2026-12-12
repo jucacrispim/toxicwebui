@@ -31,7 +31,7 @@ from starlette.websockets import WebSocketDisconnect
 
 EVENTS = ('buildset_added', 'buildset_started', 'buildset_finished',
           'build_started', 'build_preparing', 'build_finished',
-          'build_cancelled')
+          'build_cancelled', 'step_started', 'step_finished')
 
 # the two events that move the status of a repository. A page that watches
 # the whole account asks for these and nothing else, so the broker sends one

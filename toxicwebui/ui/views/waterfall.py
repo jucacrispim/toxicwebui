@@ -41,11 +41,52 @@ NO_COLOUR = ('ready', 'no builds', 'no config')
 RUNNING = ('running', 'preparing', 'cloning')
 
 
+def _step(step):
+    """Returns what one step block of a build needs."""
+
+    status = getattr(step, 'status', None)
+    css_status, _, label, _ = get_status(status)
+
+    return {'name': getattr(step, 'name', '') or '',
+            'uuid': str(getattr(step, 'uuid', '') or ''),
+            'css': css_status,
+            'label': label}
+
+
+def _builder_status(buildsets, builder):
+    """Returns the status of the newest build of ``builder``.
+
+    The buildsets come newest first, so the first build of that builder is
+    the one that paints the column. A status with no colour leaves the
+    header plain, the same way it leaves the square dashed.
+    """
+
+    builder_id = str(getattr(builder, 'id', ''))
+    for buildset in buildsets:
+        for build in getattr(buildset, 'builds', None) or []:
+            if str(getattr(build.builder, 'id', '')) != builder_id:
+                continue
+
+            status = getattr(build, 'status', None)
+            if status in NO_COLOUR:
+                return ''
+            return get_status(status)[0]
+
+    return ''
+
+
 def _square(build):
-    """Returns the classes and the colour of one build square."""
+    """Returns what one cell of a build needs.
+
+    The same dict feeds the two shapes of the cell: the square of the small
+    screen and the stack of blocks of the big one. The stylesheet picks.
+    """
 
     status = getattr(build, 'status', None)
     css_status, _, label, _ = get_status(status)
+    # a status with nothing to report is a dashed square, and the block of
+    # that same status still needs a colour to paint itself
+    block_css = css_status
 
     classes = ['square']
     if status in RUNNING:
@@ -61,7 +102,11 @@ def _square(build):
     return {'empty': False, 'class': ' '.join(classes), 'css': css_status,
             'label': label, 'title': ' \u00b7 '.join(title),
             'builder': str(build.builder.id),
-            'running': status in RUNNING}
+            'running': status in RUNNING,
+            'block_css': block_css,
+            'number': getattr(build, 'number', '') or '',
+            'build_uuid': str(getattr(build, 'uuid', '') or ''),
+            'steps': [_step(s) for s in getattr(build, 'steps', None) or []]}
 
 
 def _row(buildset, builders):
@@ -166,10 +211,15 @@ async def show_waterfall(request: Request, owner: str, name: str):
     buildsets = list(getattr(waterfall, 'buildsets', None) or [])
     builders = list(getattr(waterfall, 'builders', None) or [])
     rows = [_row(buildset, builders) for buildset in buildsets]
+    columns = [{'id': str(getattr(builder, 'id', '')),
+                'name': getattr(builder, 'name', ''),
+                'css': _builder_status(buildsets, builder)}
+               for builder in builders]
 
     return render(request, 'waterfall.html',
                   {'repo_name': full_name,
                    'builders': builders,
+                   'columns': columns,
                    'rows': rows,
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name),

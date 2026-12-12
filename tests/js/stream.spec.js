@@ -97,6 +97,58 @@ describe('stream.js', function () {
       .toBe('5m 10s');
   });
 
+  it('patches a step block on a step event', function () {
+    send(added({ builds: [{ builder: { id: 'b1', name: 'build' },
+                            status: 'running', total_time: '',
+                            number: 163, uuid: 'bu1',
+                            steps: [{ name: 'Linter checks',
+                                      status: 'running', uuid: 'st1' }] }] }));
+
+    send({ event_type: 'step_finished', uuid: 'st1', status: 'fail',
+           build: { buildset: { id: 'bs1' } } });
+
+    var node = win.document.querySelector('[data-step="st1"]');
+    expect(node.dataset.status).toBe('fail');
+    expect(node.querySelector('.wf-step-status').textContent).toBe('failing');
+  });
+
+  it('draws the block of a step that just started', function () {
+    // a buildset with a running build and no steps is what the page has
+    // before the first step of that build begins
+    send(added({ builds: [{ builder: { id: 'b1', name: 'build' },
+                            status: 'running', total_time: '',
+                            number: 163, uuid: 'bu1', steps: [] }] }));
+
+    send({
+      event_type: 'step_started',
+      uuid: 'st1',
+      status: 'running',
+      name: 'Linter checks',
+      build: {
+        builder: { id: 'b1', name: 'build' }, status: 'running',
+        total_time: '', number: 163, uuid: 'bu1',
+        buildset: { id: 'bs1' },
+        steps: [{ name: 'Linter checks', status: 'running', uuid: 'st1' }]
+      }
+    });
+
+    var node = win.document.querySelector('[data-step="st1"]');
+    expect(node).not.toBeNull();
+    expect(node.dataset.status).toBe('running');
+    expect(node.querySelector('.wf-step-name').textContent)
+      .toBe('Linter checks');
+  });
+
+  it('keeps a step event with no build from breaking the stream', function () {
+    send(added());
+
+    expect(function () {
+      send({ event_type: 'step_started', uuid: 'gone', status: 'running' });
+    }).not.toThrow();
+
+    expect(win.document.querySelector('[data-step="gone"]')).toBeNull();
+  });
+
   it('retries while it never connected', async function () {
     sockets[0].onclose();
 

@@ -47,7 +47,7 @@
      is darkened because these colours are also text on a light pill, and
      the open one would vanish there */
   --st-warning: light-dark(#c25e00, #fc8f34);
-  --st-exception: light-dark(#9a009c, #c14ec4);
+  --st-exception: light-dark(#75094a, #c14ec4);
   --st-cancelled: light-dark(#827f7f, #a8a29e);
   --st-running: light-dark(#2470a8, #71b2ea);
   --st-pending: light-dark(#a67c00, #ffc857);
@@ -86,6 +86,20 @@
 [data-status="cancelled"] { --status: var(--st-cancelled); --status-bg: var(--st-cancelled-bg); }
 [data-status="running"] { --status: var(--st-running); --status-bg: var(--st-running-bg); }
 [data-status="pending"] { --status: var(--st-pending); --status-bg: var(--st-pending-bg); }
+
+/* the foreground of a painted block. The status colours are light in the
+   dark theme, so the text over them has to be dark there */
+[data-status="success"], [data-status="fail"], [data-status="warning"],
+[data-status="cancelled"], [data-status="running"], [data-status="pending"] {
+  --status-fg: light-dark(#ffffff, #10120f);
+}
+
+/* the purple of the old waterfall: dark enough for white text in both
+   themes, so a block keeps the same tone and the same foreground */
+[data-status="exception"] {
+  --status-block: #75094a;
+  --status-block-fg: #ffffff;
+}
 
 *, *::before, *::after { box-sizing: border-box; }
 
@@ -638,7 +652,11 @@ code {
 
 .waterfall {
   width: 100%;
-  border-collapse: collapse;
+  /* the rows float with a gap between them instead of sharing a hairline
+     border, which is what the old waterfall looked like: blocks, not a
+     spreadsheet */
+  border-collapse: separate;
+  border-spacing: 0 12px;
   font-size: 0.87rem;
 }
 
@@ -646,9 +664,8 @@ code {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface-2);
-  border-bottom: 1px solid var(--border);
-  padding: 9px 10px;
+  background: var(--surface);
+  padding: 2px 10px;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -660,14 +677,41 @@ code {
 
 .waterfall thead th.wf-commit { text-align: left; }
 
-.waterfall tbody tr:nth-child(even) { background: light-dark(#fafafa, rgba(255, 255, 255, 0.022)); }
-.waterfall tbody tr:hover { background: var(--surface-3); }
+/* desktop only: the table is sized by its columns, not by the window, so a
+   wide screen leaves the space on the right empty the way the old waterfall
+   did instead of stretching the builders apart. A fixed width per builder
+   column is also what puts the header over the blocks it names. Below the
+   breakpoint the square takes over and the columns stretch again */
+@media (min-width: 901px) {
+  .waterfall { width: auto; }
+  .waterfall thead th:not(.wf-commit) { width: 300px; }
+}
 
-.waterfall td { padding: 8px 10px; text-align: center; border-bottom: 1px solid var(--border); }
+/* a builder column is painted with the status of its newest build, so the
+   head of the table answers what each column is doing without reading the
+   cells. A builder with no build yet has no status and keeps plain text */
+.builder-chip {
+  display: block;
+  padding: 5px 10px;
+  border-radius: var(--radius);
+}
+
+.builder-chip[data-status] {
+  background: var(--status-block, var(--status));
+  color: var(--status-block-fg, var(--status-fg));
+}
+
+.waterfall td { padding: 10px 12px; text-align: center; }
 
 /* the rule above wins on specificity for every td, so the first column has
    to say it again with the element in the selector */
 .waterfall td.wf-commit { text-align: left; }
+
+/* a cell is as tall as the tallest one in its row and the browser centres
+   the content of the shorter ones, which floats a cell of one block down
+   while its neighbour starts at the top. Align the top so the Build #N line
+   of every column lands on the same line */
+.waterfall td { vertical-align: top; }
 
 /* every builder cell holds the square plus the gear and the rerun button,
    and those two are positioned so the square stays centred under its
@@ -679,12 +723,14 @@ code {
   position: sticky;
   left: 0;
   z-index: 1;
-  min-width: 260px;
-  background: inherit;
+  min-width: 240px;
+  /* opaque, otherwise the cells that scroll under the column show through
+     the gap of the border spacing */
+  background: var(--surface);
   padding: 9px 12px;
 }
 
-.waterfall thead .wf-commit { background: var(--surface-2); }
+.waterfall thead .wf-commit { background: var(--surface); }
 
 .wf-commit .wf-title {
   display: block;
@@ -693,7 +739,7 @@ code {
   overflow: hidden;
   text-overflow: ellipsis;
   white-space: nowrap;
-  max-width: 320px;
+  max-width: 240px;
 }
 
 .wf-commit .wf-title a { color: inherit; }
@@ -807,6 +853,67 @@ td:hover .rerun,
     color-mix(in srgb, var(--status) 60%, var(--surface)) 4px,
     color-mix(in srgb, var(--status) 60%, var(--surface)) 8px
   );
+}
+
+/* the big screen paints the waterfall of the old ui: one block for the build
+   and one per step, instead of a single square. Both shapes are in the dom
+   and the breakpoint picks one, so a resize needs no script */
+.wf-blocks {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  min-width: 190px;
+  text-align: left;
+}
+
+.wf-flat { display: none; }
+
+.wf-build,
+.wf-step {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 7px 10px;
+  border-radius: 4px;
+  background: var(--status-block, var(--status));
+  color: var(--status-block-fg, var(--status-fg));
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
+  transition: filter 0.12s ease;
+}
+
+.wf-build:hover,
+.wf-step:hover { filter: brightness(1.08); }
+
+/* the rerun button of the cell sits over the header, so the title keeps its
+   distance from it */
+.wf-build { padding-right: 26px; font-weight: 700; font-size: 0.79rem; }
+
+.wf-step { font-size: 0.75rem; }
+
+.wf-build-title,
+.wf-step-name {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.wf-build-status,
+.wf-step-status { flex-shrink: 0; opacity: 0.85; }
+
+@media (max-width: 900px) {
+  .wf-flat { display: block; }
+  .wf-blocks { display: none; }
+}
+
+/* over a painted block the icon needs white text on a dark chip, which is
+   what the old ui did with its reload icon */
+@media (min-width: 901px) {
+  .waterfall tbody td > .rerun { top: 4px; transform: none; }
+  .waterfall tbody td:has(.wf-blocks) > .rerun {
+    color: #fff;
+    background: rgba(0, 0, 0, 0.22);
+  }
 }
 
 .wf-legend {

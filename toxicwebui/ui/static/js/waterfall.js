@@ -63,8 +63,51 @@
     return span;
   }
 
+  // the small screen keeps the square and the big one wants the blocks of
+  // the old waterfall. Both live in the cell and the stylesheet picks one
+  function flat(build, buildsetId) {
+    var wrapper = el('span', 'wf-flat');
+    wrapper.appendChild(square(build, buildsetId));
+    wrapper.appendChild(gear(Boolean(RUNNING[build.status])));
+    return wrapper;
+  }
+
+  function blockHead(build) {
+    var info = statusOf(build.status);
+    var head = el('div', 'wf-build');
+    head.dataset.status = info[0];
+    if (build.uuid) { head.dataset.build = build.uuid; }
+
+    var title = TR('build', 'Build');
+    if (build.number) { title += ' #' + build.number; }
+
+    head.appendChild(el('span', 'wf-build-title', title));
+    head.appendChild(el('span', 'wf-build-status', info[2]));
+    return head;
+  }
+
+  function stepBlock(step) {
+    var info = statusOf(step.status);
+    var node = el('div', 'wf-step');
+    node.dataset.status = info[0];
+    if (step.uuid) { node.dataset.step = step.uuid; }
+
+    node.appendChild(el('span', 'wf-step-name', step.name || ''));
+    node.appendChild(el('span', 'wf-step-status', info[2]));
+    return node;
+  }
+
+  function blocks(build) {
+    var wrapper = el('div', 'wf-blocks');
+    wrapper.appendChild(blockHead(build));
+    (build.steps || []).forEach(function (step) {
+      wrapper.appendChild(stepBlock(step));
+    });
+    return wrapper;
+  }
+
   function buildNodes(build, buildsetId) {
-    return [square(build, buildsetId), gear(Boolean(RUNNING[build.status]))];
+    return [flat(build, buildsetId), blocks(build)];
   }
 
   function rerunButton(label, data) {
@@ -175,6 +218,27 @@
       'tr[data-buildset="' + buildsetId + '"]');
   }
 
+  // the chip of a column header carries the status of the newest build, so
+  // it follows the row that is on top. A row below the first one leaves the
+  // header alone: the column speaks for the build above it
+  function paintHeader(build, row) {
+    if (!build.builder) { return; }
+    if (row !== table.tBodies[0].firstElementChild) { return; }
+
+    var head = table.tHead && table.tHead.rows[0];
+    if (!head) { return; }
+
+    var chip = head.querySelector(
+      'th[data-builder="' + build.builder.id + '"] .builder-chip');
+    if (!chip) { return; }
+
+    if (isPending(build.status)) {
+      delete chip.dataset.status;
+      return;
+    }
+    chip.dataset.status = statusOf(build.status)[0];
+  }
+
   function addBuildset(buildset) {
     if (rowFor(buildset.id)) { return; }
 
@@ -182,6 +246,10 @@
     var row = buildRow(buildset);
     row.classList.add('is-new');
     body.insertBefore(row, body.firstChild);
+
+    (buildset.builds || []).forEach(function (build) {
+      paintHeader(build, row);
+    });
   }
 
   function patchBuild(build) {
@@ -195,15 +263,33 @@
     // table under the reader
     if (!td) { return; }
 
-    var old = td.querySelector('.square');
-    if (old) { old.remove(); }
-    var stale = td.querySelector('.gear');
-    if (stale) { stale.remove(); }
+    var old = td.querySelectorAll('.wf-flat, .wf-blocks');
+    old.forEach(function (node) { node.remove(); });
 
     var nodes = buildNodes(build, buildset.id);
     for (var i = nodes.length - 1; i >= 0; i -= 1) {
       td.insertBefore(nodes[i], td.firstChild);
     }
+
+    paintHeader(build, row);
+  }
+
+  // a step event carries the step itself, so the block is found by the uuid
+  // and only its colour and its label change
+  function patchStep(step) {
+    var node = document.querySelector('[data-step="' + step.uuid + '"]');
+    if (!node) {
+      // the master creates the step when it starts, so a step that just
+      // began has no block on the page yet. The event carries the whole
+      // build, steps included, so the cell is rebuilt from it.
+      if (step.build) { patchBuild(step.build); }
+      return;
+    }
+
+    var info = statusOf(step.status);
+    node.dataset.status = info[0];
+    var label = node.querySelector('.wf-step-status');
+    if (label) { label.textContent = info[2]; }
   }
 
   function patchBuildset(buildset) {
@@ -232,4 +318,5 @@
   window.TOXIC.addBuildset = addBuildset;
   window.TOXIC.patchBuild = patchBuild;
   window.TOXIC.patchBuildset = patchBuildset;
+  window.TOXIC.patchStep = patchStep;
 })();

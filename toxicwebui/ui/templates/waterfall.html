@@ -41,8 +41,9 @@
         <thead>
           <tr>
             <th class="wf-commit" scope="col">{{ t('Buildset') }}</th>
-            {% for builder in builders %}
-            <th scope="col" data-builder="{{ builder.id }}">{{ builder.name }}</th>
+            {% for column in columns %}
+            <th scope="col" data-builder="{{ column.id }}"><span
+                class="builder-chip"{% if column.css %} data-status="{{ column.css }}"{% endif %}>{{ column.name }}</span></th>
             {% endfor %}
           </tr>
         </thead>
@@ -68,13 +69,28 @@
             </td>
             {% for cell in row.cells %}
             <td data-builder="{{ cell.builder }}">
+              <span class="wf-flat">{% if not cell.empty %}
+                <a class="{{ cell.class }}" href="#{{ row.id }}"{% if cell.css %}
+                   data-status="{{ cell.css }}"{% endif %}
+                   title="{{ cell.title }}"></a>
+                <span class="gear{% if cell.running %} is-on{% endif %}"
+                      aria-hidden="true">{{ icon('cog') }}</span>{% endif %}</span>
               {% if not cell.empty %}
-              <a class="{{ cell.class }}" href="#{{ row.id }}"{% if cell.css %}
-                 data-status="{{ cell.css }}"{% endif %}
-                 title="{{ cell.title }}"></a>
+              <div class="wf-blocks">
+                <div class="wf-build" data-status="{{ cell.block_css }}"
+                     data-build="{{ cell.build_uuid }}">
+                  <span class="wf-build-title">{{ t('Build') }}{% if cell.number %} #{{ cell.number }}{% endif %}</span>
+                  <span class="wf-build-status">{{ t(cell.label) }}</span>
+                </div>
+                {% for step in cell.steps %}
+                <div class="wf-step" data-status="{{ step.css }}"
+                     data-step="{{ step.uuid }}">
+                  <span class="wf-step-name">{{ step.name }}</span>
+                  <span class="wf-step-status">{{ t(step.label) }}</span>
+                </div>
+                {% endfor %}
+              </div>
               {% endif %}
-              <span class="gear{% if cell.running %} is-on{% endif %}"
-                    aria-hidden="true">{{ icon('cog') }}</span>
               <button class="rerun" type="button" data-rerun
                       data-url="{{ rerun_url }}"
                       data-branch="{{ row.branch }}"
