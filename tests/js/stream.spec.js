@@ -2,14 +2,15 @@ describe('stream.js', function () {
   'use strict';
 
   var HTML = [
-    '<table class="waterfall" data-stream-url="/juca/tupi/stream"',
-    '       data-rerun-url="/juca/tupi/waterfall/rerun">',
+    '<main class="main waterfall-main" data-stream-url="/juca/tupi/stream">',
+    '<table class="waterfall" data-rerun-url="/juca/tupi/waterfall/rerun">',
     '  <thead>',
     '    <tr><th class="wf-commit">Buildset</th>',
     '        <th data-builder="b1">build</th></tr>',
     '  </thead>',
     '  <tbody></tbody>',
-    '</table>'
+    '</table>',
+    '</main>'
   ].join('\n');
 
   var win;
@@ -182,5 +183,52 @@ describe('stream.js', function () {
 
     expect(sockets.length).toBe(1);
     expect(win.document.querySelector('.waterfall')).not.toBeNull();
+  });
+
+  // the empty page has no table, so waterfall.js returns before publishing
+  // anything: the url in the main element is the only thing left to read
+  describe('a page with no buildset', function () {
+    var EMPTY = [
+      '<main class="main waterfall-main" data-stream-url="/juca/tupi/stream">',
+      '  <p class="no-builds">No buildsets yet.</p>',
+      '</main>'
+    ].join('\n');
+
+    beforeEach(async function () {
+      sockets = [];
+      win = await toxicPage({
+        html: EMPTY,
+        scripts: ['ui', 'stream'],
+        before: function (frameWindow) {
+          sockets = toxicSockets(frameWindow);
+        }
+      });
+    });
+
+    it('opens the socket even without a table', function () {
+      expect(sockets.length).toBe(1);
+      expect(sockets[0].url).toBe('ws://' + win.location.host +
+                                  '/juca/tupi/stream');
+    });
+
+    it('reloads on the first event, because only the server draws the table',
+       async function () {
+         send({ event_type: 'buildset_added', id: 'bs1' });
+
+         // a reload drops the document the fixture was written into
+         await toxicWaitFor(function () {
+           return win.document.querySelector('.no-builds') === null;
+         });
+
+         expect(win.document.querySelector('.no-builds')).toBeNull();
+       });
+
+    it('does nothing on the ready frame', async function () {
+      send({ event_type: 'ready' });
+
+      await toxicFlush();
+
+      expect(win.document.querySelector('.no-builds')).not.toBeNull();
+    });
   });
 });

@@ -21,15 +21,14 @@
 {% endblock %}
 
 {% block body %}
-<main class="main waterfall-main">
+<main class="main waterfall-main" data-stream-url="{{ stream_url }}">
   <div class="main-inner">
 
     <h1 class="visually-hidden">{{ repo_name }}</h1>
 
     {% if rows %}
     <div class="waterfall-wrap">
-      <table class="waterfall" data-stream-url="{{ stream_url }}"
-             data-rerun-url="{{ rerun_url }}">
+      <table class="waterfall" data-rerun-url="{{ rerun_url }}">
         <thead>
           <tr>
             <th class="wf-commit" scope="col" aria-label="{{ t('Buildset') }}">

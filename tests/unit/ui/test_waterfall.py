@@ -365,6 +365,14 @@ class WaterfallTest(BaseViewTest):
         self.assertEqual(200, response.status_code)
         self.assertIn('No buildsets yet.', response.text)
 
+    def test_the_empty_page_watches_the_stream(self):
+        # the page without a table is the one that most needs the socket:
+        # the first buildset arrives there and only a reload draws it
+        response = self._fetch(make_waterfall())
+
+        self.assertIn('data-stream-url="/juca/tupi/stream"', response.text)
+        self.assertNotIn('class="waterfall"', response.text)
+
     def test_running_buildset_carries_its_start(self):
         # the page ticks this value, so it has to be an absolute instant and
         # not the duration the row was rendered with
@@ -503,8 +511,9 @@ class RerunTest(BaseViewTest):
         self.assertIn('data-builder="b2"', response.text)
 
     def test_stream_urls(self):
-        # the script reads both from the table, so they cannot be guessed
-        # there
+        # the stream lives in the main element, because the page with no
+        # buildset has no table, and the rerun url lives in the table,
+        # because only a row asks for a rerun
         builder = make_builder()
         buildset = make_buildset(builds=[make_build(builder)])
 
@@ -513,7 +522,11 @@ class RerunTest(BaseViewTest):
         self.assertIn('data-stream-url="/juca/tupi/stream"', response.text)
         self.assertIn('data-rerun-url="/juca/tupi/waterfall/rerun"',
                       response.text)
+        self.assertIn('<table class="waterfall" '
+                      'data-rerun-url="/juca/tupi/waterfall/rerun">',
+                      response.text)
         self.assertIn('data-buildset="bs1"', response.text)
+        self.assertIn('<td data-builder="b1">', response.text)
         self.assertIn('<td data-builder="b1">', response.text)
 
     def test_sprite_url_is_versioned(self):
