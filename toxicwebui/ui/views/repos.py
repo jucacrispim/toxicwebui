@@ -67,10 +67,15 @@ def _card(repo, t):
     css_status, icon, label, plain = get_status(getattr(repo, 'status', None))
     commit = getattr(buildset, 'commit', '') or ''
     when, when_label = _buildset_finish(buildset)
-    full_name = getattr(repo, 'full_name', None) or repo.name
+    full_name = getattr(repo, 'full_name', None) or ''
+    # a card without a name is still a card: the page of a repository without
+    # a name would break the template, and the last part of the full name is
+    # the name the reader knows
+    name = getattr(repo, 'name', None) or full_name.split('/')[-1]
+    full_name = full_name or name
 
     return {'id': str(repo.id),
-            'name': repo.name,
+            'name': name,
             'full_name': full_name,
             'url': '/{}/waterfall'.format(full_name),
             'summary_url': '/{}'.format(full_name),

@@ -95,10 +95,11 @@ def transition_name(name):
     """Returns a value usable as a ``view-transition-name``.
 
     The name is a CSS identifier, so a repository called ``juca/tupi``
-    would break the rule.
+    would break the rule. It comes from the data, so an empty one is an
+    empty identifier and not a page that fails to render.
     """
 
-    return ''.join(c if c.isalnum() else '-' for c in name)
+    return ''.join(c if c.isalnum() else '-' for c in str(name or ''))
 
 
 def _sprite_in(dirs):

@@ -114,7 +114,9 @@ describe('repo.js', function () {
       expect(row().querySelector('.buildset-title a').textContent)
         .toBe('Deny openat2 on the shared tmp');
       expect(row().querySelector('.branch').textContent).toContain('main');
-      expect(row().querySelector('.pill').textContent).toBe('failing');
+      // the pill carries an icon and a space before the label, and the one
+      // the script paints is the same shape as the one of the template
+      expect(row().querySelector('.pill').textContent.trim()).toBe('failing');
     });
 
     it('links the title to the row of the buildset in the waterfall',
@@ -152,27 +154,32 @@ describe('repo.js', function () {
       expect(chips[0].title).toBe('Build #128 \u00b7 fail \u00b7 48s');
     });
 
-    it('falls back to the number of a build without a builder name',
-       function () {
-         send(added({ builds: [build({ builder: { id: 'b1' } })] }));
-
-         expect(row().querySelector('.build-chip-title').textContent)
-           .toBe('Build #128');
-       });
-
     it('has a rerun button for the buildset', function () {
       var button = row().querySelector('[data-rerun]');
 
       expect(button.dataset.url).toBe('/juca/tupi/waterfall/rerun');
       expect(button.dataset.branch).toBe('main');
       expect(button.dataset.namedTree).toBe('4d1e9b7aabbcc');
-      expect(button.dataset.builder).toBe('');
+      // the rerun of a buildset has no builder, and the template does not
+      // write the attribute either
+      expect(button.dataset.builder).toBeUndefined();
     });
 
     it('is not drawn twice', function () {
       send(added());
 
       expect(rows().length).toBe(1);
+    });
+  });
+
+  describe('a build without the name of its builder', function () {
+    // a buildset of its own: a second buildset with the same id is dropped,
+    // and the row of the first one keeps the chip it already has
+    it('calls the chip by the number of the build', function () {
+      send(added({ id: 'bs2', builds: [build({ builder: { id: 'b1' } })] }));
+
+      expect(row().querySelector('.build-chip-title').textContent)
+        .toBe('Build #128');
     });
   });
 
@@ -186,7 +193,7 @@ describe('repo.js', function () {
              total_time: '0:01:10', builds: [] });
 
       expect(row().dataset.status).toBe('success');
-      expect(row().querySelector('.pill').textContent).toBe('passing');
+      expect(row().querySelector('.pill').textContent.trim()).toBe('passing');
       expect(row().querySelector('.bs-time').textContent).toBe('1m 10s');
     });
 
@@ -206,7 +213,7 @@ describe('repo.js', function () {
       send({ event_type: 'step_output_info', uuid: 'st1', output: 'a line' });
       send({ event_type: 'repo_status_changed', repository: { id: 'r1' } });
 
-      expect(row().querySelector('.pill').textContent).toBe('failing');
+      expect(row().querySelector('.pill').textContent.trim()).toBe('failing');
     });
 
     it('leaves a build of another buildset alone', function () {
@@ -227,7 +234,7 @@ describe('repo.js', function () {
              total_time: '', builds: [] });
 
       expect(headPill().dataset.status).toBe('running');
-      expect(headPill().textContent).toBe('running');
+      expect(headPill().textContent.trim()).toBe('running');
     });
 
     it('takes the status of the buildset when it finishes', function () {
@@ -235,7 +242,7 @@ describe('repo.js', function () {
              total_time: '0:01:10', builds: [] });
 
       expect(headPill().dataset.status).toBe('success');
-      expect(headPill().textContent).toBe('passing');
+      expect(headPill().textContent.trim()).toBe('passing');
     });
 
     it('is left alone by a buildset that is not the newest', function () {
@@ -249,7 +256,7 @@ describe('repo.js', function () {
              total_time: '0:00:10', builds: [] });
 
       expect(headPill().dataset.status).toBe('success');
-      expect(headPill().textContent).toBe('passing');
+      expect(headPill().textContent.trim()).toBe('passing');
     });
   });
 

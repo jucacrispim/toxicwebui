@@ -33,7 +33,8 @@ JS_DIR = Path(__file__).parents[2] / 'js'
 
 
 def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
-              title='Fix the symlink escape', total_time=80, started=None):
+              title='Fix the symlink escape', total_time=80, started=None,
+              full_name=None):
     """Returns a repository as the hole sends it."""
 
     buildset = None
@@ -43,7 +44,8 @@ def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
                                    started=started, total_time=total_time)
 
     return SimpleNamespace(id='1', name=name, enabled=True, status=status,
-                           last_buildset=buildset)
+                           last_buildset=buildset,
+                           full_name=full_name or 'juca/{}'.format(name))
 
 
 class LoginTest(BaseViewTest):
@@ -131,6 +133,18 @@ class ReposTest(BaseViewTest):
         self.assertIn('8f3a2c1', response.text)
         self.assertIn('buildset finished', response.text)
         self.assertIn('1 enabled', response.text)
+
+    def test_a_repository_without_a_name_keeps_its_card(self):
+        # the name comes from the hole, and a card without one used to take
+        # the page down in the filter of the view transition name
+        repo = make_repo(name=None, full_name='juca/tupi')
+
+        with self._list([repo]):
+            response = self.get('/', cookies=login_cookies())
+
+        self.assertEqual(200, response.status_code)
+        self.assertIn('view-transition-name: repo-tupi', response.text)
+        self.assertIn('href="/juca/tupi/waterfall"', response.text)
 
     def test_the_cards_carry_the_data_the_stream_needs(self):
         with self._list([make_repo()]):

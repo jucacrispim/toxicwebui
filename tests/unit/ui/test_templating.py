@@ -183,6 +183,21 @@ class BuildTest(TestCase):
         self.assertIn('transition_name', env.filters)
 
 
+class TransitionNameTest(TestCase):
+
+    def test_a_full_name_becomes_an_identifier(self):
+        self.assertEqual('juca-tupi', templating.transition_name('juca/tupi'))
+
+    def test_an_alphanumeric_name_is_kept(self):
+        self.assertEqual('tupi', templating.transition_name('tupi'))
+
+    def test_without_a_name(self):
+        # it is a filter of a template and the value comes from the data: a
+        # card without a name used to take the whole page down
+        self.assertEqual('', templating.transition_name(None))
+        self.assertEqual('', templating.transition_name(''))
+
+
 class ThemeTest(TestCase):
 
     """Renders a page with a theme that overrides only ``base.html``."""
