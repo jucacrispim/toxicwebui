@@ -44,7 +44,7 @@ def chips(browser):
     return browser.find_elements(By.CSS_SELECTOR, CHIP)
 
 
-@when('he clicks in the name of the card')
+@when('they click in the name of the card')
 @take_screenshot
 def clicks_the_name_of_the_card(context):
     browser = context.browser
@@ -59,13 +59,13 @@ def clicks_the_name_of_the_card(context):
     browser.wait_element_become_present(find(browser, SUMMARY), what=SUMMARY)
 
 
-@when('he opens the summary of the repository')
+@when('they open the summary of the repository')
 @take_screenshot
 def opens_the_summary(context):
     context.browser.get(summary_url(context))
 
 
-@when('he clicks in the chip of a build')
+@when('they click in the chip of a build')
 @take_screenshot
 def clicks_the_chip(context):
     browser = context.browser
@@ -78,7 +78,7 @@ def clicks_the_chip(context):
     browser.click_js(chip)
 
 
-@when('he clicks in the name of the repository in the crumb')
+@when('they click in the name of the repository in the crumb')
 @take_screenshot
 def clicks_the_crumb(context):
     browser = context.browser
@@ -88,7 +88,7 @@ def clicks_the_crumb(context):
     browser.wait_element_become_present(find(browser, SUMMARY), what=SUMMARY)
 
 
-@when('he reschedules the buildset from the summary')
+@when('they reschedule the buildset from the summary')
 @take_screenshot
 def reschedules_from_the_summary(context):
     browser = context.browser
@@ -99,7 +99,7 @@ def reschedules_from_the_summary(context):
     browser.click_js(button)
 
 
-@then('he sees the list of buildsets')
+@then('they see the list of buildsets')
 @take_screenshot
 def sees_the_list_of_buildsets(context):
     browser = context.browser
@@ -114,7 +114,7 @@ def sees_the_list_of_buildsets(context):
         assert row.find_element(By.CSS_SELECTOR, '.buildset-title a').text
 
 
-@then('he sees the builds of the buildset')
+@then('they see the builds of the buildset')
 @take_screenshot
 def sees_the_builds(context):
     browser = context.browser
@@ -132,7 +132,7 @@ def sees_the_builds(context):
         assert status.strip()
 
 
-@then('he sees the page of the build')
+@then('they see the page of the build')
 @take_screenshot
 def sees_the_page_of_the_build(context):
     browser = context.browser
@@ -150,7 +150,7 @@ def sees_the_page_of_the_build(context):
     assert card.get_attribute('data-build') == context.build_uuid
 
 
-@then('he sees the status of the repository in the head')
+@then('they see the status of the repository in the head')
 @take_screenshot
 def sees_the_status_in_the_head(context):
     browser = context.browser

@@ -10,7 +10,7 @@ from tests.behave_ui.steps.base_steps import find
 CARD = '.repo-card[data-name="repo-bla"]'
 
 
-@then('he sees the card of the repository')
+@then('they see the card of the repository')
 @take_screenshot
 def sees_card_of_the_repository(context):
     browser = context.browser
@@ -18,7 +18,7 @@ def sees_card_of_the_repository(context):
     assert el
 
 
-@then('he sees the status of the repository in the card')
+@then('they see the status of the repository in the card')
 @take_screenshot
 def sees_status_in_the_card(context):
     browser = context.browser
@@ -27,7 +27,7 @@ def sees_status_in_the_card(context):
     assert el
 
 
-@when('he clicks in the waterfall link of the card')
+@when('they click in the waterfall link of the card')
 @take_screenshot
 def clicks_waterfall_link(context):
     browser = context.browser
@@ -36,7 +36,7 @@ def clicks_waterfall_link(context):
     browser.click(link)
 
 
-@when('he filters the list by "{term}"')
+@when('they filter the list by "{term}"')
 @take_screenshot
 def filters_the_list(context, term):
     browser = context.browser

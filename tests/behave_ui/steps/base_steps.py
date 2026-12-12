@@ -87,26 +87,26 @@ def logged_in_webui(context):
     assert el
 
 
-@when('he opens the waterfall of the repository')
+@when('they open the waterfall of the repository')
 @take_screenshot
 def opens_waterfall(context):
     context.browser.get(repo_waterfall_url(context))
 
 
-@when('he signs in with his account')
+@when('they sign in with their account')
 @take_screenshot
 def signs_in(context):
     sign_in(context.browser, context.ui_url + 'login', USER, PASSWORD)
 
 
-@when('he signs in with a wrong password')
+@when('they sign in with a wrong password')
 @take_screenshot
 def signs_in_with_a_wrong_password(context):
     sign_in(context.browser, context.ui_url + 'login', USER,
             'not-the-password')
 
 
-@when('he signs out')
+@when('they sign out')
 @take_screenshot
 def signs_out(context):
     browser = context.browser
@@ -127,7 +127,7 @@ def signs_out(context):
         find(browser, '.usermenu-panel a[href$="/logout"]')))
 
 
-@then('he sees the sign in page')
+@then('they see the sign in page')
 @take_screenshot
 def sees_sign_in_page(context):
     browser = context.browser
@@ -136,7 +136,7 @@ def sees_sign_in_page(context):
     assert el
 
 
-@then('he sees the invalid credentials message')
+@then('they see the invalid credentials message')
 @take_screenshot
 def sees_invalid_credentials(context):
     browser = context.browser
@@ -144,7 +144,7 @@ def sees_invalid_credentials(context):
     assert el
 
 
-@then('he sees the list of repositories')
+@then('they see the list of repositories')
 @take_screenshot
 def sees_list_of_repositories(context):
     browser = context.browser
@@ -161,7 +161,7 @@ def sees_list_of_repositories(context):
     assert el
 
 
-@then('he sees the "{msg}" message')
+@then('they see the "{msg}" message')
 @take_screenshot
 def sees_message(context, msg):
     browser = context.browser

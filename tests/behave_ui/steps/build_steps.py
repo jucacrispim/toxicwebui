@@ -68,7 +68,7 @@ def builds_are_finished(context):
     browser.wait_until(lambda: not running_blocks(browser), timeout=300)
 
 
-@when('he opens the page of the first build')
+@when('they open the page of the first build')
 @take_screenshot
 def opens_the_first_build(context):
     browser = context.browser
@@ -81,7 +81,7 @@ def opens_the_first_build(context):
                                         what=BUILD_MAIN)
 
 
-@then('he sees the card of the build')
+@then('they see the card of the build')
 @take_screenshot
 def sees_the_card(context):
     browser = context.browser
@@ -98,7 +98,7 @@ def sees_the_card(context):
     assert card.find_element(By.CSS_SELECTOR, '.commit-subject').text.strip()
 
 
-@then('he sees the steps of the build, each with a terminal')
+@then('they see the steps of the build, each with a terminal')
 @take_screenshot
 def sees_the_steps(context):
     browser = context.browser
@@ -150,7 +150,7 @@ def follow_is_on(context):
     browser.wait_until(lambda: pressed(browser) == 'true', timeout=10)
 
 
-@when('he clicks in the follow of the output')
+@when('they click in the follow of the output')
 @take_screenshot
 def clicks_the_follow(context):
     browser = context.browser
@@ -166,7 +166,7 @@ def follow_is_off(context):
     browser.wait_until(lambda: pressed(browser) == 'false', timeout=10)
 
 
-@when('he clicks in the rerun button of the build')
+@when('they click in the rerun button of the build')
 @take_screenshot
 def clicks_the_rerun(context):
     browser = context.browser
@@ -182,7 +182,7 @@ def clicks_the_rerun(context):
     browser.click_js(button)
 
 
-@then('he sees the page of the new build')
+@then('they see the page of the new build')
 @take_screenshot
 def sees_the_new_build(context):
     browser = context.browser

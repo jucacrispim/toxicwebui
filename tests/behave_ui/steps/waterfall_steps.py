@@ -62,7 +62,7 @@ def repository_has_a_buildset(context):
     assert found
 
 
-@then('he sees the builders of the repository')
+@then('they see the builders of the repository')
 @take_screenshot
 def sees_the_builders(context):
     browser = context.browser
@@ -75,7 +75,7 @@ def sees_the_builders(context):
     assert found
 
 
-@then('he sees the blocks of a build')
+@then('they see the blocks of a build')
 @take_screenshot
 def sees_the_blocks(context):
     browser = context.browser
@@ -84,7 +84,7 @@ def sees_the_blocks(context):
     assert el
 
 
-@when('he clicks in the rerun button of the buildset')
+@when('they click in the rerun button of the buildset')
 @take_screenshot
 def clicks_rerun_buildset(context):
     browser = context.browser
@@ -93,7 +93,7 @@ def clicks_rerun_buildset(context):
     browser.click_js(rerun_button(browser))
 
 
-@when('he reschedules the builds')
+@when('they reschedule the builds')
 @take_screenshot
 def reschedules_the_builds(context):
     browser = context.browser
