@@ -2,6 +2,16 @@
 
 {% block title %}{{ repo_name }} · {{ t('Waterfall') }} · ToxicBuild{% endblock %}
 
+{# the name of the repo and the lead sit in the band of the builders, the way
+   the old waterfall had them, so the two places that show them share this
+   macro: the header of the first column and the empty page #}
+{% macro repo_label() %}<span class="wf-repo"
+      style="view-transition-name: repo-{{ repo_name|transition_name }}">{{ repo_short }}</span>{% endmacro %}
+
+{% macro repo_lead() %}<span class="wf-lead">{% if last_buildset %}
+  <span class="branch">{{ icon('git') }} {{ last_buildset.branch }}</span> ·
+  {{ t('last buildset') }} {{ last_buildset.when }}{% endif %}</span>{% endmacro %}
+
 {% block crumb %}
 <a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
 <span class="sep">/</span>
@@ -11,28 +21,10 @@
 {% endblock %}
 
 {% block body %}
-<main class="main">
+<main class="main waterfall-main">
   <div class="main-inner">
 
-    <div class="page-head">
-      <div>
-        <h1 style="view-transition-name: repo-{{ repo_name|transition_name }}">{{ repo_name }}</h1>
-        <p class="lead">
-          {% if last_buildset %}
-          <span class="branch">{{ icon('git') }} {{ last_buildset.branch }}</span> ·
-          {% endif %}
-          {{ summary }}
-          {% if last_buildset %}
-          · {{ t('last buildset') }} {{ last_buildset.when }}
-          {% endif %}
-        </p>
-      </div>
-      <div class="page-tools">
-        <a class="btn" href="{{ url_for('list_repos') }}" title="{{ t('Summary') }}">
-          {{ icon('repo') }} {{ t('Summary') }}
-        </a>
-      </div>
-    </div>
+    <h1 class="visually-hidden">{{ repo_name }}</h1>
 
     {% if rows %}
     <div class="waterfall-wrap">
@@ -40,7 +32,9 @@
              data-rerun-url="{{ rerun_url }}">
         <thead>
           <tr>
-            <th class="wf-commit" scope="col">{{ t('Buildset') }}</th>
+            <th class="wf-commit" scope="col" aria-label="{{ t('Buildset') }}">
+              {{ repo_label() }}{{ repo_lead() }}
+            </th>
             {% for column in columns %}
             <th scope="col" data-builder="{{ column.id }}"><span
                 class="builder-chip"{% if column.css %} data-status="{{ column.css }}"{% endif %}>{{ column.name }}</span></th>
@@ -123,7 +117,10 @@
         {{ t('pending') }}</span>
     </div>
     {% else %}
-    <p class="no-builds">{{ t('No buildsets yet.') }}</p>
+    <div class="wf-empty">
+      {{ repo_label() }}{{ repo_lead() }}
+      <p class="no-builds">{{ t('No buildsets yet.') }}</p>
+    </div>
     {% endif %}
 
   </div>

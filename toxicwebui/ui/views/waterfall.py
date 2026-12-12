@@ -218,14 +218,13 @@ async def show_waterfall(request: Request, owner: str, name: str):
 
     return render(request, 'waterfall.html',
                   {'repo_name': full_name,
+                   'repo_short': name,
                    'builders': builders,
                    'columns': columns,
                    'rows': rows,
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name),
-                   'last_buildset': _last_buildset(buildsets, t),
-                   'summary': t.ngettext('%(num)s buildset',
-                                         '%(num)s buildsets', len(rows))})
+                   'last_buildset': _last_buildset(buildsets, t)})
 
 
 @router.post('/{owner}/{name}/waterfall/rerun')

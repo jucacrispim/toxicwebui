@@ -344,6 +344,12 @@ code {
 .page-head .search,
 .page-head .btn:not(.btn-primary) { background: var(--surface-2); }
 
+/* the waterfall reads like the old one, with the builders at the top of the
+   sheet and no card around them. The rules name the page, so nothing else
+   changes */
+.waterfall-main { padding: 0 8px; }
+.waterfall-main .main-inner { padding: 0 18px 36px; }
+
 .page-tools {
   display: flex;
   align-items: center;
@@ -640,15 +646,9 @@ code {
 
 /* waterfall ---------------------------------------------------------- */
 
-.waterfall-wrap {
-  background: var(--surface);
-  border: 1px solid transparent;
-  border-radius: var(--radius-lg);
-  box-shadow: var(--shadow-card);
-  overflow-x: auto;
-}
-
-[data-theme="dark"] .waterfall-wrap { border-color: var(--border); }
+/* the blocks float on the sheet itself, with no card and no border around
+   the table. The wrapper keeps the scroll for a narrow window */
+.waterfall-wrap { overflow-x: auto; }
 
 .waterfall {
   width: 100%;
@@ -656,16 +656,25 @@ code {
      border, which is what the old waterfall looked like: blocks, not a
      spreadsheet */
   border-collapse: separate;
-  border-spacing: 0 12px;
+  border-spacing: 0 4px;
   font-size: 0.87rem;
+  /* border-spacing also draws above the first row, and the band of the
+     builders is the first row, so the 4px over it are pulled back */
+  margin-top: -4px;
 }
 
+/* the sticky cells have to be opaque and painted with the sheet, otherwise
+   the column would show a stripe of another tone over the page */
 .waterfall thead th {
   position: sticky;
   top: 0;
   z-index: 2;
-  background: var(--surface);
-  padding: 2px 10px;
+  background: var(--sheet);
+  padding: 0 12px;
+  /* the first column makes the row tall and the chip is a single line, so
+     the default middle would float the chip down the header. The top keeps
+     it against the bar */
+  vertical-align: top;
   font-size: 0.75rem;
   font-weight: 700;
   letter-spacing: 0.04em;
@@ -675,7 +684,37 @@ code {
   white-space: nowrap;
 }
 
-.waterfall thead th.wf-commit { text-align: left; }
+/* the first column carries the name of the repo and the summary, so it
+   wraps: the header of a builder keeps its single line */
+.waterfall thead th.wf-commit { text-align: left; white-space: normal; }
+
+/* the name of the repo takes the place of the label of the first column, the
+   one the old waterfall had at the top of the sheet. It undoes the small
+   uppercase of the th, and the summary keeps the small tone */
+.wf-repo {
+  display: block;
+  /* the name and the lead are what give the header row its height, so the
+     line box stays tight and the chip does not travel down with it */
+  line-height: 1.25;
+  font-size: 0.95rem;
+  font-weight: 700;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-strong);
+}
+
+.wf-lead {
+  display: block;
+  margin-top: 2px;
+  font-size: 0.78rem;
+  font-weight: 400;
+  letter-spacing: 0;
+  text-transform: none;
+  color: var(--text-dim);
+}
+
+/* no table means no header to hold the name, so the empty page shows it */
+.wf-empty { padding: 9px 12px; }
 
 /* desktop only: the table is sized by its columns, not by the window, so a
    wide screen leaves the space on the right empty the way the old waterfall
@@ -692,16 +731,25 @@ code {
    cells. A builder with no build yet has no status and keeps plain text */
 .builder-chip {
   display: block;
-  padding: 5px 10px;
-  border-radius: var(--radius);
+  padding: 9px 12px;
+  /* the top edge sits against the bar, so only the lower corners are
+     rounded */
+  border-radius: 0 0 var(--radius) var(--radius);
+  /* larger than the th it sits in, so the name of the column reads at the
+     same weight as the Build #N it heads */
+  font-size: 0.82rem;
 }
 
+/* the shadow belongs to the painted chip only: a column with no status has
+   no background, and a shadow over an empty stripe would draw a box that
+   is not there */
 .builder-chip[data-status] {
   background: var(--status-block, var(--status));
   color: var(--status-block-fg, var(--status-fg));
+  box-shadow: 0 1px 2px var(--shadow-soft), 0 3px 8px var(--shadow-color);
 }
 
-.waterfall td { padding: 10px 12px; text-align: center; }
+.waterfall td { padding: 6px 12px; text-align: center; }
 
 /* the rule above wins on specificity for every td, so the first column has
    to say it again with the element in the selector */
@@ -726,11 +774,11 @@ code {
   min-width: 240px;
   /* opaque, otherwise the cells that scroll under the column show through
      the gap of the border spacing */
-  background: var(--surface);
+  background: var(--sheet);
   padding: 9px 12px;
 }
 
-.waterfall thead .wf-commit { background: var(--surface); }
+.waterfall thead .wf-commit { background: var(--sheet); }
 
 .wf-commit .wf-title {
   display: block;
@@ -861,7 +909,7 @@ td:hover .rerun,
 .wf-blocks {
   display: flex;
   flex-direction: column;
-  gap: 8px;
+  gap: 4px;
   min-width: 190px;
   text-align: left;
 }
@@ -874,22 +922,33 @@ td:hover .rerun,
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: 7px 10px;
+  padding: 11px 12px;
   border-radius: 4px;
   background: var(--status-block, var(--status));
   color: var(--status-block-fg, var(--status-fg));
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.24);
-  transition: filter 0.12s ease;
+  /* the old waterfall lifted its blocks with a black shadow. Two layers
+     here: a tight one that draws the edge of the block and a wide one that
+     carries it above the sheet. The tokens are light-dark(), so the shadow
+     follows the theme */
+  box-shadow: 0 1px 2px var(--shadow-soft), 0 3px 8px var(--shadow-color);
+  transition: filter 0.12s ease, transform 0.12s ease,
+              box-shadow 0.12s ease;
 }
 
+/* the block comes off the sheet on hover, which is the same gesture the old
+   ui made with its shadow */
 .wf-build:hover,
-.wf-step:hover { filter: brightness(1.08); }
+.wf-step:hover {
+  filter: brightness(1.08);
+  transform: translateY(-1px);
+  box-shadow: 0 1px 2px var(--shadow-soft), 0 6px 14px var(--shadow-color);
+}
 
 /* the rerun button of the cell sits over the header, so the title keeps its
    distance from it */
-.wf-build { padding-right: 26px; font-weight: 700; font-size: 0.79rem; }
+.wf-build { padding-right: 26px; font-weight: 700; font-size: 0.82rem; }
 
-.wf-step { font-size: 0.75rem; }
+.wf-step { font-size: 0.78rem; }
 
 .wf-build-title,
 .wf-step-name {
@@ -1711,6 +1770,9 @@ td:hover .rerun,
   .waterfall tr.is-new > td,
   .waterfall tr.is-pushed > td,
   .wf-step.is-new { animation: none; }
+  /* the block still changes colour on hover, it just does not move */
+  .wf-build:hover,
+  .wf-step:hover { transform: none; }
   * { transition-duration: 0.01ms !important; }
 }
 

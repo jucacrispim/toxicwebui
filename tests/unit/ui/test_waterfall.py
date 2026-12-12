@@ -125,7 +125,6 @@ class WaterfallTest(BaseViewTest):
         self.assertIn('juca/tupi', response.text)
         self.assertIn('last buildset', response.text)
         self.assertIn('ago', response.text)
-        self.assertIn('1 buildset', response.text)
 
     def test_page_head_in_portuguese(self):
         buildset = make_buildset(
@@ -147,6 +146,51 @@ class WaterfallTest(BaseViewTest):
         response = self._fetch(waterfall)
 
         self.assertIn('last buildset', response.text)
+
+    def test_the_head_shows_the_name_without_the_owner(self):
+        # the crumb is where the full name belongs, the header of the first
+        # column is where the repo answers for the builds
+        response = self._fetch(make_waterfall())
+
+        self.assertIn('repo-juca-tupi">tupi</span>', response.text)
+        self.assertNotIn('repo-juca-tupi">juca/tupi</span>', response.text)
+
+    def test_the_name_is_the_header_of_the_first_column(self):
+        # the old waterfall puts the repo at the top of the sheet, in the
+        # band of the builders, and that band is the table header
+        response = self._fetch(make_waterfall([make_buildset()],
+                                              [make_builder()]))
+
+        head = response.text.split('<thead>')[1].split('</thead>')[0]
+        self.assertIn('class="wf-repo"', head)
+        self.assertIn('Buildset', head)
+
+    def test_the_repo_keeps_a_heading_for_a_reader(self):
+        # the table header cannot be the heading of the page, and the
+        # navigation shim moves the focus to it
+        response = self._fetch(make_waterfall())
+
+        self.assertIn('<h1 class="visually-hidden">juca/tupi</h1>',
+                      response.text)
+
+    def test_an_empty_page_still_shows_the_name(self):
+        # without a table there is no header to carry it
+        response = self._fetch(make_waterfall(buildsets=[]))
+
+        self.assertIn('class="wf-repo"', response.text)
+        self.assertIn('>tupi</span>', response.text)
+
+    def test_the_summary_button_is_gone(self):
+        # the builders sit at the top of the sheet, so the head has no tools
+        response = self._fetch(make_waterfall())
+
+        self.assertNotIn('Summary', response.text)
+        self.assertNotIn('page-tools', response.text)
+
+    def test_the_sheet_is_trimmed_for_the_waterfall(self):
+        response = self._fetch(make_waterfall())
+
+        self.assertIn('class="main waterfall-main"', response.text)
 
     def test_columns_follow_the_builders(self):
         builders = [make_builder('build', 'b1'), make_builder('lint', 'b2')]
@@ -320,7 +364,6 @@ class WaterfallTest(BaseViewTest):
 
         self.assertEqual(200, response.status_code)
         self.assertIn('No buildsets yet.', response.text)
-        self.assertIn('0 buildsets', response.text)
 
     def test_running_buildset_carries_its_start(self):
         # the page ticks this value, so it has to be an absolute instant and
@@ -542,8 +585,8 @@ class LayoutTest(TestCase):
         # the gap between the rows is what the old waterfall had between its
         # blocks: no hairline border and no zebra stripe
         self.assertIn('border-collapse: separate;', self.css)
-        self.assertIn('border-spacing: 0 12px;', self.css)
-        self.assertIn('.waterfall td { padding: 10px 12px; '
+        self.assertIn('border-spacing: 0 4px;', self.css)
+        self.assertIn('.waterfall td { padding: 6px 12px; '
                       'text-align: center; }', self.css)
         self.assertNotIn('.waterfall tbody tr:nth-child(even)', self.css)
 
@@ -571,6 +614,63 @@ class LayoutTest(TestCase):
         # to the middle of the row and its Build #N line loses the alignment
         # with the neighbour that has two
         self.assertIn('.waterfall td { vertical-align: top; }', self.css)
+
+    def test_the_builder_header_is_sized_and_lifted(self):
+        # the same two layers of the blocks, so the header and the cells
+        # read as the same material
+        self.assertIn('padding: 9px 12px;', self.css)
+        self.assertIn('font-size: 0.82rem;', self.css)
+        self.assertIn('box-shadow: 0 1px 2px var(--shadow-soft), '
+                      '0 3px 8px var(--shadow-color);', self.css)
+
+    def test_the_chip_keeps_only_the_lower_corners_rounded(self):
+        # the top edge of the chip is against the bar, so the rounding is
+        # only at the bottom
+        self.assertIn('border-radius: 0 0 var(--radius) var(--radius);',
+                      self.css)
+
+    def test_the_builder_band_sits_against_the_bar(self):
+        # border-spacing draws over the first row too, and the chip is one
+        # line in a row made tall by the repo label: without the top
+        # alignment it floats to the middle of the header
+        self.assertIn('padding: 0 12px;', self.css)
+        self.assertIn('margin-top: -4px;', self.css)
+        self.assertIn('.wf-repo {\n  display: block;', self.css)
+
+    def test_the_blocks_float_over_the_sheet(self):
+        # two layers: the tight one draws the edge of the block, the wide one
+        # carries it above the sheet. The colour tokens are light-dark(), so
+        # the shadow follows the theme instead of a fixed black
+        self.assertIn('box-shadow: 0 1px 2px var(--shadow-soft), '
+                      '0 3px 8px var(--shadow-color);', self.css)
+
+    def test_the_block_lifts_on_hover(self):
+        self.assertIn('transform: translateY(-1px);', self.css)
+        self.assertIn('box-shadow: 0 1px 2px var(--shadow-soft), '
+                      '0 6px 14px var(--shadow-color);', self.css)
+        self.assertIn('transition: filter 0.12s ease, transform 0.12s ease,',
+                      self.css)
+
+    def test_the_waterfall_trimmed_the_sheet(self):
+        # the builders sit at the top of the sheet, so this page pads less
+        # than the others and the rules name it to leave them alone
+        self.assertIn('.waterfall-main { padding: 0 8px; }', self.css)
+        self.assertIn('.waterfall-main .main-inner { padding: 0 18px 36px; }',
+                      self.css)
+
+    def test_the_table_has_no_card_around_it(self):
+        # the blocks sit on the sheet itself, so the wrapper keeps only the
+        # scroll of a narrow window
+        self.assertIn('.waterfall-wrap { overflow-x: auto; }', self.css)
+        self.assertNotIn('[data-theme="dark"] .waterfall-wrap', self.css)
+
+    def test_the_sticky_cells_are_painted_with_the_sheet(self):
+        # a sticky cell has to be opaque and in the tone of what it covers,
+        # otherwise the first column shows a stripe over the page
+        self.assertIn('.waterfall thead .wf-commit { background: '
+                      'var(--sheet); }', self.css)
+        self.assertNotIn('.waterfall thead .wf-commit { background: '
+                         'var(--surface); }', self.css)
 
 
 class HelpersTest(TestCase):
