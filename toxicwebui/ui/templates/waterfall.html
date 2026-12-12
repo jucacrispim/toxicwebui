@@ -15,7 +15,7 @@
 {% block crumb %}
 <a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
 <span class="sep">/</span>
-<span class="current">{{ repo_name }}</span>
+<a href="{{ repo_url }}">{{ repo_name }}</a>
 <span class="sep">/</span>
 <span class="current">{{ t('Waterfall') }}</span>
 {% endblock %}

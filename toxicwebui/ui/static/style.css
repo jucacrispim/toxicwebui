@@ -644,6 +644,96 @@ code {
   color: var(--text-dim);
 }
 
+/* the buildsets of one repository ------------------------------------ */
+
+.buildset-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  margin: 18px 0 0;
+  padding: 0;
+}
+
+.buildset-row {
+  padding: 12px 14px;
+  background: var(--surface);
+  border: 1px solid transparent;
+  border-left: 3px solid var(--status, var(--border));
+  border-radius: var(--radius-lg);
+  box-shadow: var(--shadow-card);
+}
+
+/* the row that arrived through the stream drops into the list, the gesture
+   the waterfall makes with a buildset it did not have */
+.buildset-list li.is-new {
+  animation: row-arrived 0.5s ease-out,
+             row-arrived-flash 1.2s ease-out;
+}
+
+.buildset-main {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+.buildset-title {
+  margin: 0;
+  font-size: 1rem;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.buildset-title a { color: var(--text-strong); }
+.buildset-title a:hover { color: var(--link); text-decoration: none; }
+
+.buildset-meta {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  flex-wrap: wrap;
+  margin-top: 6px;
+  font-size: 0.8rem;
+  color: var(--text-dim);
+}
+
+.buildset-meta .icon { width: 12px; height: 12px; }
+
+.buildset-duration { display: inline-flex; align-items: center; gap: 5px; }
+
+/* a row of this list has no status of its own to keep clean, so the rerun
+   button is not waiting for a hover */
+.buildset-row .rerun { opacity: 1; }
+
+.buildset-builds {
+  list-style: none;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin: 10px 0 0;
+  padding: 9px 0 0;
+  border-top: 1px dashed var(--border);
+}
+
+.build-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  padding: 3px 9px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  background: var(--surface-2);
+  color: var(--text);
+  font-size: 0.8rem;
+}
+
+.build-chip:hover { color: var(--text-strong); text-decoration: none; }
+.build-chip[data-status] { border-left: 3px solid var(--status); }
+.build-chip-status { color: var(--status, var(--text-dim)); }
+
 /* waterfall ---------------------------------------------------------- */
 
 /* the blocks float on the sheet itself, with no card and no border around

@@ -188,6 +188,15 @@ class WaterfallTest(BaseViewTest):
         self.assertIn('repo-juca-tupi">tupi</span>', response.text)
         self.assertNotIn('repo-juca-tupi">juca/tupi</span>', response.text)
 
+    def test_the_crumb_links_the_repository(self):
+        # the crumb says owner/name in every page, and the name leads to the
+        # buildsets of the repository
+        response = self._fetch(make_waterfall())
+
+        crumb = response.text.split('class="crumb"')[1].split('</nav>')[0]
+        self.assertIn('<a href="/juca/tupi">juca/tupi</a>', crumb)
+        self.assertIn('<span class="current">Waterfall</span>', crumb)
+
     def test_the_name_is_the_header_of_the_first_column(self):
         # the old waterfall puts the repo at the top of the sheet, in the
         # band of the builders, and that band is the table header

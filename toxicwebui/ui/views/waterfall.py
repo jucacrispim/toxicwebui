@@ -21,7 +21,7 @@
 
 import datetime
 
-from fastapi import APIRouter, HTTPException, Request, WebSocket
+from fastapi import APIRouter, Request, WebSocket
 from fastapi.responses import JSONResponse, RedirectResponse
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
@@ -32,6 +32,7 @@ from toxicwebui.ui import i18n, session, stream, utils
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
+from toxicwebui.ui.views import http_exception
 
 router = APIRouter()
 
@@ -206,10 +207,8 @@ async def show_waterfall(request: Request, owner: str, name: str):
     try:
         waterfall = await WaterfallInterface.get(user, full_name,
                                                  branch=branch)
-    except RepositoryDoesNotExist:
-        raise HTTPException(status_code=404)
-    except NotEnoughPerms:
-        raise HTTPException(status_code=403)
+    except (RepositoryDoesNotExist, NotEnoughPerms) as exc:
+        raise http_exception(exc) from exc
 
     t = i18n.translator(i18n.get_locale(request))
     buildsets = list(getattr(waterfall, 'buildsets', None) or [])
@@ -226,6 +225,7 @@ async def show_waterfall(request: Request, owner: str, name: str):
                    'builders': builders,
                    'columns': columns,
                    'rows': rows,
+                   'repo_url': '/{}'.format(full_name),
                    'build_url': '/{}/build/'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name),

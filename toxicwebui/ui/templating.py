@@ -49,16 +49,16 @@ TEMPLATE_DIR = HERE / 'templates'
 # last one is the navigation shim: it stays out of the way by reading
 # ev.defaultPrevented, and listeners of the document run in the order they
 # were registered, so it has to come after the handlers.
-SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/waterfall.js',
-           'js/build.js', 'js/stream.js', 'js/repos-stream.js',
-           'js/actions.js', 'js/navigation.js')
+SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/repo.js',
+           'js/waterfall.js', 'js/build.js', 'js/stream.js',
+           'js/repos-stream.js', 'js/actions.js', 'js/navigation.js')
 
 # the scripts of one page, which read the document when they load. The shim
 # of the navigation swaps the body, and a script that comes from the parser
 # does not run, so it runs these again. The others listen on the document
 # and survive the swap, and running them twice would double every handler
 # they register
-PAGE_SCRIPTS = ('js/repos.js', 'js/waterfall.js', 'js/build.js',
+PAGE_SCRIPTS = ('js/repos.js', 'js/repo.js', 'js/waterfall.js', 'js/build.js',
                 'js/stream.js', 'js/repos-stream.js')
 
 # the sprite every icon points at, versioned in setup()

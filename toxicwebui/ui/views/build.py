@@ -140,6 +140,7 @@ async def show_build(request: Request, owner: str, name: str, uuid: str):
                    'repo_short': name,
                    'build': _build(build),
                    'steps': blocks,
+                   'repo_url': '/{}'.format(full_name),
                    'waterfall_url': '/{}/waterfall'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
                    'stream_url': '/{}/build/{}/stream'.format(

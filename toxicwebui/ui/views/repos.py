@@ -73,6 +73,7 @@ def _card(repo, t):
             'name': repo.name,
             'full_name': full_name,
             'url': '/{}/waterfall'.format(full_name),
+            'summary_url': '/{}'.format(full_name),
             'enabled': repo.enabled,
             'status': {'css': css_status, 'icon': icon, 'label': label,
                        'plain': plain},

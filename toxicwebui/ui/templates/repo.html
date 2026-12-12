@@ -1,0 +1,109 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} · {{ t('Summary') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ repo.full_name }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main repo-main" data-stream-url="{{ stream_url }}"
+      data-build-url="{{ build_url }}"
+      data-rerun-url="{{ rerun_url }}"
+      data-waterfall-url="{{ waterfall_url }}">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1 style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</h1>
+        <p class="lead">
+          <span class="mono">{{ repo.url }}</span>
+          {% if not repo.enabled %} · {{ t('disabled') }}{% endif %}
+        </p>
+      </div>
+      <div class="page-tools">
+        <span data-repo-status>{% if repo.status.plain %}
+          <span class="pill pill-plain">{{ t(repo.status.label) }}</span>
+          {%- else %}
+          <span class="pill" data-status="{{ repo.status.css }}">
+            {{ icon(repo.status.icon) }} {{ t(repo.status.label) }}
+          </span>
+          {%- endif %}</span>
+        <a class="btn" href="{{ waterfall_url }}">
+          {{ icon('clock') }} {{ t('Waterfall') }}
+        </a>
+        <a class="btn" href="#">{{ icon('sliders') }} {{ t('Settings') }}</a>
+      </div>
+    </div>
+
+    {% if buildsets %}
+    <ol class="buildset-list">
+      {% for buildset in buildsets %}
+      <li class="buildset-row" data-buildset="{{ buildset.id }}"
+          data-status="{{ buildset.status.css }}">
+
+        <div class="buildset-main">
+          <h2 class="buildset-title">
+            <a href="{{ waterfall_url }}#{{ buildset.id }}">{{ buildset.title }}</a>
+          </h2>
+          {% if buildset.status.plain %}
+          <span class="pill pill-plain">{{ t(buildset.status.label) }}</span>
+          {% else %}
+          <span class="pill" data-status="{{ buildset.status.css }}">
+            {{ icon(buildset.status.icon) }} {{ t(buildset.status.label) }}
+          </span>
+          {% endif %}
+        </div>
+
+        <div class="buildset-meta">
+          <span class="branch">{{ icon('git') }} {{ buildset.branch }}</span>
+          <button class="hash" type="button" data-copy="{{ buildset.commit_full }}"
+                  title="{{ t('Copy commit hash') }}">{{ buildset.commit }}</button>
+          {% if buildset.when %}
+          <span class="buildset-when">{{ buildset.when }}</span>
+          {% endif %}
+          {% if buildset.started %}
+          <span class="buildset-started">{{ t('started at') }} {{ buildset.started }}</span>
+          {% endif %}
+          <span class="buildset-duration"{% if buildset.since %} data-since="{{ buildset.since }}"{% endif %}>
+            {%- if buildset.duration or buildset.since %}{{ icon('clock') }}<span class="bs-time">{{ buildset.duration }}</span>{% endif -%}
+          </span>
+          <button class="rerun" type="button" data-rerun
+                  data-url="{{ rerun_url }}"
+                  data-branch="{{ buildset.branch }}"
+                  data-named-tree="{{ buildset.commit_full }}"
+                  title="{{ t('Rerun buildset') }}"
+                  aria-label="{{ t('Rerun buildset') }}">
+            {{ icon('refresh') }}
+          </button>
+        </div>
+
+        {% if buildset.builds %}
+        <ul class="buildset-builds">
+          {% for build in buildset.builds %}
+          <li>
+            <a class="build-chip" href="{{ build_url }}{{ build.uuid }}"
+               data-build="{{ build.uuid }}"
+               {%- if build.css %} data-status="{{ build.css }}"{% endif %}
+               title="{{ build.title }}">
+              <span class="build-chip-title">{{ build.chip }}</span>
+              <span class="build-chip-status">{{ t(build.label) }}</span>
+            </a>
+          </li>
+          {% endfor %}
+        </ul>
+        {% endif %}
+      </li>
+      {% endfor %}
+    </ol>
+    {% else %}
+    <p class="no-builds">
+      {{ t('No buildset was found for this repository.') }}
+    </p>
+    {% endif %}
+
+  </div>
+</main>
+{% endblock %}

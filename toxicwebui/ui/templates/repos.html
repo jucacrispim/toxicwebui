@@ -42,7 +42,7 @@
 
         <div>
           <h2 class="repo-card-title">
-            <a href="{{ repo.url }}"
+            <a href="{{ repo.summary_url }}"
                style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</a>
           </h2>
           {% if repo.has_builds %}

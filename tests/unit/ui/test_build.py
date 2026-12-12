@@ -134,6 +134,14 @@ class BuildTest(BaseViewTest):
         self.assertIn('href="/juca/tupi/waterfall"', response.text)
         self.assertIn('4d1e9b7a', response.text)
 
+    def test_the_crumb_links_the_repository(self):
+        # every crumb says owner/name and the name leads to the buildsets of
+        # the repository, not to the waterfall
+        response = self._fetch(make_build())
+
+        crumb = response.text.split('class="crumb"')[1].split('</nav>')[0]
+        self.assertIn('<a href="/juca/tupi">juca/tupi</a>', crumb)
+
     def test_the_card_carries_the_build(self):
         response = self._fetch(make_build())
 
