@@ -62,6 +62,20 @@ class TranslateTest(TestCase):
         self.assertIn('<i>branch</i>', returned)
         self.assertIn('<i>branch</i>', str(returned))
 
+    def test_a_value_is_escaped(self):
+        # a value comes from the data: an error detail with a url or a repo
+        # name built by the user would otherwise reach the page as html
+        returned = i18n.translate('%(num)s minutes ago', 'pt_BR',
+                                  num='<script>alert(1)</script>')
+
+        self.assertNotIn('<script>', returned)
+        self.assertIn('&lt;script&gt;', returned)
+
+    def test_a_number_is_still_a_number(self):
+        self.assertEqual('2 minutes ago',
+                         i18n.translate('%(num)s minutes ago', 'pt_BR',
+                                        num=2))
+
 
 class NgettextTest(TestCase):
 

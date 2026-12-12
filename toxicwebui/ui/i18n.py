@@ -30,7 +30,7 @@ comma without quoting the field.
 
 import csv
 
-from markupsafe import Markup
+from markupsafe import Markup, escape
 
 from pathlib import Path
 
@@ -84,10 +84,13 @@ def get_catalog(locale):
 
 
 def _render(text, values):
+    # the msgid may carry markup, which is why the result is Markup, but a
+    # value is data: an error detail built from a url or a name would
+    # otherwise be the one way html reaches the page unescaped
     text = text.replace('|', ',')
 
     if values:
-        text = text % values
+        text = text % {key: escape(value) for key, value in values.items()}
 
     return Markup(text)
 
