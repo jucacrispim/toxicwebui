@@ -60,6 +60,10 @@ builders:
         command: ./scripts/run_selenium_tests.sh
         warning_on_fail: true
 
+      - name: Run ui selenium tests
+        command: ./scripts/run_ui_selenium_tests.sh
+        warning_on_fail: true
+
   - name: Docs & release
     branches:
       - master

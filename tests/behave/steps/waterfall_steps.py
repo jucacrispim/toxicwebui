@@ -7,6 +7,10 @@ from tests.behave import take_screenshot
 from tests.behave.steps.base_steps import (  # noqa f811
     given_logged_in_webui, then_sees_message)
 
+# a build takes minutes, and a wait that gives up in the default ten seconds
+# fails on the build being slow instead of on the page being wrong
+BUILD_TIMEOUT = 300
+
 
 @when('he clicks in the waterfall button')
 @take_screenshot
@@ -101,7 +105,7 @@ def builds_start_running(context):
 
         return el
 
-    el = browser.wait_element_become_present(fn)
+    el = browser.wait_element_become_present(fn, timeout=BUILD_TIMEOUT)
     assert el
 
 
@@ -118,7 +122,7 @@ def wait_builds_complete(context):
 
         return el
 
-    el = browser.wait_element_be_removed(fn)
+    el = browser.wait_element_be_removed(fn, timeout=BUILD_TIMEOUT)
     assert not el
 
 

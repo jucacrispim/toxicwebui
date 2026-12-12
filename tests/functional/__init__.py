@@ -15,6 +15,7 @@ from toxiccore.utils import bcrypt_string, log
 from toxicwebui import create_settings as create_settings_ui
 
 from tests import TEST_DATA_DIR
+from tests import ports
 
 
 SOURCE_DIR = os.path.join(TEST_DATA_DIR, '..')
@@ -25,6 +26,18 @@ POLLER_ROOT_DIR = TEST_DATA_DIR
 NOTIFICATIONS_ROOT_DIR = TEST_DATA_DIR
 SECRETS_ROOT_DIR = TEST_DATA_DIR
 PYVERSION = ''.join([str(n) for n in sys.version_info[:2]])
+
+
+def pidfile_for(name, port):
+    """Returns the pidfile of a test daemon.
+
+    The file is relative to the working directory and outlives the run, so
+    one from a previous run would point at a pid that is not ours. The port
+    is what tells two runs apart.
+    """
+
+    return '{}{}-{}.pid'.format(name, PYVERSION, port)
+
 
 # ---------------------------------------------------------------------------
 # Server binaries
@@ -168,7 +181,7 @@ def start_slave(sleep=0.5):
     """Starts an slave server in a new process for tests"""
 
     toxicslave_conf = os.environ.get('TOXICSLAVE_SETTINGS')
-    pidfile = 'toxicslave{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicslave', ports.PORTS['slave'])
     cmd = [_get_cmd('slave', 'toxicslave'), 'start', SLAVE_ROOT_DIR,
            '--daemonize', '--pidfile', pidfile, '--loglevel', 'debug']
 
@@ -181,7 +194,7 @@ def start_slave(sleep=0.5):
 def stop_slave():
     """Stops the test slave"""
 
-    pidfile = 'toxicslave{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicslave', ports.PORTS['slave'])
     cmd = [_get_cmd('slave', 'toxicslave'), 'stop', SLAVE_ROOT_DIR,
            '--pidfile', pidfile, '--kill']
 
@@ -191,7 +204,7 @@ def stop_slave():
 def start_poller():
 
     toxicpoller_conf = os.environ.get('TOXICPOLLER_SETTINGS')
-    pidfile = 'toxicpoller{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicpoller', ports.PORTS['poller'])
     cmd = [_get_cmd('poller', 'toxicpoller'), 'start', POLLER_ROOT_DIR,
            '--daemonize', '--pidfile', pidfile, '--loglevel', 'debug']
 
@@ -204,7 +217,7 @@ def start_poller():
 def stop_poller():
 
     toxicpoller_cmd = _get_cmd('poller', 'toxicpoller')
-    pidfile = 'toxicpoller{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicpoller', ports.PORTS['poller'])
     cmd = [toxicpoller_cmd, 'stop', POLLER_ROOT_DIR,
            '--pidfile', pidfile, '--kill']
 
@@ -245,7 +258,7 @@ def start_master(sleep=0.5):
 
     toxicmaster_conf = os.environ.get('TOXICMASTER_SETTINGS')
 
-    pidfile = 'toxicmaster{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicmaster', ports.PORTS['hole'])
     cmd = [_get_cmd('master', 'toxicmaster'), 'start', MASTER_ROOT_DIR,
            '--daemonize', '--pidfile', pidfile, '--loglevel', 'debug']
 
@@ -260,7 +273,7 @@ def start_master(sleep=0.5):
 def stop_master():
     """Stops the master test server"""
 
-    pidfile = 'toxicmaster{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicmaster', ports.PORTS['hole'])
 
     cmd = [_get_cmd('master', 'toxicmaster'), 'stop', MASTER_ROOT_DIR,
            '--pidfile', pidfile, '--kill']
@@ -273,7 +286,7 @@ def start_secrets(sleep=0.5):
 
     toxicsecrets_conf = os.environ.get('TOXICSECRETS_SETTINGS')
 
-    pidfile = 'toxicsecrets{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicsecrets', ports.PORTS['secrets'])
     cmd = [_get_cmd('secrets', 'toxicsecrets'), 'start', SECRETS_ROOT_DIR,
            '--daemonize', '--pidfile', pidfile, '--loglevel', 'debug']
 
@@ -286,7 +299,7 @@ def start_secrets(sleep=0.5):
 def stop_secrets():
     """Stops the secrets test server"""
 
-    pidfile = 'toxicsecrets{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicsecrets', ports.PORTS['secrets'])
 
     cmd = [_get_cmd('secrets', 'toxicsecrets'), 'stop', SECRETS_ROOT_DIR,
            '--pidfile', pidfile, '--kill']
@@ -299,7 +312,7 @@ def start_notifications(sleep=0.5):
 
     conf = os.path.join(NOTIFICATIONS_ROOT_DIR, 'toxicnotifications.conf')
 
-    pidfile = 'toxicnotifications{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicnotifications', ports.PORTS['notifications'])
     cmd = [_get_cmd('notifications', 'toxicnotifications'),
            'start', NOTIFICATIONS_ROOT_DIR, '--daemonize',
            '--pidfile', pidfile, '--loglevel', 'debug']
@@ -313,7 +326,7 @@ def start_notifications(sleep=0.5):
 def stop_notifications():
     """Stops the toxicnotifications test server"""
 
-    pidfile = 'toxicnotifications{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicnotifications', ports.PORTS['notifications'])
 
     cmd = [_get_cmd('notifications', 'toxicnotifications'),
            'stop', NOTIFICATIONS_ROOT_DIR,
@@ -328,7 +341,7 @@ def start_webui(sleep=0.5):
     conf = os.path.join(TEST_DATA_DIR, 'toxicwebui.conf')
 
     cmd = os.path.join(SOURCE_DIR, 'toxicwebui', 'cmds.py')
-    pidfile = 'toxicwebui{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicwebui', ports.PORTS['ui'])
     cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
            _get_webui_python(),
            cmd, 'start', TEST_DATA_DIR, '--daemonize',
@@ -346,7 +359,7 @@ def stop_webui():
     conf = os.path.join(TEST_DATA_DIR, 'toxicwebui.conf')
 
     cmd = os.path.join(SOURCE_DIR, 'toxicwebui', 'cmds.py')
-    pidfile = 'toxicwebui{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('toxicwebui', ports.PORTS['ui'])
     cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
            _get_webui_python(),
            cmd, 'stop', TEST_DATA_DIR,
@@ -363,7 +376,7 @@ def start_customwebserver():
 
     custom_cmd = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               'custom_webhook.py')
-    pidfile = 'customwh{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('customwh', ports.PORTS['webhook'])
     cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&', 'python',
            custom_cmd, 'start', MASTER_ROOT_DIR, '--daemonize',
            '--pidfile', pidfile]
@@ -376,7 +389,7 @@ def stop_customwebserver():
 
     custom_cmd = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                               'custom_webhook.py')
-    pidfile = 'customwh{}.pid'.format(PYVERSION)
+    pidfile = pidfile_for('customwh', ports.PORTS['webhook'])
 
     cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
            'python', custom_cmd, 'stop', MASTER_ROOT_DIR,

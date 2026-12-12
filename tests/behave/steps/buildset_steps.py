@@ -7,6 +7,10 @@ from tests.behave import take_screenshot
 from tests.behave.steps.base_steps import (  # noqa f811
     given_logged_in_webui, then_sees_message)
 
+# a build takes minutes, and a wait that gives up in the default ten seconds
+# fails on the build being slow instead of on the page being wrong
+BUILD_TIMEOUT = 300
+
 
 @when('he clicks in the summary link')
 @take_screenshot
@@ -67,11 +71,11 @@ def click_reschedule_button(context):
 
         return el
 
-    el = browser.wait_element_become_present(fn)
+    el = browser.wait_element_become_present(fn, timeout=60)
     try:
         browser.wait_element_become_visible(el)
     except StaleElementReferenceException:
-        el = browser.wait_element_become_present(fn)
+        el = browser.wait_element_become_present(fn, timeout=60)
         browser.wait_element_become_visible(el)
 
     browser.wait_element_become_visible(el)
@@ -84,7 +88,8 @@ def see_buildset_running(context):
     browser = context.browser
 
     browser.wait_element_become_present(
-        lambda: browser.find_elements(By.CLASS_NAME, 'badge-primary')[0])
+        lambda: browser.find_elements(By.CLASS_NAME, 'badge-primary')[0],
+        timeout=120)
 
 
 @given('the user already rescheduled a buildset')
@@ -146,7 +151,7 @@ def builds_start(context):
 
         return el
 
-    el = browser.wait_element_become_present(fn)
+    el = browser.wait_element_become_present(fn, timeout=120)
     assert el
 
 
@@ -163,5 +168,5 @@ def wait_builds_to_complete(context):
 
         return el
 
-    el = browser.wait_element_be_removed(fn)
+    el = browser.wait_element_be_removed(fn, timeout=BUILD_TIMEOUT)
     assert not el

@@ -49,6 +49,7 @@ from tests.behave import SeleniumBrowser  # noqa 402
 # different event loop" and the after_feature cleanup never runs (leaving
 # duplicated slaves/repos behind).
 from tests import loop as _loop  # noqa 402
+from tests import ports  # noqa 402
 asyncio.set_event_loop(_loop)
 
 
@@ -146,7 +147,7 @@ async def create_slave(context):
     await SlaveInterface.add(
         context.user, name='repo-slave', host=settings.TEST_SLAVE_HOST,
         owner=context.user,
-        port=2222,
+        port=ports.PORTS['slave'],
         token='123',
         use_ssl=True,
         validate_cert=False)
@@ -184,6 +185,9 @@ async def del_repo(context):
 
 
 def before_all(context):
+    # the ports are picked per run, so the log says which ones this run uses
+    print(ports.describe())
+
     if not os.environ.get('TEST_DOCKER_IMAGES'):
         # Clean the test database so we always start with a fresh state.
         # Without this, re-running the suite leaves duplicated users/slaves

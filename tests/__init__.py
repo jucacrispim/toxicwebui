@@ -8,12 +8,17 @@ from unittest.mock import (_is_list, _callable, _instance_callable,
                            _set_signature, _check_signature, _is_magic,
                            _SpecState, _must_skip)
 
+from . import ports
 from toxicwebui import create_settings
 from toxicwebui.cmds import SettingsPatcher
 
 
 TEST_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
                              '..', 'testdata')
+
+# the confs read their ports from the environment, so this has to run before
+# any of them is loaded
+ports.setup()
 
 os.environ['TOXICWEBUI_SETTINGS'] = os.path.join(
     TEST_DATA_DIR, 'toxicwebui.conf')

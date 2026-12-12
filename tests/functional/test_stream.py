@@ -43,7 +43,7 @@ from toxiccommon.interfaces import (BaseInterface, RepositoryInterface,
 from toxicwebui import settings
 from toxicwebui.connectors import StreamConnector
 
-from tests import TEST_DATA_DIR, async_test
+from tests import TEST_DATA_DIR, async_test, ports
 from tests.functional import (REPO_DIR, create_root_user, drop_test_data,
                               start_master, start_poller, start_secrets,
                               start_slave, stop_master, stop_poller,
@@ -180,7 +180,8 @@ class UiStreamTest(TestCase):
         cls.user = await UserInterface.authenticate('a@a.com', '123')
 
         await SlaveInterface.add(
-            cls.user, name='repo-slave', host='localhost', port=2222,
+            cls.user, name='repo-slave', host='localhost',
+            port=ports.PORTS['slave'],
             token='123', owner=cls.user, use_ssl=True, validate_cert=False)
 
         cls.plugged = []

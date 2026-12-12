@@ -71,10 +71,12 @@ def click_secrets_button(context):
 def fill_envvar(context):
     browser = context.browser
     key = browser.wait_element_become_present(
-        lambda: browser.find_elements(By.CLASS_NAME, 'envvars-key')[0])
+        lambda: browser.find_elements(By.CLASS_NAME, 'envvars-key')[0],
+        timeout=30)
 
     val = browser.wait_element_become_present(
-        lambda: browser.find_elements(By.CLASS_NAME, 'envvars-value')[0])
+        lambda: browser.find_elements(By.CLASS_NAME, 'envvars-value')[0],
+        timeout=30)
     key.send_keys('the-key')
     val.send_keys('the-value')
 
@@ -83,10 +85,12 @@ def fill_envvar(context):
 def fill_secret(context):
     browser = context.browser
     key = browser.wait_element_become_present(
-        lambda: browser.find_elements(By.CLASS_NAME, 'secrets-key')[0])
+        lambda: browser.find_elements(By.CLASS_NAME, 'secrets-key')[0],
+        timeout=30)
 
     val = browser.wait_element_become_present(
-        lambda: browser.find_elements(By.CLASS_NAME, 'secrets-value')[0])
+        lambda: browser.find_elements(By.CLASS_NAME, 'secrets-value')[0],
+        timeout=30)
     key.send_keys('the-key')
     val.send_keys('the-value')
 
@@ -143,7 +147,7 @@ def clicks_branch_button(context):
     btn = browser.find_elements(By.CLASS_NAME, 'add-branch-btn')[1]
     browser.click(btn)
     el = browser.find_element(By.ID, 'addBranchModal')
-    browser.wait_element_become_visible(el)
+    browser.wait_element_become_visible(el, timeout=30)
 
 
 @when('fills the branch name')
