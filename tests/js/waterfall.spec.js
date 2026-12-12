@@ -216,8 +216,10 @@ describe('waterfall.js', function () {
       var b = build('b1');
       b.number = 162;
       b.uuid = 'bu1';
-      b.steps = [{ name: 'Linter checks', status: 'success', uuid: 's1' },
-                 { name: 'Unit tests', status: 'fail', uuid: 's2' }];
+      b.steps = [{ name: 'Linter checks', status: 'success', uuid: 's1',
+                   total_time: '0:01:20' },
+                 { name: 'Unit tests', status: 'fail', uuid: 's2',
+                   total_time: '0:04:05' }];
       return b;
     }
 
@@ -260,6 +262,47 @@ describe('waterfall.js', function () {
       expect(steps()[1].querySelector('.wf-step-status').textContent)
         .toBe('failing');
     });
+
+    it('writes the duration of a finished step', function () {
+      expect(steps()[0].querySelector('.wf-step-time').textContent)
+        .toBe('1m 20s');
+      expect(steps()[1].querySelector('.wf-step-time').textContent)
+        .toBe('4m 5s');
+    });
+
+    it('leaves a running step without a duration', function () {
+      // total_time is empty until the step ends, and an empty node would
+      // leave a gap between the name and the status
+      win.TOXIC.addBuildset(buildset({
+        id: 'bs2',
+        builds: [{ builder: { id: 'b1' }, status: 'running', total_time: '',
+                   number: 163, uuid: 'bu2',
+                   steps: [{ name: 'Deploy', status: 'running', uuid: 's9',
+                             total_time: '' }] }]
+      }));
+
+      var node = win.document.querySelector('[data-step="s9"]');
+      expect(node.querySelector('.wf-step-time')).toBeNull();
+    });
+
+    it('fills the duration of a step that ends after it was drawn',
+       function () {
+         win.TOXIC.addBuildset(buildset({
+           id: 'bs2',
+           builds: [{ builder: { id: 'b1' }, status: 'running',
+                      total_time: '', number: 163, uuid: 'bu2',
+                      steps: [{ name: 'Deploy', status: 'running',
+                                uuid: 's9', total_time: '' }] }]
+         }));
+
+         win.TOXIC.patchStep({ uuid: 's9', status: 'success',
+                               total_time: '0:00:42' });
+
+         var node = win.document.querySelector('[data-step="s9"]');
+         expect(node.querySelector('.wf-step-time').textContent).toBe('42s');
+         expect(node.querySelector('.wf-step-status').textContent)
+           .toBe('passing');
+       });
 
     it('keeps the square of the small screen beside the blocks', function () {
       expect(cells()[0].querySelector('.wf-flat .square')).not.toBeNull();

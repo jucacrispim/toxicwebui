@@ -79,6 +79,7 @@
                 <div class="wf-step" data-status="{{ step.css }}"
                      data-step="{{ step.uuid }}">
                   <span class="wf-step-name">{{ step.name }}</span>
+                  {% if step.duration %}<span class="wf-step-time">{{ step.duration }}</span>{% endif %}
                   <span class="wf-step-status">{{ t(step.label) }}</span>
                 </div>
                 {% endfor %}

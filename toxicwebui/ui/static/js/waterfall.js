@@ -86,6 +86,13 @@
     return head;
   }
 
+  // a step that is still running has no duration, so the node only exists
+  // when there is a time to show
+  function timeNode(step) {
+    var text = formatDuration(step.total_time);
+    return text ? el('span', 'wf-step-time', text) : null;
+  }
+
   function stepBlock(step) {
     var info = statusOf(step.status);
     var node = el('div', 'wf-step');
@@ -93,6 +100,8 @@
     if (step.uuid) { node.dataset.step = step.uuid; }
 
     node.appendChild(el('span', 'wf-step-name', step.name || ''));
+    var time = timeNode(step);
+    if (time) { node.appendChild(time); }
     node.appendChild(el('span', 'wf-step-status', info[2]));
     return node;
   }
@@ -331,6 +340,16 @@
     node.dataset.status = info[0];
     var label = node.querySelector('.wf-step-status');
     if (label) { label.textContent = info[2]; }
+
+    // a block drawn while the step was running has no duration yet, so the
+    // node is created on the event that ends it
+    var time = timeNode(step);
+    var drawn = node.querySelector('.wf-step-time');
+    if (time && drawn) {
+      drawn.textContent = time.textContent;
+    } else if (time && label) {
+      node.insertBefore(time, label);
+    }
   }
 
   function patchBuildset(buildset) {

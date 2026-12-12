@@ -50,7 +50,10 @@ def _step(step):
     return {'name': getattr(step, 'name', '') or '',
             'uuid': str(getattr(step, 'uuid', '') or ''),
             'css': css_status,
-            'label': label}
+            'label': label,
+            # empty while the step runs, so the block shows no time yet
+            'duration': utils.format_duration(
+                getattr(step, 'total_time', None))}
 
 
 def _builder_status(buildsets, builder):
