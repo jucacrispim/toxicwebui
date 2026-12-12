@@ -182,3 +182,24 @@ Point the master at a clone URL. The rest of the settings come after the first c
 The name and the url are required.,O nome e a url são obrigatórios.
 The url is required.,A url é obrigatória.
 A repository with this name already exists.,Já existe um repositório com este nome.
+Add,Adicionar
+Remove,Remover
+Remove branch,Remover <i>branch</i>
+Remove variable,Remover variável
+Remove secret,Remover segredo
+Variable name,Nome da variável
+Variable value,Valor da variável
+Secret name,Nome do segredo
+Secret value,Valor do segredo
+Branch name,Nome do <i>branch</i>
+A push to a branch that is not listed here does not start a buildset.,Um push para um <i>branch</i> que não está nesta lista não inicia um <i>buildset</i>.
+Buildsets of the same branch running at the same time. An empty value is no limit.,<i>Buildsets</i> do mesmo <i>branch</i> rodando ao mesmo tempo. Um valor vazio é sem limite.
+A repository without a slave creates no build.,Um repositório sem escravo não cria nenhum <i>build</i>.
+You have no slave yet.,Você ainda não tem escravos.
+The variables are available in every build of this repository.,As variáveis estão disponíveis em todo <i>build</i> deste repositório.
+The values are stored encrypted by the secrets server and the page never reads them back.,Os valores são guardados criptografados pelo servidor de segredos e a página nunca os lê de volta.
+The branch needs a name.,O <i>branch</i> precisa de um nome.
+The slave needs a name.,O escravo precisa de um nome.
+A name is required.,Um nome é obrigatório.
+The value of the secret is required.,O valor do segredo é obrigatório.
+The number of builds in parallel is not a number.,O número de <i>builds</i> em paralelo não é um número.

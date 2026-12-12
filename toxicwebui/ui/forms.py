@@ -27,12 +27,14 @@ standard library does the work and the package stays a small dependency.
 import urllib.parse
 
 
-async def read_form(request):
+async def read_form(request, keep_blank=False):
     """Returns the urlencoded body of ``request`` as a dict.
 
     An empty value is dropped, so ``{'builder': ''}`` is the same as a
-    missing key here.
+    missing key here. ``keep_blank`` keeps it: an environment variable with
+    an empty value is a value, and a form that adds one carries ``FOO=``.
     """
 
     body = (await request.body()).decode('utf-8')
-    return dict(urllib.parse.parse_qsl(body))
+    return dict(urllib.parse.parse_qsl(body,
+                                       keep_blank_values=keep_blank))

@@ -66,3 +66,12 @@ class ReadFormTest(TestCase):
         returned = await read_form(request)
 
         self.assertEqual({}, returned)
+
+    @async_test
+    async def test_keep_blank(self):
+        # an environment variable with an empty value is a value
+        request = FakeRequest(b'key=GOFLAGS&value=')
+
+        returned = await read_form(request, keep_blank=True)
+
+        self.assertEqual({'key': 'GOFLAGS', 'value': ''}, returned)

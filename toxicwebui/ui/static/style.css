@@ -1408,6 +1408,19 @@ a.wf-build:hover {
 
 .kv-list { display: flex; flex-direction: column; gap: 8px; }
 
+/* the row of the advanced card that adds a branch, a slave or a variable.
+   It wraps when the field gets short, because the switch and the button
+   keep their size */
+.add-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+
+.add-row .input { flex: 1 1 160px; min-width: 0; }
+.add-row .input-narrow { flex: 0 0 auto; }
+
 .kv-row { display: flex; align-items: center; gap: 8px; }
 .kv-row .input { flex: 1 1 0; min-width: 0; }
 

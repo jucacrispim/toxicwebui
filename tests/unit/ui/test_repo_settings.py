@@ -23,6 +23,7 @@ from unittest.mock import AsyncMock, patch
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface, SlaveInterface
+from toxiccore.exceptions import ToxicClientException
 from tests.unit.ui.base import BaseViewTest, login_cookies
 from toxicwebui.ui.views import repo_settings
 
@@ -32,15 +33,24 @@ DELETE_URL = '/root/tupi/settings/delete'
 REPO_URL = 'git@example.com:tupi.git'
 
 
-def make_repo(name='tupi', full_name='root/tupi', url=REPO_URL, enabled=True):
-    return SimpleNamespace(id='r1', name=name, full_name=full_name, url=url,
-                           enabled=enabled, update=AsyncMock(),
-                           enable=AsyncMock(), disable=AsyncMock(),
-                           delete=AsyncMock())
+def make_repo(name='tupi', full_name='root/tupi', url=REPO_URL, enabled=True,
+              branches=None, envvars=None, parallel_builds=None, slaves=None,
+              secrets=None):
+    return SimpleNamespace(
+        id='r1', name=name, full_name=full_name, url=url, enabled=enabled,
+        branches=branches or [], envvars=envvars or {},
+        parallel_builds=parallel_builds, slaves=slaves or [],
+        get_secrets=AsyncMock(return_value=secrets or {}),
+        update=AsyncMock(), enable=AsyncMock(), disable=AsyncMock(),
+        delete=AsyncMock(), add_branch=AsyncMock(),
+        remove_branch=AsyncMock(), add_slave=AsyncMock(),
+        remove_slave=AsyncMock(), add_envvars=AsyncMock(),
+        rm_envvars=AsyncMock(), add_or_update_secret=AsyncMock(),
+        rm_secret=AsyncMock())
 
 
-def make_slave(name):
-    return SimpleNamespace(name=name)
+def make_slave(name, host='localhost', port=7777):
+    return SimpleNamespace(name=name, host=host, port=port)
 
 
 class AddTest(BaseViewTest):
@@ -183,22 +193,48 @@ class AddTest(BaseViewTest):
 
 class SettingsTest(BaseViewTest):
 
-    def _get(self, repo=None, cookies=None, url=SETTINGS_URL, error=None):
+    slaves = [make_slave('local'), make_slave('staging', host='10.0.0.12')]
+
+    def _get(self, repo=None, cookies=None, url=SETTINGS_URL, error=None,
+             slaves=None):
+        """Fetches the settings page with the hole and the slaves patched."""
+
+        repo = repo or make_repo()
         got = AsyncMock(side_effect=error) if error else AsyncMock(
-            return_value=repo or make_repo())
+            return_value=repo)
 
-        with patch.object(RepositoryInterface, 'get', got):
-            return self.get(url, cookies=cookies or login_cookies())
+        with patch.object(RepositoryInterface, 'get', got), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=slaves or [])):
+            response = self.get(url, cookies=cookies or login_cookies())
 
-    def _post(self, data, repo=None, error=None, delete=False):
+        self.repo = repo
+        return response
+
+    def _post(self, data, repo=None, error=None, delete=False,
+              action=None, slaves=None):
+        """Posts one of the forms of the page.
+
+        ``action`` is the path after the settings url, and ``error`` is what
+        the repository raises for the call the form makes.
+        """
+
         repo = repo or make_repo()
         if error:
-            repo.update = AsyncMock(side_effect=error)
-            repo.delete = AsyncMock(side_effect=error)
+            for name in ('update', 'delete', 'add_branch', 'remove_branch',
+                         'add_slave', 'remove_slave', 'add_envvars',
+                         'rm_envvars', 'add_or_update_secret', 'rm_secret'):
+                setattr(repo, name, AsyncMock(side_effect=error))
 
         with patch.object(RepositoryInterface, 'get',
-                          AsyncMock(return_value=repo)):
+                          AsyncMock(return_value=repo)), \
+                patch.object(SlaveInterface, 'get',
+                             AsyncMock(return_value=make_slave('local'))), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=slaves or [])):
             target = DELETE_URL if delete else SETTINGS_URL
+            if action:
+                target = '{}/{}'.format(target, action)
             response = self.post(target, data, cookies=login_cookies())
 
         return response, repo
@@ -329,8 +365,340 @@ class SettingsTest(BaseViewTest):
         self.assertIn('Salvar alterações', response.text)
 
 
+class AdvancedCardTest(BaseViewTest):
+    """The card whose every row is a form of its own."""
+
+    def _get(self, repo=None, slaves=None):
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo or make_repo())), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=slaves or [])):
+            return self.get(SETTINGS_URL, cookies=login_cookies())
+
+    def _post(self, action, data, repo=None, error=None):
+        repo = repo or make_repo()
+        if error:
+            for name in ('add_branch', 'remove_branch', 'add_slave',
+                         'remove_slave', 'add_envvars', 'rm_envvars',
+                         'add_or_update_secret', 'rm_secret'):
+                setattr(repo, name, AsyncMock(side_effect=error))
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)), \
+                patch.object(SlaveInterface, 'get',
+                             AsyncMock(return_value=make_slave('local'))):
+            response = self.post('{}/{}'.format(SETTINGS_URL, action), data,
+                                 cookies=login_cookies())
+
+        return response, repo
+
+    def test_without_cookie(self):
+        response = self.post('{}/branches/add'.format(SETTINGS_URL),
+                             {'branch': 'main'})
+
+        self.assertEqual(303, response.status_code)
+        self.assertEqual('/login', response.headers['location'])
+
+    def test_repository_does_not_exist(self):
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(side_effect=RepositoryDoesNotExist)):
+            response = self.post('{}/branches/add'.format(SETTINGS_URL),
+                                 {'branch': 'main'},
+                                 cookies=login_cookies())
+
+        self.assertEqual(404, response.status_code)
+
+    def test_not_enough_perms(self):
+        response, _ = self._post('branches/add', {'branch': 'main'},
+                                 error=NotEnoughPerms())
+
+        self.assertEqual(403, response.status_code)
+
+    def test_the_card_shows_the_configuration_of_the_repository(self):
+        repo = make_repo(
+            branches=[{'name': 'master', 'notify_only_latest': True},
+                      {'name': 'release', 'notify_only_latest': False}],
+            envvars={'GOFLAGS': '-mod=vendor'},
+            parallel_builds=2, slaves=[make_slave('local')],
+            secrets={'SECRETS_TOKEN': '8f2c1a90'})
+
+        response = self._get(
+            repo, slaves=[make_slave('local'), make_slave('staging')])
+
+        self.assertIn('master', response.text)
+        self.assertIn('release', response.text)
+        # the branch that only builds the latest change says so in the tooltip
+        self.assertIn('title="Only most recent changes"', response.text)
+        self.assertIn('value="2"', response.text)
+        self.assertIn('GOFLAGS', response.text)
+        self.assertIn('-mod=vendor', response.text)
+        # the secret is listed by name, and its value never reaches the page
+        self.assertIn('SECRETS_TOKEN', response.text)
+        self.assertNotIn('8f2c1a90', response.text)
+        # the slave the repository runs on has the remove button, the other
+        # one the add button
+        self.assertIn('action="{}/slaves/remove"'.format(SETTINGS_URL),
+                      response.text)
+        self.assertIn('action="{}/slaves/add"'.format(SETTINGS_URL),
+                      response.text)
+
+    def test_the_address_of_a_slave(self):
+        response = self._get(slaves=[make_slave('local'),
+                                     make_slave('far', host='10.0.0.12')])
+
+        self.assertIn('localhost:7777', response.text)
+        self.assertIn('10.0.0.12:7777', response.text)
+
+    def test_an_account_without_slaves(self):
+        response = self._get()
+
+        self.assertIn('You have no slave yet.', response.text)
+
+    def test_a_repository_without_branches(self):
+        response = self._get()
+
+        self.assertIn('No branch configuration.', response.text)
+
+    def test_a_secrets_server_that_does_not_answer(self):
+        # the card still shows the row that adds a secret
+        repo = make_repo()
+        repo.get_secrets = AsyncMock(side_effect=ToxicClientException)
+
+        response = self._get(repo)
+
+        self.assertEqual(200, response.status_code)
+        self.assertIn('action="{}/secrets/add"'.format(SETTINGS_URL),
+                      response.text)
+
+    def test_adding_a_branch(self):
+        response, repo = self._post(
+            'branches/add', {'branch': ' fix/symlink ',
+                             'notify_only_latest': 'on'})
+
+        self.assertEqual(303, response.status_code)
+        self.assertEqual(SETTINGS_URL, response.headers['location'])
+        repo.add_branch.assert_called_once_with('fix/symlink', True)
+
+    def test_adding_a_branch_without_the_box(self):
+        response, repo = self._post('branches/add', {'branch': 'main'})
+
+        repo.add_branch.assert_called_once_with('main', False)
+
+    def test_a_branch_without_a_name(self):
+        response, repo = self._post('branches/add', {'branch': ' '})
+
+        self.assertEqual(
+            '{}?error=branch'.format(SETTINGS_URL),
+            response.headers['location'])
+        self.assertFalse(repo.add_branch.called)
+
+    def test_removing_a_branch(self):
+        response, repo = self._post('branches/remove', {'branch': 'main'})
+
+        self.assertEqual(303, response.status_code)
+        repo.remove_branch.assert_called_once_with('main')
+
+    def test_removing_a_branch_without_a_name(self):
+        response, repo = self._post('branches/remove', {})
+
+        self.assertIn('error=branch', response.headers['location'])
+        self.assertFalse(repo.remove_branch.called)
+
+    def test_adding_a_slave(self):
+        response, repo = self._post('slaves/add', {'slave': 'local'})
+
+        self.assertEqual(303, response.status_code)
+        self.assertTrue(repo.add_slave.called)
+
+    def test_adding_a_slave_without_a_name(self):
+        response, repo = self._post('slaves/add', {})
+
+        self.assertIn('error=slave', response.headers['location'])
+        self.assertFalse(repo.add_slave.called)
+
+    def test_removing_a_slave(self):
+        _, repo = self._post('slaves/remove', {'slave': 'local'})
+
+        self.assertTrue(repo.remove_slave.called)
+
+    def test_removing_a_slave_without_a_name(self):
+        response, repo = self._post('slaves/remove', {})
+
+        self.assertIn('error=slave', response.headers['location'])
+        self.assertFalse(repo.remove_slave.called)
+
+    def test_saving_the_parallel_builds(self):
+        response, repo = self._post('parallel-builds',
+                                    {'parallel_builds': '3'})
+
+        self.assertEqual(303, response.status_code)
+        repo.update.assert_called_once_with(parallel_builds=3)
+
+    def test_an_empty_parallel_builds_is_no_limit(self):
+        _, repo = self._post('parallel-builds', {'parallel_builds': ''})
+
+        repo.update.assert_called_once_with(parallel_builds=None)
+
+    def test_the_parallel_builds_are_a_number(self):
+        response, repo = self._post('parallel-builds',
+                                    {'parallel_builds': 'many'})
+
+        self.assertIn('error=parallel', response.headers['location'])
+        self.assertFalse(repo.update.called)
+
+    def test_adding_an_envvar_with_an_empty_value(self):
+        # an empty value is a value: ``read_form`` keeps the pair here
+        response, repo = self._post('envvars/add',
+                                    {'key': 'GOFLAGS', 'value': ''})
+
+        self.assertEqual(303, response.status_code)
+        repo.add_envvars.assert_called_once_with(GOFLAGS='')
+
+    def test_adding_an_envvar_without_a_name(self):
+        response, repo = self._post('envvars/add', {'key': '', 'value': '1'})
+
+        self.assertIn('error=key', response.headers['location'])
+        self.assertFalse(repo.add_envvars.called)
+
+    def test_removing_an_envvar(self):
+        _, repo = self._post('envvars/remove', {'key': 'GOFLAGS'})
+
+        repo.rm_envvars.assert_called_once_with(GOFLAGS='')
+
+    def test_removing_an_envvar_without_a_name(self):
+        response, repo = self._post('envvars/remove', {})
+
+        self.assertIn('error=key', response.headers['location'])
+        self.assertFalse(repo.rm_envvars.called)
+
+    def test_adding_a_secret(self):
+        response, repo = self._post('secrets/add',
+                                    {'key': 'TOKEN', 'value': '8f2c1a90'})
+
+        self.assertEqual(303, response.status_code)
+        repo.add_or_update_secret.assert_called_once_with('TOKEN', '8f2c1a90')
+
+    def test_a_secret_without_a_name(self):
+        response, repo = self._post('secrets/add',
+                                    {'key': '', 'value': '8f2c1a90'})
+
+        self.assertIn('error=key', response.headers['location'])
+        self.assertFalse(repo.add_or_update_secret.called)
+
+    def test_a_secret_without_a_value(self):
+        # an empty secret is not a secret, and the page says why
+        response, repo = self._post('secrets/add', {'key': 'TOKEN',
+                                                    'value': ''})
+
+        self.assertIn('error=value', response.headers['location'])
+        self.assertFalse(repo.add_or_update_secret.called)
+
+    def test_removing_a_secret(self):
+        _, repo = self._post('secrets/remove', {'key': 'TOKEN'})
+
+        repo.rm_secret.assert_called_once_with('TOKEN')
+
+    def test_removing_a_secret_without_a_name(self):
+        response, repo = self._post('secrets/remove', {})
+
+        self.assertIn('error=key', response.headers['location'])
+        self.assertFalse(repo.rm_secret.called)
+
+    def test_the_page_says_why_the_row_failed(self):
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=make_repo())), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=[])):
+            response = self.get('{}?error=branch'.format(SETTINGS_URL),
+                                cookies=login_cookies())
+
+        self.assertIn('The branch needs a name.', response.text)
+
+    def test_the_page_does_not_echo_the_query_string(self):
+        # the message is a table of the view and not text from the url
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=make_repo())), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=[])):
+            response = self.get('{}?error=somethingelse'.format(SETTINGS_URL),
+                                cookies=login_cookies())
+
+        self.assertEqual(200, response.status_code)
+        self.assertNotIn('somethingelse', response.text)
+
+    def test_in_portuguese(self):
+        cookies = dict(login_cookies(), ui_locale='pt_BR')
+        repo = make_repo(branches=[{'name': 'main'}])
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=[])):
+            response = self.get(SETTINGS_URL, cookies=cookies)
+
+        self.assertIn('Adicionar branch', response.text)
+        self.assertIn('Remover branch', response.text)
+        self.assertIn('Variáveis de ambiente', response.text)
+
+
 class HelpersTest(TestCase):
 
     def test_the_form_of_a_new_repository_has_no_values(self):
         self.assertEqual({'name': '', 'url': '', 'enabled': True},
                          repo_settings._form())
+
+    def test_a_branch_config_that_is_a_dict(self):
+        # the hole sends the branches of the repository as plain dicts
+        repo = make_repo(branches=[{'name': 'main',
+                                    'notify_only_latest': True}])
+
+        self.assertEqual([{'name': 'main', 'only_latest': True}],
+                         repo_settings._branches(repo))
+
+    def test_a_branch_config_that_is_an_object(self):
+        branch = SimpleNamespace(name='main', notify_only_latest=False)
+        repo = make_repo(branches=[branch])
+
+        self.assertEqual([{'name': 'main', 'only_latest': False}],
+                         repo_settings._branches(repo))
+
+    def test_a_repository_without_branches_or_envvars(self):
+        repo = SimpleNamespace()
+
+        self.assertEqual([], repo_settings._branches(repo))
+        self.assertEqual([], repo_settings._envvars(repo))
+
+    def test_the_envvars_come_in_order(self):
+        repo = make_repo(envvars={'ZSH': '1', 'AWS': '2'})
+
+        self.assertEqual([{'key': 'AWS', 'value': '2'},
+                          {'key': 'ZSH', 'value': '1'}],
+                         repo_settings._envvars(repo))
+
+    def test_a_slave_without_a_host(self):
+        self.assertEqual('', repo_settings._address(make_slave('local',
+                                                               host='')))
+
+    def test_a_slave_without_a_port(self):
+        self.assertEqual('localhost', repo_settings._address(
+            make_slave('local', port=None)))
+
+    def test_the_slaves_of_the_account_marked_with_the_ones_of_the_repo(self):
+        repo = make_repo(slaves=[make_slave('local')])
+
+        returned = repo_settings._slaves(repo, [make_slave('local'),
+                                                make_slave('staging')])
+
+        self.assertTrue(returned[0]['on'])
+        self.assertFalse(returned[1]['on'])
+
+    def test_a_message_for_a_row_that_failed(self):
+        request = SimpleNamespace(query_params={'error': 'branch'})
+
+        self.assertEqual('The branch needs a name.',
+                         repo_settings._form_error(request))
+
+    def test_no_message_without_a_known_key(self):
+        request = SimpleNamespace(query_params={})
+
+        self.assertIsNone(repo_settings._form_error(request))
