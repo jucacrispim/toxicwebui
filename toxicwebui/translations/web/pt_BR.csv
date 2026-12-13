@@ -203,3 +203,5 @@ The slave needs a name.,O escravo precisa de um nome.
 A name is required.,Um nome é obrigatório.
 The value of the secret is required.,O valor do segredo é obrigatório.
 The number of builds in parallel is not a number.,O número de <i>builds</i> em paralelo não é um número.
+Saved,Salvo
+Could not save,Não foi possível salvar

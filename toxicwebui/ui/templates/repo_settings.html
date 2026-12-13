@@ -11,15 +11,15 @@
 {% endblock %}
 
 {% block body %}
-<main class="main">
+<main class="main" data-settings-url="{{ settings_url }}">
   <div class="main-inner">
 
     <div class="page-head">
       <div>
         <h1 style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</h1>
         <p class="lead">
-          <span class="mono">{{ repo.url }}</span>
-          {% if not repo.enabled %} · {{ t('disabled') }}{% endif %}
+          <span class="mono">{{ repo.url }}</span><span data-disabled-label
+            {%- if repo.enabled %} hidden{% endif %}> · {{ t('disabled') }}</span>
         </p>
       </div>
       <div class="page-tools">
@@ -53,7 +53,7 @@
               <summary class="btn btn-danger">
                 {{ icon('x') }} {{ t('Delete repository') }}
               </summary>
-              <form method="post" action="{{ delete_url }}">
+              <form method="post" action="{{ delete_url }}" data-remote="delete">
                 <button class="btn btn-danger" type="submit">
                   {{ icon('x') }} {{ t('Delete') }} {{ repo.name }}
                 </button>

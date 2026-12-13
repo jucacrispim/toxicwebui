@@ -17,6 +17,7 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
+from pathlib import Path
 from types import SimpleNamespace
 from unittest import TestCase
 from unittest.mock import AsyncMock, patch
@@ -31,6 +32,8 @@ ADD_URL = '/repository/add'
 SETTINGS_URL = '/root/tupi/settings'
 DELETE_URL = '/root/tupi/settings/delete'
 REPO_URL = 'git@example.com:tupi.git'
+
+STATIC_DIR = Path(__file__).parents[3] / 'toxicwebui' / 'ui' / 'static'
 
 
 def make_repo(name='tupi', full_name='root/tupi', url=REPO_URL, enabled=True,
@@ -69,17 +72,17 @@ class AddTest(BaseViewTest):
             added = AsyncMock(side_effect=error)
 
         listed = AsyncMock(return_value=slaves or [])
-        got = AsyncMock(return_value=self.repo) if taken else AsyncMock(
-            side_effect=RepositoryDoesNotExist)
+        by_name = AsyncMock(return_value=[self.repo] if taken else [])
 
         with patch.object(RepositoryInterface, 'add', added), \
-                patch.object(RepositoryInterface, 'get', got), \
+                patch.object(RepositoryInterface, 'list', by_name), \
                 patch.object(SlaveInterface, 'list', listed):
             response = self.post(ADD_URL, data,
                                  cookies=cookies or login_cookies())
 
         self.add = added
         self.slaves = listed
+        self.by_name = by_name
         return response
 
     def test_without_cookie(self):
@@ -150,6 +153,26 @@ class AddTest(BaseViewTest):
         self.assertIn('A repository with this name already exists.',
                       response.text)
         self.assertFalse(self.add.called)
+
+    def test_the_name_is_checked_with_the_full_name_of_the_owner(self):
+        # the name is unique inside an owner, not in the master: userA/bla
+        # and userB/bla are two repositories
+        self._post({'name': 'tupi', 'url': REPO_URL, 'enabled': 'on'})
+
+        self.assertEqual({'full_name': 'root/tupi'},
+                         self.by_name.call_args[1])
+        # a bare name is not a field of the hole, and asking for one is a
+        # crash there instead of a filter
+        self.assertNotIn('name', self.by_name.call_args[1])
+
+    def test_the_repository_of_another_owner_is_not_a_conflict(self):
+        # the listing answers only what the owner has, so a name used by
+        # another owner comes back empty
+        response = self._post({'name': 'tupi', 'url': REPO_URL,
+                               'enabled': 'on'})
+
+        self.assertEqual(303, response.status_code)
+        self.assertTrue(self.add.called)
 
     def test_a_missing_name_keeps_what_the_reader_typed(self):
         response = self._post({'url': REPO_URL, 'enabled': 'on'})
@@ -299,6 +322,18 @@ class SettingsTest(BaseViewTest):
         response = self._get(make_repo(enabled=False))
 
         self.assertIn('disabled', response.text)
+
+    def test_the_head_hides_the_disabled_label_when_the_repository_is_on(self):
+        # the switch repaints this label, so it needs a node of its own
+        response = self._get()
+
+        self.assertIn('<span data-disabled-label hidden>', response.text)
+
+    def test_the_head_shows_the_disabled_label(self):
+        response = self._get(make_repo(enabled=False))
+
+        self.assertIn('<span data-disabled-label>', response.text)
+        self.assertNotIn('data-disabled-label hidden', response.text)
 
     def test_saving_the_url(self):
         response, repo = self._post({'url': 'git@example.com:caged.git',
@@ -458,6 +493,29 @@ class AdvancedCardTest(BaseViewTest):
         response = self._get()
 
         self.assertIn('No branch configuration.', response.text)
+
+    def test_the_advanced_card_starts_closed(self):
+        # it opens on a click, and the caret is what says so
+        response = self._get()
+
+        self.assertIn('<details class="card advanced-card">', response.text)
+        self.assertIn('advanced-caret', response.text)
+        # the body is inside the details, or closing it would close nothing
+        card = response.text.split('advanced-card')[1]
+        self.assertIn('id="branches-list"', card)
+
+    def test_an_error_of_a_row_opens_the_card(self):
+        # without javascript the message comes on the page, and a closed
+        # card hides it
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=make_repo())), \
+                patch.object(SlaveInterface, 'list',
+                             AsyncMock(return_value=[])):
+            response = self.get('{}?error=branch'.format(SETTINGS_URL),
+                                cookies=login_cookies())
+
+        self.assertIn('<details class="card advanced-card" open>',
+                      response.text)
 
     def test_a_secrets_server_that_does_not_answer(self):
         # the card still shows the row that adds a secret
@@ -641,6 +699,227 @@ class AdvancedCardTest(BaseViewTest):
         self.assertIn('Variáveis de ambiente', response.text)
 
 
+JSON = {'Accept': 'application/json'}
+
+
+class JsonActionsTest(BaseViewTest):
+    """The same routes answering json to the script of the page."""
+
+    def _post(self, url, data, repo=None, error=None, cookies=None):
+        repo = repo or make_repo()
+        if error:
+            for name in ('update', 'delete', 'add_branch', 'remove_branch',
+                         'add_slave', 'remove_slave', 'add_envvars',
+                         'rm_envvars', 'add_or_update_secret', 'rm_secret'):
+                setattr(repo, name, AsyncMock(side_effect=error))
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)), \
+                patch.object(SlaveInterface, 'get',
+                             AsyncMock(return_value=make_slave('local'))):
+            return self.client(cookies if cookies is not None
+                               else login_cookies()).post(
+                url, data=data, headers=JSON)
+
+    def test_a_branch_add_answers_the_branch(self):
+        response = self._post('{}/branches/add'.format(SETTINGS_URL),
+                              {'branch': 'fix/symlink',
+                               'notify_only_latest': 'on'})
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'branch': {'name': 'fix/symlink',
+                                     'only_latest': True}}, response.json())
+
+    def test_a_branch_remove_answers_the_name(self):
+        response = self._post('{}/branches/remove'.format(SETTINGS_URL),
+                              {'branch': 'main'})
+
+        self.assertEqual({'branch': 'main'}, response.json())
+
+    def test_a_branch_without_a_name_is_a_400(self):
+        response = self._post('{}/branches/add'.format(SETTINGS_URL),
+                              {'branch': ' '})
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual({'error': 'The branch needs a name.'},
+                         response.json())
+
+    def test_the_error_comes_translated(self):
+        cookies = dict(login_cookies(), ui_locale='pt_BR')
+
+        response = self._post('{}/branches/add'.format(SETTINGS_URL),
+                              {'branch': ''}, cookies=cookies)
+
+        self.assertEqual('O branch precisa de um nome.',
+                         response.json()['error'])
+
+    def test_a_slave_add_answers_the_row(self):
+        response = self._post('{}/slaves/add'.format(SETTINGS_URL),
+                              {'slave': 'local'})
+
+        self.assertEqual({'slave': {'name': 'local',
+                                    'address': 'localhost:7777',
+                                    'on': True}}, response.json())
+
+    def test_a_slave_remove_answers_the_row(self):
+        response = self._post('{}/slaves/remove'.format(SETTINGS_URL),
+                              {'slave': 'local'})
+
+        self.assertEqual({'slave': {'name': 'local',
+                                    'address': 'localhost:7777',
+                                    'on': False}}, response.json())
+
+    def test_the_parallel_builds_answer_the_number(self):
+        response = self._post('{}/parallel-builds'.format(SETTINGS_URL),
+                              {'parallel_builds': '3'})
+
+        self.assertEqual({'parallel_builds': 3}, response.json())
+
+    def test_an_empty_parallel_builds_answers_no_limit(self):
+        response = self._post('{}/parallel-builds'.format(SETTINGS_URL),
+                              {'parallel_builds': ''})
+
+        self.assertEqual({'parallel_builds': None}, response.json())
+
+    def test_an_envvar_add_answers_the_pair(self):
+        # an empty value is a value, and the row the script builds shows it
+        response = self._post('{}/envvars/add'.format(SETTINGS_URL),
+                              {'key': 'GOFLAGS', 'value': ''})
+
+        self.assertEqual({'key': 'GOFLAGS', 'value': ''}, response.json())
+
+    def test_an_envvar_remove_answers_the_key(self):
+        response = self._post('{}/envvars/remove'.format(SETTINGS_URL),
+                              {'key': 'GOFLAGS'})
+
+        self.assertEqual({'key': 'GOFLAGS'}, response.json())
+
+    def test_a_secret_add_answers_the_key_and_not_the_value(self):
+        response = self._post('{}/secrets/add'.format(SETTINGS_URL),
+                              {'key': 'TOKEN', 'value': '8f2c1a90'})
+
+        self.assertEqual({'key': 'TOKEN'}, response.json())
+        self.assertNotIn('8f2c1a90', response.text)
+
+    def test_a_secret_without_a_value_is_a_400(self):
+        response = self._post('{}/secrets/add'.format(SETTINGS_URL),
+                              {'key': 'TOKEN', 'value': ''})
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual({'error': 'The value of the secret is required.'},
+                         response.json())
+
+    def test_a_secret_remove_answers_the_key(self):
+        response = self._post('{}/secrets/remove'.format(SETTINGS_URL),
+                              {'key': 'TOKEN'})
+
+        self.assertEqual({'key': 'TOKEN'}, response.json())
+
+    def test_the_general_save_answers_the_url(self):
+        response = self._post(SETTINGS_URL,
+                              {'url': 'git@example.com:caged.git',
+                               'enabled': 'on'})
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'url': 'git@example.com:caged.git',
+                          'enabled': True}, response.json())
+
+    def test_the_general_save_without_a_url_is_a_400(self):
+        response = self._post(SETTINGS_URL, {'name': 'tupi'})
+
+        self.assertEqual(400, response.status_code)
+        self.assertEqual({'error': 'The url is required.'}, response.json())
+
+    def test_delete_answers_the_url_of_the_list(self):
+        response = self._post(DELETE_URL, {})
+
+        self.assertEqual({'url': '/'}, response.json())
+
+    def test_without_a_session_is_a_401(self):
+        # the script reads the 401 and sends the browser to the login page
+        response = self._post('{}/branches/add'.format(SETTINGS_URL),
+                              {'branch': 'main'}, cookies={})
+
+        self.assertEqual(401, response.status_code)
+
+    def test_the_form_without_the_header_still_redirects(self):
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=make_repo())), \
+                patch.object(SlaveInterface, 'get',
+                             AsyncMock(return_value=make_slave('local'))):
+            response = self.post('{}/branches/add'.format(SETTINGS_URL),
+                                 {'branch': 'main'},
+                                 cookies=login_cookies())
+
+        self.assertEqual(303, response.status_code)
+
+
+class SwitchTest(BaseViewTest):
+    """The enabled switch, which saves on its own."""
+
+    URL = '{}/enabled'.format(SETTINGS_URL)
+
+    def _switch(self, repo, on, cookies=None, json=True):
+        data = {'enabled': 'on'} if on else {}
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)):
+            client = self.client(cookies if cookies is not None
+                                 else login_cookies())
+            if json:
+                return client.post(self.URL, data=data, headers=JSON)
+            return client.post(self.URL, data=data)
+
+    def test_it_turns_the_repository_on(self):
+        repo = make_repo(enabled=False)
+
+        response = self._switch(repo, True)
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'enabled': True}, response.json())
+        self.assertTrue(repo.enable.called)
+        self.assertFalse(repo.disable.called)
+
+    def test_it_turns_the_repository_off(self):
+        repo = make_repo(enabled=True)
+
+        response = self._switch(repo, False)
+
+        self.assertEqual({'enabled': False}, response.json())
+        self.assertTrue(repo.disable.called)
+        self.assertFalse(repo.enable.called)
+
+    def test_it_asks_nothing_of_a_repository_already_in_that_state(self):
+        # the switch saves what it shows, and a click on a box that is
+        # already in that state is no work for the hole
+        repo = make_repo(enabled=True)
+
+        self._switch(repo, True)
+
+        self.assertFalse(repo.enable.called)
+        self.assertFalse(repo.disable.called)
+
+    def test_it_does_not_touch_the_url_of_the_card(self):
+        # the card also holds the url, and a half typed one would be saved
+        # by a click on the switch
+        repo = make_repo()
+
+        self._switch(repo, False)
+
+        self.assertFalse(repo.update.called)
+
+    def test_without_a_session_is_a_401(self):
+        response = self._switch(make_repo(), True, cookies={})
+
+        self.assertEqual(401, response.status_code)
+
+    def test_without_javascript_it_redirects_to_the_page(self):
+        response = self._switch(make_repo(enabled=False), True, json=False)
+
+        self.assertEqual(303, response.status_code)
+        self.assertEqual(SETTINGS_URL, response.headers['location'])
+
+
 class HelpersTest(TestCase):
 
     def test_the_form_of_a_new_repository_has_no_values(self):
@@ -702,3 +981,46 @@ class HelpersTest(TestCase):
         request = SimpleNamespace(query_params={})
 
         self.assertIsNone(repo_settings._form_error(request))
+
+
+class LayoutTest(TestCase):
+
+    """The stylesheet is the other half of the card that opens."""
+
+    def setUp(self):
+        super().setUp()
+        self.css = (STATIC_DIR / 'style.css').read_text()
+
+    def test_a_second_click_does_not_select_the_card(self):
+        # two clicks on the head land inside the double click interval, and
+        # the default action of that is to select the text: the card opened
+        # by the first click came out all selected
+        head = self.css.split('.advanced-card > .card-head {')[1].split('}')[0]
+        self.assertIn('user-select: none;', head)
+        self.assertIn('-webkit-user-select: none;', head)
+
+    def test_the_card_opens_and_closes_with_a_transition(self):
+        # a closed details is display none, and no transition reaches that:
+        # the row goes from 0fr to 1fr, which interpolates in every engine.
+        # block-size auto would need interpolate-size, which firefox does not
+        # have, and there the card would open and shut without growing
+        self.assertIn('.advanced-card::details-content', self.css)
+        self.assertIn('grid-template-rows: 0fr;', self.css)
+        self.assertIn('.advanced-card[open]::details-content', self.css)
+        self.assertIn('grid-template-rows: 1fr;', self.css)
+        self.assertNotIn('interpolate-size', self.css)
+
+    def test_the_card_closes_without_the_height_of_the_padding(self):
+        # the body is the item of the row and it is the one with the padding:
+        # left alone, the card shuts at the height of it and a strip stays
+        body = self.css.split('.advanced-card > .card-body {')[1]
+        body = body.split('}')[0]
+        self.assertIn('min-height: 0;', body)
+        self.assertIn('padding-block: 0;', body)
+        opened = '.advanced-card[open] > .card-body { padding-block: 16px; }'
+        self.assertIn(opened, self.css)
+
+    def test_the_content_leaves_only_at_the_end_of_the_close(self):
+        # without allow-discrete the content disappears at the first frame
+        # and the card shuts instead of sliding
+        self.assertIn('content-visibility 0.24s allow-discrete', self.css)

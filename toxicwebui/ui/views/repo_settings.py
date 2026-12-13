@@ -20,12 +20,12 @@
 """Adding a repository, and the settings of one."""
 
 from fastapi import APIRouter, Request
-from fastapi.responses import RedirectResponse
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface, SlaveInterface
 from toxiccore.exceptions import ToxicClientException
-from toxicwebui.ui import session
+from toxicwebui.ui import i18n, session
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.views import http_exception
@@ -50,6 +50,28 @@ FORM_ERRORS = {'branch': 'The branch needs a name.',
                'key': 'A name is required.',
                'value': 'The value of the secret is required.',
                'parallel': 'The number of builds in parallel is not a number.'}
+
+
+def _wants_json(request):
+    """Tells if the caller reads json instead of a page.
+
+    The forms of the page work without javascript, so the route answers the
+    same either way: a redirect when the browser asks, and the data that
+    changed when the script does. The script is what sends the header.
+    """
+
+    return 'application/json' in request.headers.get('accept', '')
+
+
+def _json_error(request, msgid, status=400):
+    """Returns the message of a failed action as json, already translated.
+
+    The catalogue is the only place with the two languages, so the view
+    translates here and the script shows what it gets.
+    """
+
+    t = i18n.translator(i18n.get_locale(request))
+    return JSONResponse({'error': t(msgid)}, status_code=status)
 
 
 def _form(name='', url='', enabled=True):
@@ -196,19 +218,28 @@ async def _render_settings(request, user, repo, owner, name, form,
                   status_code=status)
 
 
-async def _name_is_free(user, name):
-    """Tells if the user has no repository called ``name``.
+def _full_name(owner, name):
+    """Returns ``owner/name``, which is how a repository is read.
 
-    The master has no unique index on the name of a repository, so this is
-    the only check between the reader and a second ``root/tupi``.
+    ``User.name`` is a property of the document that returns the username,
+    and the test doubles have only the username, so both are read here.
     """
 
-    try:
-        await RepositoryInterface.get(user, repo_name=name)
-    except RepositoryDoesNotExist:
-        return True
+    owner_name = getattr(owner, 'name', None) or owner.username
+    return '{}/{}'.format(owner_name, name)
 
-    return False
+
+async def _name_is_free(user, name):
+    """Tells if the owner has no repository called ``name``.
+
+    The name is unique inside an owner and not in the master: ``userA/bla``
+    and ``userB/bla`` are two repositories. The check is the full name, and
+    the listing keeps a free name off the path of an exception.
+    """
+
+    found = await RepositoryInterface.list(user,
+                                           full_name=_full_name(user, name))
+    return not found
 
 
 async def _get(user, owner, name):
@@ -229,7 +260,16 @@ async def _get(user, owner, name):
     return repo
 
 
-def _login():
+def _login(request):
+    """Answers a caller with no session.
+
+    The script reads the 401 and sends the browser to the login page. A form
+    without javascript follows the redirect, as every other page does.
+    """
+
+    if _wants_json(request):
+        return JSONResponse({'error': 'Not signed in'}, status_code=401)
+
     return RedirectResponse('/login', status_code=303)
 
 
@@ -238,7 +278,7 @@ async def show_add(request: Request):
     """Shows the empty form of a new repository."""
 
     if session.get_user(request) is None:
-        return _login()
+        return _login(request)
 
     return _render_add(request, _form())
 
@@ -253,7 +293,7 @@ async def do_add(request: Request):
 
     user = session.get_user(request)
     if user is None:
-        return _login()
+        return _login(request)
 
     form_in = await read_form(request)
     name = form_in.get('name', '').strip()
@@ -281,8 +321,7 @@ async def do_add(request: Request):
     if not enabled:
         await repo.disable()
 
-    full_name = getattr(repo, 'full_name', None) or '{}/{}'.format(
-        user.username, name)
+    full_name = getattr(repo, 'full_name', None) or _full_name(user, name)
     return RedirectResponse('/{}/settings'.format(full_name), status_code=303)
 
 
@@ -292,7 +331,7 @@ async def show_settings(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login()
+        return _login(request)
 
     repo = await _get(user, owner, name)
     form = _form(name, getattr(repo, 'url', '') or '',
@@ -312,7 +351,7 @@ async def do_settings(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login()
+        return _login(request)
 
     repo = await _get(user, owner, name)
     form_in = await read_form(request)
@@ -321,6 +360,8 @@ async def do_settings(request: Request, owner: str, name: str):
     form = _form(name, url, enabled)
 
     if not url:
+        if _wants_json(request):
+            return _json_error(request, 'The url is required.')
         return await _render_settings(request, user, repo, owner, name, form,
                                       'The url is required.', status=400)
 
@@ -333,8 +374,24 @@ async def do_settings(request: Request, owner: str, name: str):
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
 
+    if _wants_json(request):
+        return JSONResponse({'url': url, 'enabled': enabled})
+
     return RedirectResponse('/{}/{}/settings'.format(owner, name),
                             status_code=303)
+
+
+# every action below answers ``(error_key, data)``. The error key picks the
+# message, and the data is what the script paints without reloading the page.
+# A form without javascript reads neither: the redirect is enough for it.
+
+
+def _slave_payload(slave, on):
+    """Returns what the script needs to repaint one slave row."""
+
+    return {'name': getattr(slave, 'name', '') or '',
+            'address': _address(slave),
+            'on': on}
 
 
 async def _add_branch(user, repo, form):
@@ -342,10 +399,11 @@ async def _add_branch(user, repo, form):
 
     branch = form.get('branch', '').strip()
     if not branch:
-        return 'branch'
+        return 'branch', None
 
-    await repo.add_branch(branch, 'notify_only_latest' in form)
-    return None
+    only_latest = 'notify_only_latest' in form
+    await repo.add_branch(branch, only_latest)
+    return None, {'branch': {'name': branch, 'only_latest': only_latest}}
 
 
 async def _remove_branch(user, repo, form):
@@ -353,10 +411,10 @@ async def _remove_branch(user, repo, form):
 
     branch = form.get('branch', '').strip()
     if not branch:
-        return 'branch'
+        return 'branch', None
 
     await repo.remove_branch(branch)
-    return None
+    return None, {'branch': branch}
 
 
 async def _add_slave(user, repo, form):
@@ -364,10 +422,11 @@ async def _add_slave(user, repo, form):
 
     name = form.get('slave', '').strip()
     if not name:
-        return 'slave'
+        return 'slave', None
 
-    await repo.add_slave(await SlaveInterface.get(user, name=name))
-    return None
+    slave = await SlaveInterface.get(user, name=name)
+    await repo.add_slave(slave)
+    return None, {'slave': _slave_payload(slave, True)}
 
 
 async def _remove_slave(user, repo, form):
@@ -375,10 +434,11 @@ async def _remove_slave(user, repo, form):
 
     name = form.get('slave', '').strip()
     if not name:
-        return 'slave'
+        return 'slave', None
 
-    await repo.remove_slave(await SlaveInterface.get(user, name=name))
-    return None
+    slave = await SlaveInterface.get(user, name=name)
+    await repo.remove_slave(slave)
+    return None, {'slave': _slave_payload(slave, False)}
 
 
 async def _parallel_builds(user, repo, form):
@@ -386,10 +446,28 @@ async def _parallel_builds(user, repo, form):
 
     value = form.get('parallel_builds', '').strip()
     if value and not value.isdigit():
-        return 'parallel'
+        return 'parallel', None
 
-    await repo.update(parallel_builds=int(value) if value else None)
-    return None
+    number = int(value) if value else None
+    await repo.update(parallel_builds=number)
+    return None, {'parallel_builds': number}
+
+
+async def _save_enabled(user, repo, form):
+    """Turns the repository on or off, and nothing else.
+
+    The switch of the general card saves on its own, so it does not carry the
+    url the card also holds: a half typed url would be persisted by a click
+    on the switch.
+    """
+
+    enabled = 'enabled' in form
+    if enabled and not repo.enabled:
+        await repo.enable()
+    elif not enabled and repo.enabled:
+        await repo.disable()
+
+    return None, {'enabled': enabled}
 
 
 async def _add_envvar(user, repo, form):
@@ -397,10 +475,11 @@ async def _add_envvar(user, repo, form):
 
     key = form.get('key', '').strip()
     if not key:
-        return 'key'
+        return 'key', None
 
-    await repo.add_envvars(**{key: form.get('value', '')})
-    return None
+    value = form.get('value', '')
+    await repo.add_envvars(**{key: value})
+    return None, {'key': key, 'value': value}
 
 
 async def _remove_envvar(user, repo, form):
@@ -408,26 +487,29 @@ async def _remove_envvar(user, repo, form):
 
     key = form.get('key', '').strip()
     if not key:
-        return 'key'
+        return 'key', None
 
     await repo.rm_envvars(**{key: ''})
-    return None
+    return None, {'key': key}
 
 
 async def _add_secret(user, repo, form):
-    """Adds or updates one secret of the repository."""
+    """Adds or updates one secret of the repository.
+
+    The value goes in and never comes back: the answer is the key alone.
+    """
 
     key = form.get('key', '').strip()
     value = form.get('value', '')
 
     if not key:
-        return 'key'
+        return 'key', None
 
     if not value:
-        return 'value'
+        return 'value', None
 
     await repo.add_or_update_secret(key, value)
-    return None
+    return None, {'key': key}
 
 
 async def _remove_secret(user, repo, form):
@@ -435,10 +517,10 @@ async def _remove_secret(user, repo, form):
 
     key = form.get('key', '').strip()
     if not key:
-        return 'key'
+        return 'key', None
 
     await repo.rm_secret(key)
-    return None
+    return None, {'key': key}
 
 
 async def _change(request, owner, name, action):
@@ -452,15 +534,20 @@ async def _change(request, owner, name, action):
 
     user = session.get_user(request)
     if user is None:
-        return _login()
+        return _login(request)
 
     repo = await _get(user, owner, name)
     form = await read_form(request, keep_blank=True)
 
     try:
-        error = await action(user, repo, form)
+        error, data = await action(user, repo, form)
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
+
+    if _wants_json(request):
+        if error:
+            return _json_error(request, FORM_ERRORS[error])
+        return JSONResponse(data)
 
     url = '/{}/{}/settings'.format(owner, name)
     if error:
@@ -505,6 +592,13 @@ async def save_parallel_builds(request: Request, owner: str, name: str):
     return await _change(request, owner, name, _parallel_builds)
 
 
+@router.post('/{owner}/{name}/settings/enabled')
+async def save_enabled(request: Request, owner: str, name: str):
+    """Turns the repository on or off from the switch of the card."""
+
+    return await _change(request, owner, name, _save_enabled)
+
+
 @router.post('/{owner}/{name}/settings/envvars/add')
 async def add_envvar(request: Request, owner: str, name: str):
     """Adds an environment variable to the repository."""
@@ -539,12 +633,15 @@ async def do_delete(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login()
+        return _login(request)
 
     repo = await _get(user, owner, name)
     try:
         await repo.delete()
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
+
+    if _wants_json(request):
+        return JSONResponse({'url': '/'})
 
     return RedirectResponse('/', status_code=303)

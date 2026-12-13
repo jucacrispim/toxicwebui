@@ -1,13 +1,21 @@
 {# The advanced card of the settings of a repository.
 
-   Every row is a form of its own: the page has no javascript, so each button
-   posts its action and the server answers with the same page. The urls come
-   from ``settings_url``, so the template does not carry the path of the
-   repository. #}
-<section class="card">
-  <div class="card-head">
+   Every row is a form of its own, so the card works without javascript: each
+   button posts its action and the server answers with the same page. The
+   script in ``repo-settings.js`` reads the same forms, sends the same body
+   and paints the answer, which is what keeps the page from reloading.
+
+   The lists carry the ids the script appends to, and each row carries the
+   value that names it, so a row is found by what it holds and not by its
+   position. The urls come from ``settings_url``. #}
+{# a details, like the step of a build: the card opens without a line of
+   javascript. The open is what shows the error of a row that came back on
+   a page without javascript, so it follows ``advanced_error`` #}
+<details class="card advanced-card"{% if advanced_error %} open{% endif %}>
+  <summary class="card-head">
     <h2>{{ t('Advanced') }}</h2>
-  </div>
+    {{ icon('chevron-right', 'advanced-caret') }}
+  </summary>
 
   <div class="card-body">
     {% if advanced_error %}
@@ -18,12 +26,15 @@
 
       <div class="field span-2">
         <label id="branches-label">{{ t('Branches') }}</label>
-        <ul class="chips" aria-labelledby="branches-label">
+        <ul class="chips" id="branches-list"
+            data-empty="{{ t('No branch configuration.') }}"
+            aria-labelledby="branches-label">
           {% for branch in advanced.branches %}
-          <li class="chip"{% if branch.only_latest %}
+          <li class="chip" data-branch="{{ branch.name }}"{% if branch.only_latest %}
               title="{{ t('Only most recent changes') }}"{% endif %}>
             {{ branch.name }}
-            <form method="post" action="{{ settings_url }}/branches/remove">
+            <form method="post" action="{{ settings_url }}/branches/remove"
+                  data-remote="branch-remove">
               <input type="hidden" name="branch" value="{{ branch.name }}">
               <button class="x-btn" type="submit"
                       aria-label="{{ t('Remove branch') }}: {{ branch.name }}">
@@ -32,11 +43,11 @@
             </form>
           </li>
           {% else %}
-          <li class="chip chip-add">{{ t('No branch configuration.') }}</li>
+          <li class="chip chip-add" data-empty-node>{{ t('No branch configuration.') }}</li>
           {% endfor %}
         </ul>
         <form class="add-row" method="post"
-              action="{{ settings_url }}/branches/add">
+              action="{{ settings_url }}/branches/add" data-remote="branch-add">
           <input class="input" type="text" name="branch" required
                  aria-label="{{ t('Branch name') }}"
                  placeholder="{{ t('Branch name. You may use wildcards here.') }}">
@@ -57,7 +68,7 @@
       <div class="field">
         <label for="parallel-builds">{{ t('Builds in parallel') }}</label>
         <form class="add-row" method="post"
-              action="{{ settings_url }}/parallel-builds">
+              action="{{ settings_url }}/parallel-builds" data-remote="parallel">
           <input class="input input-narrow" type="number" min="1"
                  id="parallel-builds" name="parallel_builds"
                  value="{{ advanced.parallel_builds }}">
@@ -70,13 +81,15 @@
 
       <div class="field">
         <label id="slaves-label">{{ t('Slaves') }}</label>
-        <div class="kv-list" aria-labelledby="slaves-label">
+        <div class="kv-list" id="slaves-list" aria-labelledby="slaves-label">
           {% for slave in advanced.slaves %}
-          <div class="slave-row">
+          <div class="slave-row" data-slave="{{ slave.name }}">
             <span class="slave-name">{{ slave.name }}</span>
             <span class="muted mono">{{ slave.address }}</span>
             <span class="row-spacer"></span>
-            <form method="post" action="{{ settings_url }}/slaves/{% if slave.on %}remove{% else %}add{% endif %}">
+            <form method="post"
+                  action="{{ settings_url }}/slaves/{% if slave.on %}remove{% else %}add{% endif %}"
+                  data-remote="slave-{% if slave.on %}remove{% else %}add{% endif %}">
               <input type="hidden" name="slave" value="{{ slave.name }}">
               <button class="btn btn-sm" type="submit">
                 {% if slave.on %}
@@ -98,12 +111,13 @@
 
       <div class="field span-2">
         <label id="envvars-label">{{ t('Environment variables') }}</label>
-        <div class="kv-list" aria-labelledby="envvars-label">
+        <div class="kv-list" id="envvars-list" aria-labelledby="envvars-label">
           {% for var in advanced.envvars %}
           <form class="kv-row" method="post"
-                action="{{ settings_url }}/envvars/remove">
-            <input class="input key" type="text" value="{{ var.key }}" readonly
-                   aria-label="{{ t('Variable name') }}">
+                action="{{ settings_url }}/envvars/remove"
+                data-remote="envvar-remove" data-envvar="{{ var.key }}">
+            <input class="input key" type="text" name="key" value="{{ var.key }}"
+                   readonly aria-label="{{ t('Variable name') }}">
             <input class="input" type="text" value="{{ var.value }}" readonly
                    aria-label="{{ t('Variable value') }}">
             <button class="x-btn" type="submit"
@@ -112,20 +126,19 @@
             </button>
           </form>
           {% endfor %}
-
-          <form class="kv-row" method="post"
-                action="{{ settings_url }}/envvars/add">
-            <input class="input key" type="text" name="key" required
-                   placeholder="{{ t('Key') }}"
-                   aria-label="{{ t('Variable name') }}">
-            <input class="input" type="text" name="value"
-                   placeholder="{{ t('Value') }}"
-                   aria-label="{{ t('Variable value') }}">
-            <button class="btn btn-sm" type="submit">
-              {{ icon('plus') }} {{ t('Add') }}
-            </button>
-          </form>
         </div>
+        <form class="add-row" method="post"
+              action="{{ settings_url }}/envvars/add" data-remote="envvar-add">
+          <input class="input key" type="text" name="key" required
+                 placeholder="{{ t('Key') }}"
+                 aria-label="{{ t('Variable name') }}">
+          <input class="input" type="text" name="value"
+                 placeholder="{{ t('Value') }}"
+                 aria-label="{{ t('Variable value') }}">
+          <button class="btn btn-sm" type="submit">
+            {{ icon('plus') }} {{ t('Add') }}
+          </button>
+        </form>
         <span class="field-hint">
           {{ t('The variables are available in every build of this repository.') }}
         </span>
@@ -133,12 +146,13 @@
 
       <div class="field span-2">
         <label id="secrets-label">{{ t('Secrets') }}</label>
-        <div class="kv-list" aria-labelledby="secrets-label">
+        <div class="kv-list" id="secrets-list" aria-labelledby="secrets-label">
           {% for secret in advanced.secrets %}
           <form class="kv-row" method="post"
-                action="{{ settings_url }}/secrets/remove">
-            <input class="input key" type="text" value="{{ secret.key }}"
-                   readonly spellcheck="false"
+                action="{{ settings_url }}/secrets/remove"
+                data-remote="secret-remove" data-secret="{{ secret.key }}">
+            <input class="input key" type="text" name="key"
+                   value="{{ secret.key }}" readonly spellcheck="false"
                    aria-label="{{ t('Secret name') }}">
             <span class="secret-mask" aria-hidden="true">&bull;&bull;&bull;&bull;&bull;&bull;&bull;&bull;</span>
             <button class="x-btn" type="submit"
@@ -147,21 +161,20 @@
             </button>
           </form>
           {% endfor %}
-
-          <form class="kv-row" method="post"
-                action="{{ settings_url }}/secrets/add">
-            <input class="input key" type="text" name="key" required
-                   placeholder="{{ t('Key') }}" spellcheck="false"
-                   aria-label="{{ t('Secret name') }}">
-            <input class="input secret-value" type="password" name="value"
-                   required spellcheck="false" autocomplete="new-password"
-                   placeholder="{{ t('Value') }}"
-                   aria-label="{{ t('Secret value') }}">
-            <button class="btn btn-sm" type="submit">
-              {{ icon('plus') }} {{ t('Add') }}
-            </button>
-          </form>
         </div>
+        <form class="add-row" method="post"
+              action="{{ settings_url }}/secrets/add" data-remote="secret-add">
+          <input class="input key" type="text" name="key" required
+                 placeholder="{{ t('Key') }}" spellcheck="false"
+                 aria-label="{{ t('Secret name') }}">
+          <input class="input secret-value" type="password" name="value"
+                 required spellcheck="false" autocomplete="new-password"
+                 placeholder="{{ t('Value') }}"
+                 aria-label="{{ t('Secret value') }}">
+          <button class="btn btn-sm" type="submit">
+            {{ icon('plus') }} {{ t('Add') }}
+          </button>
+        </form>
         <span class="field-hint">
           {{ t('The values are stored encrypted by the secrets server and the page never reads them back.') }}
         </span>
@@ -169,4 +182,4 @@
 
     </div>
   </div>
-</section>
+</details>

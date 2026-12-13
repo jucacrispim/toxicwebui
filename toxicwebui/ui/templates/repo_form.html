@@ -8,7 +8,7 @@
     <h2>{{ t('General') }}</h2>
   </div>
 
-  <form method="post" action="{{ action }}">
+  <form method="post" action="{{ action }}"{% if not is_new %} data-remote="general"{% endif %}>
     <div class="card-body">
       {% if error %}
       <p class="field-hint is-bad">{{ t(error) }}</p>
