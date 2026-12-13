@@ -2,7 +2,8 @@
  *
  * The master has no unique index on the name of a repository, so the only
  * warning that the name is taken is the add form asking before the reader
- * submits. The answer is a check or an x under the field.
+ * submits. The answer is a check or an x under the field, and it is written
+ * on the field as well: the button of the form reads it to stay disabled.
  *
  * One delegated listener for the whole document, like actions.js: a page
  * without the add form leaves this script idle, and the shim of the
@@ -45,6 +46,16 @@
     hint.hidden = false;
   }
 
+  // the state goes on the field and out as an event: the button of the form
+  // is painted by repo-add.js, and a taken name is one the master refuses
+  function setState(field, value) {
+    field.dataset.nameState = value;
+    field.dispatchEvent(new CustomEvent('toxic-name-state', {
+      bubbles: true,
+      detail: { state: value }
+    }));
+  }
+
   function check(field) {
     var form = field.form;
     var hint = hintOf(field);
@@ -52,6 +63,7 @@
 
     if (!name) {
       clear(hint);
+      setState(field, '');
       return;
     }
 
@@ -74,17 +86,30 @@
       }
       return res.json().catch(function () { return {}; }).then(
         function (data) {
-          if (mine !== seq || !hint) { return; }
+          // the answer of a name that was already replaced says nothing
+          // about the name on the screen. The hint is presentation and the
+          // state is the fact the button reads, so only the seq drops both
+          if (mine !== seq) { return; }
+
           if (data.available) {
-            paint(hint, true, tr('nameAvailable', 'Name is available.'));
+            if (hint) {
+              paint(hint, true, tr('nameAvailable', 'Name is available.'));
+            }
+            setState(field, 'ok');
           } else {
-            paint(hint, false, tr('nameTaken', 'Name is not available.'));
+            if (hint) {
+              paint(hint, false, tr('nameTaken', 'Name is not available.'));
+            }
+            setState(field, 'bad');
           }
         });
     }).catch(function () {
       // a check that failed hides instead of guessing: the submit still
       // refuses a taken name on its own
-      if (mine === seq) { clear(hint); }
+      if (mine === seq) {
+        clear(hint);
+        setState(field, '');
+      }
     });
   }
 
@@ -94,6 +119,9 @@
 
     var form = field.form;
     if (!form || !form.dataset.nameUrl) { return; }
+
+    // the answer on the screen is about the name that was just replaced
+    if (field.dataset.nameState) { setState(field, ''); }
 
     clearTimeout(timer);
     timer = setTimeout(function () { check(field); }, WAIT);

@@ -9,7 +9,7 @@
   </div>
 
   <form method="post" action="{{ action }}"
-        {%- if is_new %} data-name-url="{{ name_url }}"{% else %} data-remote="general"{% endif %}>
+        {%- if is_new %} data-add-form data-name-url="{{ name_url }}"{% else %} data-remote="general"{% endif %}>
     <div class="card-body">
       {% if error %}
       <p class="field-hint is-bad">{{ t(error) }}</p>
@@ -60,7 +60,11 @@
 
     <div class="form-actions">
       <a class="btn" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
-      <button class="btn btn-primary" type="submit">
+      {# the page checks the fields as the reader types, and this is the same
+         answer before the script loads: a button that can be clicked with an
+         empty form is an error the reader does not need #}
+      <button class="btn btn-primary" type="submit"
+              {%- if is_new and (not form.name or not form.url) %} disabled{% endif %}>
         {% if is_new %}{{ icon('plus') }} {{ t('Add repository') }}{% else %}{{ t('Save changes') }}{% endif %}
       </button>
     </div>

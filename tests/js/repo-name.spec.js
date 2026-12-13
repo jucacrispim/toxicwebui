@@ -18,6 +18,14 @@ describe('repo-name.js', function () {
     '    <input class="input" type="text" id="settings-name" name="name" readonly>',
     '    <span class="field-hint" data-name-hint hidden></span>',
     '  </div>',
+    '</form>',
+    // the add form without the hint: the state of the name is what the
+    // button reads, and it does not depend on the node that shows it
+    '<form method="post" action="/repository/add"',
+    '      data-name-url="/repository/name-available">',
+    '  <div class="field">',
+    '    <input class="input" type="text" id="bare-name" name="name">',
+    '  </div>',
     '</form>'
   ].join('\n');
 
@@ -144,6 +152,53 @@ describe('repo-name.js', function () {
 
     expect(hint().classList.contains('is-bad')).toBe(true);
     expect(hint().textContent.trim()).toBe('Name is not available.');
+  });
+
+  it('writes the answer on the field', async function () {
+    // the button of the add form reads this to stay disabled
+    win = await setup([toxicJson({ available: false })]);
+
+    type('tupi');
+    await toxicFlush();
+
+    expect(field().dataset.nameState).toBe('bad');
+  });
+
+  it('records a free name as free', async function () {
+    win = await setup([toxicJson({ available: true })]);
+
+    type('tupi');
+    await toxicFlush();
+
+    expect(field().dataset.nameState).toBe('ok');
+  });
+
+  it('forgets the answer when the name changes', async function () {
+    // the answer is about the name that was replaced, and a taken name that
+    // the reader is already editing cannot keep the button disabled
+    win = await setup([toxicJson({ available: false })]);
+
+    type('tupi');
+    await toxicFlush();
+    expect(field().dataset.nameState).toBe('bad');
+
+    var input = field();
+    input.value = '';
+    input.dispatchEvent(new win.Event('input', { bubbles: true }));
+
+    expect(input.dataset.nameState).toBe('');
+  });
+
+  it('writes the state even when the form has no hint', async function () {
+    // the button of the add form reads the state, and a form without the
+    // node that shows the answer still has to tell the button what it knows
+    win = await setup([toxicJson({ available: false })]);
+
+    var input = type('tupi', 'bare-name');
+    await toxicFlush();
+
+    expect(input.dataset.nameState).toBe('bad');
+    expect(calls.length).toBe(1);
   });
 
   it('leaves a form without the check alone', async function () {

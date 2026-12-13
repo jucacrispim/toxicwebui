@@ -52,7 +52,7 @@ TEMPLATE_DIR = HERE / 'templates'
 SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/repo.js',
            'js/waterfall.js', 'js/build.js', 'js/stream.js',
            'js/repos-stream.js', 'js/actions.js', 'js/repo-settings.js',
-           'js/repo-name.js', 'js/navigation.js')
+           'js/repo-name.js', 'js/repo-add.js', 'js/navigation.js')
 
 # the scripts of one page, which read the document when they load. The shim
 # of the navigation swaps the body, and a script that comes from the parser

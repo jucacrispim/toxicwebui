@@ -399,6 +399,23 @@ code {
   color: light-dark(#ffffff, #1d1b1b);
 }
 
+/* a button that cannot be clicked yet. It is not opacity: the primary one
+   is black on light and near white on dark, and opacity over it is a grey
+   that belongs to neither theme */
+.btn:disabled { cursor: not-allowed; }
+
+.btn:disabled:hover {
+  border-color: var(--border-strong);
+  color: var(--text-dim);
+}
+
+.btn-primary:disabled,
+.btn-primary:disabled:hover {
+  background: var(--surface-3);
+  border-color: var(--border-strong);
+  color: var(--text-dim);
+}
+
 .btn-ghost { background: transparent; }
 
 .btn-sm { height: 26px; padding: 0 9px; font-size: 0.8rem; }

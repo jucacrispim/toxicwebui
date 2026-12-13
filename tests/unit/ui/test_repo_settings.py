@@ -118,6 +118,30 @@ class AddTest(BaseViewTest):
                       response.text)
         self.assertIn('data-name-hint', response.text)
 
+    def test_the_button_is_disabled_while_the_form_is_empty(self):
+        # the form checks the fields as the reader types, and this is the
+        # same answer before the script loads
+        response = self.get(ADD_URL, cookies=login_cookies())
+
+        self.assertIn('data-add-form', response.text)
+        self.assertIn('disabled',
+                      self._submit_button(response.text))
+
+    def test_the_button_is_ready_when_the_form_comes_back_filled(self):
+        # a post that failed answers the page with what the reader typed,
+        # and the button of a filled form is a button
+        response = self._post({'name': 'tupi', 'url': REPO_URL}, taken=True)
+
+        self.assertEqual(400, response.status_code)
+        self.assertNotIn('disabled',
+                         self._submit_button(response.text))
+
+    def _submit_button(self, text):
+        """Returns the markup of the button of the add form."""
+
+        form = text.split('data-add-form')[1]
+        return form.split('type="submit"')[1].split('>')[0]
+
     def test_the_crumb_of_the_add_page(self):
         response = self.get(ADD_URL, cookies=login_cookies())
 
@@ -377,6 +401,14 @@ class SettingsTest(BaseViewTest):
 
         self.assertNotIn('data-name-url', response.text)
         self.assertNotIn('data-name-hint', response.text)
+
+    def test_the_button_of_the_settings_is_always_a_button(self):
+        # the page of a repository that exists has nothing to fill, so the
+        # script of the add form does not reach it
+        response = self._get()
+
+        self.assertNotIn('data-add-form', response.text)
+        self.assertNotIn('type="submit" disabled', response.text)
 
     def test_the_name_is_read_only(self):
         # a repository is read by its name, and the urls of the other pages
