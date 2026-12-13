@@ -234,7 +234,7 @@ class ThemeTest(TestCase):
 
         self.assertEqual(200, response.status_code)
         self.assertIn('THEME', response.text)
-        self.assertIn('No repository yet.', response.text)
+        self.assertIn('You have no enabled repositories.', response.text)
 
     def test_setup_reads_the_setting(self):
         (self.theme / 'base.html').write_text('theme base')

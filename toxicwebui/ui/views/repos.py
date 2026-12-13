@@ -110,12 +110,19 @@ def _summary(cards, t):
 
 @router.get('/')
 async def list_repos(request: Request):
+    """Shows the repositories of the account that are enabled.
+
+    A disabled repository is a clone nobody builds: it belongs to the page
+    that manages them, not to the list of what is running. The filter is the
+    one of the hole, so the disabled ones do not cross the network.
+    """
+
     user = session.get_user(request)
     if user is None:
         return RedirectResponse('/login', status_code=303)
 
     t = i18n.translator(i18n.get_locale(request))
-    repos = await RepositoryInterface.list(user)
+    repos = await RepositoryInterface.list(user, enabled=True)
     cards = [_card(repo, t) for repo in repos]
 
     return render(request, 'repos.html',

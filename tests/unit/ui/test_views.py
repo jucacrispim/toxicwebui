@@ -34,7 +34,7 @@ JS_DIR = Path(__file__).parents[2] / 'js'
 
 def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
               title='Fix the symlink escape', total_time=80, started=None,
-              full_name=None):
+              full_name=None, enabled=True):
     """Returns a repository as the hole sends it."""
 
     buildset = None
@@ -43,7 +43,7 @@ def make_repo(name='tupi', status='success', commit='8f3a2c1aabbccdd',
         buildset = SimpleNamespace(commit=commit, title=title,
                                    started=started, total_time=total_time)
 
-    return SimpleNamespace(id='1', name=name, enabled=True, status=status,
+    return SimpleNamespace(id='1', name=name, enabled=enabled, status=status,
                            last_buildset=buildset,
                            full_name=full_name or 'juca/{}'.format(name))
 
@@ -210,12 +210,22 @@ class ReposTest(BaseViewTest):
 
         self.assertIn('/tupi/waterfall', response.text)
 
+    def test_the_list_asks_the_hole_for_the_enabled_ones(self):
+        # the filter is the one of the master, so a disabled repository does
+        # not cross the network and the page does not filter in python
+        listed = AsyncMock(return_value=[])
+
+        with patch.object(RepositoryInterface, 'list', listed):
+            self.get('/', cookies=login_cookies())
+
+        self.assertEqual({'enabled': True}, listed.call_args[1])
+
     def test_list_empty(self):
         with self._list([]):
             response = self.get('/', cookies=login_cookies())
 
         self.assertEqual(200, response.status_code)
-        self.assertIn('No repository yet.', response.text)
+        self.assertIn('You have no enabled repositories.', response.text)
         self.assertIn('0 enabled', response.text)
 
 

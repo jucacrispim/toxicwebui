@@ -78,8 +78,10 @@
         </div>
       </article>
       {% else %}
+      {# a new account and an account with every repository disabled see the
+         same thing here, and the button that adds one is in the tools #}
       <p class="no-builds">
-        {{ t('No repository yet. Add one and push a commit to see it here.') }}
+        {{ t('You have no enabled repositories.') }}
       </p>
       {% endfor %}
     </div>
