@@ -51,6 +51,14 @@ Feature: A user configures one repository.
     When they turn the repository on
     Then the head does not say the repository is disabled
 
+  Scenario: The name of a new repository is checked while the reader types
+    Given the user is logged in the web interface
+    When they click in the add repository button of the page
+    And they fill the new repository with the name "repo-bla"
+    Then they see the name is not available
+    When they fill the new repository with the name "repo-free"
+    Then they see the name is available
+
   Scenario: A repository added from the form is cloned
     Given the user is logged in the web interface
     When they click in the add repository button of the page

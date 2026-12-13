@@ -30,6 +30,7 @@ ADD_ENVVAR = 'form[data-remote="envvar-add"]'
 
 ADD_FORM = 'form[action="/repository/add"]'
 ADD_LINK = 'a[href="/repository/add"]'
+NAME_HINT = '[data-name-hint]'
 
 DANGER = '.danger-card details.confirm'
 DELETE_BUTTON = '.danger-card form[data-remote="delete"] button'
@@ -64,6 +65,26 @@ def disabled_label(browser):
 
     found = browser.find_elements(By.CSS_SELECTOR, DISABLED_LABEL)
     return found[0] if found and found[0].is_displayed() else None
+
+
+def name_state(browser):
+    """Returns ``ok``, ``bad`` or ``None`` for the hint under the name.
+
+    The two messages carry the word ``available``, so the class the script
+    paints is what tells them apart. A hint that is not on the screen means
+    the answer did not arrive yet.
+    """
+
+    found = browser.find_elements(By.CSS_SELECTOR, NAME_HINT)
+    if not found or not found[0].is_displayed():
+        return None
+
+    classes = found[0].get_attribute('class') or ''
+    if 'is-ok' in classes:
+        return 'ok'
+    if 'is-bad' in classes:
+        return 'bad'
+    return None
 
 
 def mark(browser):
@@ -375,6 +396,26 @@ def sees_the_buildsets(context):
         lambda: bool(browser.find_elements(By.CSS_SELECTOR, ROWS)),
         timeout=120)
     assert found
+
+
+@then('they see the name is available')
+@take_screenshot
+def sees_the_name_available(context):
+    browser = context.browser
+    browser.wait_until(lambda: name_state(browser) == 'ok', timeout=30)
+
+    hint = browser.find_elements(By.CSS_SELECTOR, NAME_HINT)[0]
+    assert 'available' in hint.text
+
+
+@then('they see the name is not available')
+@take_screenshot
+def sees_the_name_taken(context):
+    browser = context.browser
+    browser.wait_until(lambda: name_state(browser) == 'bad', timeout=30)
+
+    hint = browser.find_elements(By.CSS_SELECTOR, NAME_HINT)[0]
+    assert 'available' in hint.text
 
 
 @when('they go back to the list of repositories')

@@ -109,6 +109,15 @@ class AddTest(BaseViewTest):
         # the cancel of the add page goes back to the list of repositories
         self.assertIn('class="btn" href="/"', response.text)
 
+    def test_the_form_checks_the_name_while_the_reader_types(self):
+        # the master has no unique index on the name, so the answer of this
+        # route is the only warning the reader gets before the submit
+        response = self.get(ADD_URL, cookies=login_cookies())
+
+        self.assertIn('data-name-url="/repository/name-available"',
+                      response.text)
+        self.assertIn('data-name-hint', response.text)
+
     def test_the_crumb_of_the_add_page(self):
         response = self.get(ADD_URL, cookies=login_cookies())
 
@@ -214,6 +223,56 @@ class AddTest(BaseViewTest):
         self.assertEqual('/root/tupi/settings', response.headers['location'])
 
 
+class NameAvailableTest(BaseViewTest):
+    """The answer the add form asks for while the reader types."""
+
+    URL = '/repository/name-available'
+
+    def _ask(self, name, taken=False, cookies=None):
+        listed = AsyncMock(return_value=[make_repo()] if taken else [])
+
+        with patch.object(RepositoryInterface, 'list', listed):
+            response = self.get('{}?name={}'.format(self.URL, name),
+                                cookies=(cookies if cookies is not None
+                                         else login_cookies()))
+
+        self.listed = listed
+        return response
+
+    def test_a_free_name(self):
+        response = self._ask('caged')
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'available': True}, response.json())
+        # the same check the post does: the name is unique inside an owner
+        self.assertEqual({'full_name': 'root/caged'},
+                         self.listed.call_args[1])
+
+    def test_a_taken_name(self):
+        response = self._ask('tupi', taken=True)
+
+        self.assertEqual({'available': False}, response.json())
+
+    def test_the_name_is_stripped(self):
+        self._ask('%20tupi%20')
+
+        self.assertEqual({'full_name': 'root/tupi'},
+                         self.listed.call_args[1])
+
+    def test_an_empty_name_is_not_a_question(self):
+        # nothing to ask the master, and no repository is called nothing
+        response = self._ask('')
+
+        self.assertEqual(400, response.status_code)
+        self.assertFalse(self.listed.called)
+
+    def test_without_a_session(self):
+        response = self._ask('tupi', cookies={})
+
+        self.assertEqual(401, response.status_code)
+        self.assertFalse(self.listed.called)
+
+
 class SettingsTest(BaseViewTest):
 
     slaves = [make_slave('local'), make_slave('staging', host='10.0.0.12')]
@@ -310,6 +369,14 @@ class SettingsTest(BaseViewTest):
         crumb = response.text.split('class="crumb"')[1].split('</nav>')[0]
         self.assertIn('href="/root/tupi"', crumb)
         self.assertIn('<span class="current">Settings</span>', crumb)
+
+    def test_the_name_is_not_checked_here(self):
+        # the name of a repository does not change, so there is nothing to
+        # check while the reader types
+        response = self._get()
+
+        self.assertNotIn('data-name-url', response.text)
+        self.assertNotIn('data-name-hint', response.text)
 
     def test_the_name_is_read_only(self):
         # a repository is read by its name, and the urls of the other pages

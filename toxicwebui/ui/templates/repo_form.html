@@ -8,7 +8,8 @@
     <h2>{{ t('General') }}</h2>
   </div>
 
-  <form method="post" action="{{ action }}"{% if not is_new %} data-remote="general"{% endif %}>
+  <form method="post" action="{{ action }}"
+        {%- if is_new %} data-name-url="{{ name_url }}"{% else %} data-remote="general"{% endif %}>
     <div class="card-body">
       {% if error %}
       <p class="field-hint is-bad">{{ t(error) }}</p>
@@ -21,7 +22,11 @@
           <input class="input" type="text" id="repo-name" name="name"
                  value="{{ form.name }}" autocomplete="off" required
                  {%- if not is_new %} readonly{% endif %}>
-          {% if not is_new %}
+          {% if is_new %}
+          {# the answer arrives while the reader types, so the node is here
+             empty and hidden: repo-name.js is what fills it #}
+          <span class="field-hint" data-name-hint hidden></span>
+          {% else %}
           <span class="field-hint">{{ t('The name of a repository does not change.') }}</span>
           {% endif %}
         </div>

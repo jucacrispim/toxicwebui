@@ -38,6 +38,9 @@ UPDATE_SECONDS = 10
 
 VCS_TYPE = 'git'
 
+# where the add form asks if a name is free while the reader types it
+NAME_URL = '/repository/name-available'
+
 # the only page that reads and writes the repository itself, so a failure of
 # the hole is a page and not a detail
 REFUSALS = (RepositoryDoesNotExist, NotEnoughPerms)
@@ -191,7 +194,8 @@ def _render_add(request, form, error=None, status=200):
 
     return render(request, 'repo_add.html',
                   {'form': form, 'error': error, 'is_new': True,
-                   'action': '/repository/add', 'cancel_url': '/'},
+                   'action': '/repository/add', 'cancel_url': '/',
+                   'name_url': NAME_URL},
                   status_code=status)
 
 
@@ -281,6 +285,27 @@ async def show_add(request: Request):
         return _login(request)
 
     return _render_add(request, _form())
+
+
+@router.get(NAME_URL)
+async def name_available(request: Request):
+    """Answers if a name of a repository is free for the account.
+
+    The add form asks this while the reader types. The check is the same one
+    the post does, on the full name of the owner: the name is unique inside
+    an owner, so a name another owner uses is free here.
+    """
+
+    user = session.get_user(request)
+    if user is None:
+        return JSONResponse({'error': 'Not signed in'}, status_code=401)
+
+    name = (request.query_params.get('name') or '').strip()
+    if not name:
+        return JSONResponse({'error': 'The name is required.'},
+                            status_code=400)
+
+    return JSONResponse({'available': await _name_is_free(user, name)})
 
 
 @router.post('/repository/add')
