@@ -1,0 +1,119 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('Manage repositories') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('Manage') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1>{{ t('Manage repositories') }}</h1>
+        <p class="lead">{{ total }} {{ t('repositories') }} &middot;
+          <span data-count-enabled>{{ enabled }}</span> {{ t('enabled') }}
+          &middot; <span data-count-disabled>{{ disabled }}</span>
+          {{ t('disabled') }}</p>
+      </div>
+      <div class="page-tools">
+        <label class="search">
+          {{ icon('search') }}
+          <input type="search" placeholder="{{ t('Filter repositories') }}"
+                 aria-label="{{ t('Filter repositories') }}" data-repo-filter>
+        </label>
+
+        <details class="usermenu importmenu">
+          <summary>
+            {{ icon('arrow-down') }} {{ t('Import') }} {{ icon('chevron-down') }}
+          </summary>
+          <div class="usermenu-panel">
+            <a class="menu-item" href="{{ import_urls.github }}">GitHub</a>
+            <a class="menu-item" href="{{ import_urls.gitlab }}">GitLab</a>
+            <a class="menu-item" href="{{ import_urls.bitbucket }}">Bitbucket</a>
+          </div>
+        </details>
+
+        <a class="btn btn-primary" href="/repository/add">
+          {{ icon('plus') }} {{ t('Add repository') }}
+        </a>
+      </div>
+
+      <ul class="tabs">
+        <li>
+          <a class="tab is-active"
+             href="{{ manage_url }}">{{ t('Manage repositories') }}</a>
+        </li>
+        <li><a class="tab" href="#">{{ t('Manage slaves') }}</a></li>
+        <li><a class="tab" href="#">{{ t('UI settings') }}</a></li>
+        <li><a class="tab" href="#">{{ t('User settings') }}</a></li>
+      </ul>
+    </div>
+
+    <div class="manage-grid">
+
+      <section class="card">
+        <div class="repo-table-head">
+          <span>{{ t('Repository') }}</span>
+          <span>{{ t('Clone URL') }}</span>
+          <span>{{ t('Enabled') }}</span>
+          <span></span>
+        </div>
+
+        {% for repo in repos %}
+        <div class="repo-row{% if not repo.enabled %} is-disabled{% endif %}"
+             data-repo-card data-name="{{ repo.name|lower }}">
+          <span class="repo-row-name">
+            <a href="{{ repo.summary_url }}">{{ repo.name }}</a>
+          </span>
+          <span class="repo-row-url">{{ repo.url }}</span>
+          <span class="repo-row-switch">
+            {# the checkbox saves on its own through manage.js, and the form
+               is what saves it without the script #}
+            <form method="post" action="{{ repo.enable_url }}"
+                  data-manage-enabled>
+              <label class="switch">
+                <input type="checkbox" name="enabled"
+                       aria-label="{{ t('Enable') }} {{ repo.name }}"
+                       {%- if repo.enabled %} checked{% endif %}>
+                <span class="switch-track"></span>
+              </label>
+              <noscript>
+                <button class="btn btn-sm" type="submit">{{ t('Save') }}</button>
+              </noscript>
+            </form>
+          </span>
+          <span class="repo-row-link">
+            <a href="{{ repo.settings_url }}">{{ t('Settings') }}</a>
+          </span>
+        </div>
+        {% else %}
+        <div class="card-body">
+          <p class="muted">{{ t('You have no repositories yet.') }}</p>
+        </div>
+        {% endfor %}
+      </section>
+
+      <aside class="card help-card">
+        <div class="card-head">
+          <h2>{{ t('About repositories') }}</h2>
+        </div>
+        <div class="card-body">
+          <p>{{ t('Repositories are where your code is located.') }}</p>
+          <p>
+            {{ t('Once a repository is enabled all configured checks and tests will be executed when a change is detected.') }}
+          </p>
+          <p>
+            {{ t('You may add or import them. Imported repositories arrive with their settings already filled.') }}
+          </p>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</main>
+{% endblock %}

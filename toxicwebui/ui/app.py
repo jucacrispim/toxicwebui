@@ -31,8 +31,9 @@ from toxicwebui.ui.config import get_settings
 from toxicwebui.ui.staticfiles import ThemeStaticFiles
 from toxicwebui.ui.templating import STATIC_URL
 from toxicwebui.utils import timing, timing_start
-from toxicwebui.ui.views import (auth, build, locale, repo, repo_notifications,
-                                 repo_settings, repos, waterfall)
+from toxicwebui.ui.views import (auth, build, locale, manage, repo,
+                                 repo_notifications, repo_settings, repos,
+                                 waterfall)
 
 # the pages are documents, so an error is a page too
 ERROR_MESSAGES = {403: 'You are not allowed to see this page.',
@@ -65,6 +66,9 @@ def create_app():
     # after the repo_settings one: the notifications of a repository are the
     # page the tab of the settings goes to
     app.include_router(repo_notifications.router)
+    # before the repo one: /settings/repositories is two segments and would be
+    # a repository called repositories, owned by settings
+    app.include_router(manage.router)
     # after the locale one: the two segments of /{owner}/{name} match
     # /locale/{code} as well, and the first route wins
     app.include_router(repo.router)

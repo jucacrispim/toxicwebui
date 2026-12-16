@@ -152,6 +152,17 @@
     return stop;
   }
 
+  // the menu closes when the reader clicks anywhere else. The click on its
+  // own summary is left to the browser, otherwise closing here would be
+  // followed by the toggle of the summary opening it again
+  document.addEventListener('click', function (ev) {
+    var menus = document.querySelectorAll('details.usermenu[open]');
+    Array.prototype.forEach.call(menus, function (menu) {
+      if (menu.contains(ev.target)) { return; }
+      menu.removeAttribute('open');
+    });
+  });
+
   window.TOXIC = {
     tr: tr,
     el: el,

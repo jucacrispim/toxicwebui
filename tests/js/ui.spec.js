@@ -107,6 +107,57 @@ describe('ui.js', function () {
     });
   });
 
+  describe('the user menu', function () {
+    var HTML = [
+      '<details class="usermenu" open>',
+      '  <summary>root</summary>',
+      '  <div class="usermenu-panel"><a class="menu-item" href="#">Logout</a></div>',
+      '</details>',
+      '<details class="other" open><summary>other</summary></details>',
+      '<p class="outside">elsewhere</p>'
+    ].join('\n');
+
+    var page;
+
+    beforeEach(async function () {
+      page = await toxicPage({ html: HTML, scripts: ['ui'] });
+    });
+
+    function click(selector) {
+      page.document.querySelector(selector).dispatchEvent(
+        new page.Event('click', { bubbles: true }));
+    }
+
+    function isOpen(selector) {
+      return page.document.querySelector(selector).hasAttribute('open');
+    }
+
+    it('closes on a click outside of it', function () {
+      click('.outside');
+
+      expect(isOpen('details.usermenu')).toBe(false);
+    });
+
+    it('stays open on a click inside it', function () {
+      click('.menu-item');
+
+      expect(isOpen('details.usermenu')).toBe(true);
+    });
+
+    it('stays open on a click on its own summary', function () {
+      // the browser toggles the summary, and closing here would be undone
+      click('details.usermenu summary');
+
+      expect(isOpen('details.usermenu')).toBe(true);
+    });
+
+    it('leaves a details that is not a menu alone', function () {
+      click('.outside');
+
+      expect(isOpen('details.other')).toBe(true);
+    });
+  });
+
   describe('watchStream', function () {
     var sockets;
 

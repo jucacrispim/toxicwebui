@@ -24,7 +24,7 @@
                  aria-label="{{ t('Filter repositories') }}" data-repo-filter>
         </label>
         {% endif %}
-        <a class="btn" href="#">{{ icon('sliders') }} {{ t('Manage') }}</a>
+        <a class="btn" href="{{ url_for('manage_repos') }}">{{ icon('sliders') }} {{ t('Manage') }}</a>
         <a class="btn btn-primary" href="/repository/add">{{ icon('plus') }}
           {{ t('Add repository') }}</a>
       </div>
