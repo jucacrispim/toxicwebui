@@ -29,6 +29,7 @@ from toxicwebui.ui import i18n, session, stream
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.utils import humanize
+from toxicwebui.utils import timing, timing_start
 
 router = APIRouter()
 
@@ -122,7 +123,9 @@ async def list_repos(request: Request):
         return RedirectResponse('/login', status_code=303)
 
     t = i18n.translator(i18n.get_locale(request))
+    mark = timing_start()
     repos = await RepositoryInterface.list(user, enabled=True)
+    timing(mark, 'GET / repo-list')
     cards = [_card(repo, t) for repo in repos]
 
     return render(request, 'repos.html',

@@ -19,6 +19,7 @@
 
 from unittest import TestCase
 from unittest.mock import Mock, patch, AsyncMock
+import toxicwebui
 from toxiccommon import interfaces
 from toxicwebui import utils
 from tests import async_test
@@ -26,11 +27,11 @@ from tests import async_test
 
 class UtilsDateTimeTest(TestCase):
 
-    @patch.object(utils, 'settings', Mock())
+    @patch.object(toxicwebui, 'settings', Mock())
     def test_get_dtformat(self):
-        utils.settings.DTFORMAT = '%y %a'
+        toxicwebui.settings.DTFORMAT = '%y %a'
         returned = utils.get_dtformat()
-        self.assertEqual(returned, utils.settings.DTFORMAT)
+        self.assertEqual(returned, toxicwebui.settings.DTFORMAT)
 
     def test_get_dtformat_no_settings(self):
         returned = utils.get_dtformat()

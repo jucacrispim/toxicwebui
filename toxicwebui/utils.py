@@ -17,17 +17,45 @@
 # You should have received a copy of the GNU Affero General Public License
 # along with toxicbuild. If not, see <http://www.gnu.org/licenses/>.
 
+import os
+import sys
+import time
 from http.cookies import Morsel
 
 from toxiccommon.interfaces import BuilderInterface
 from toxiccommon.utils import get_hole_client_settings
 from toxiccore.utils import DTFORMAT
-from toxicwebui import settings
+import toxicwebui
+
+# set TOXICWEBUI_TIMING=1 to see how long each request and each call to the
+# hole takes. Kept off by default: the log goes to the terminal of uvicorn
+_TIMING = os.environ.get('TOXICWEBUI_TIMING')
+
+
+def timing_start():
+    """Returns a mark for :func:`timing`, or ``None`` while timing is off."""
+
+    return time.perf_counter() if _TIMING else None
+
+
+def timing(mark, label):
+    """Writes the time since ``mark`` to stderr, when timing is on.
+
+    The logger of toxiccore has no handler under uvicorn, so a timing line
+    is printed and not logged: it lands in the terminal of the server.
+    """
+
+    if mark is None:
+        return
+
+    print('[timing] {:7.1f} ms  {}'.format(
+        (time.perf_counter() - mark) * 1000, label),
+        file=sys.stderr, flush=True)
 
 
 def get_dtformat():
     try:
-        dtformat = settings.DTFORMAT
+        dtformat = toxicwebui.settings.DTFORMAT
     except AttributeError:
         dtformat = DTFORMAT
 
@@ -36,7 +64,7 @@ def get_dtformat():
 
 def get_client_settings():
     """Returns the settings that must be used by the client"""
-    return get_hole_client_settings(settings)
+    return get_hole_client_settings(toxicwebui.settings)
 
 
 async def get_builders_for_buildsets(user, buildsets):

@@ -31,6 +31,7 @@ from starlette.websockets import WebSocketDisconnect
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface
+from toxicwebui.utils import timing, timing_start
 
 EVENTS = ('buildset_added', 'buildset_started', 'buildset_finished',
           'build_started', 'build_preparing', 'build_finished',
@@ -219,7 +220,10 @@ async def forward(websocket, subscriber):
     reader = asyncio.ensure_future(_wait_disconnect(websocket, subscriber))
 
     try:
-        if not await subscriber.wait_ready():
+        mark = timing_start()
+        ready = await subscriber.wait_ready()
+        timing(mark, 'stream: wait_ready')
+        if not ready:
             await websocket.close(code=WS_NOT_READY)
             return
 

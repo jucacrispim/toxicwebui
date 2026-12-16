@@ -21,8 +21,9 @@ import asyncio
 from unittest import TestCase
 from unittest.mock import MagicMock, patch, AsyncMock
 import tornado
+import toxicwebui
 from toxiccommon import interfaces
-from toxicwebui import web, utils
+from toxicwebui import web
 from tests import async_test, create_autospec
 
 
@@ -934,19 +935,19 @@ class StreamHandlerTest(TestCase):
         self.assertTrue(web.traceback.format_exc.called)
         self.assertTrue(self.handler.log.called)
 
-    @patch.object(utils, 'settings', MagicMock())
+    @patch.object(toxicwebui, 'settings', MagicMock())
     def test_format_info_dt(self):
-        utils.settings.TIMEZONE = 'America/Sao_Paulo'
-        utils.settings.DTFORMAT = '%d/%m/%Y %H:%M:%S'
+        toxicwebui.settings.TIMEZONE = 'America/Sao_Paulo'
+        toxicwebui.settings.DTFORMAT = '%d/%m/%Y %H:%M:%S'
         info = {'started': '3 9 25 08:53:38 2017 -0000',
                 'finished': '3 9 25 08:53:44 2017 -0000'}
         self.handler._format_info_dt(info)
         self.assertFalse(info['started'].endswith('0000'))
 
-    @patch.object(utils, 'settings', MagicMock())
+    @patch.object(toxicwebui, 'settings', MagicMock())
     def test_format_info_dt_buildset(self):
-        utils.settings.TIMEZONE = 'America/Sao_Paulo'
-        utils.settings.DTFORMAT = '%d/%m/%Y %H:%M:%S'
+        toxicwebui.settings.TIMEZONE = 'America/Sao_Paulo'
+        toxicwebui.settings.DTFORMAT = '%d/%m/%Y %H:%M:%S'
         info = {'buildset': {'started': '3 9 25 08:53:38 2017 -0000',
                              'finished': '3 9 25 08:53:44 2017 -0000',
                              'created': '3 9 25 08:53:44 2017 -0000',

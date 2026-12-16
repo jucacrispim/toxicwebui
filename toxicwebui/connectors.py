@@ -26,7 +26,7 @@ from asyncblink import signal
 from toxiccommon import exchange as tcexchange
 from toxiccommon.client import get_hole_client
 from toxiccore.utils import LoggerMixin
-from toxicwebui.utils import get_client_settings
+from toxicwebui.utils import get_client_settings, timing, timing_start
 
 
 message_arrived = signal('message-arrived')
@@ -106,10 +106,16 @@ class StreamConnector(LoggerMixin):
 
         client_settings = get_client_settings()
 
+        mark = timing_start()
         client = await get_hole_client(self.user, **client_settings)
+        timing(mark, 'stream: hole connect')
+
+        mark = timing_start()
         stream = await client.connect2stream({'event_types': self.events})
         client.disconnect()
+        timing(mark, 'stream: connect2stream')
 
+        mark = timing_start()
         conn = await get_connection()
         pairs = ((stream['exchange'], stream['queue']),
                  (stream.get('output_exchange'), stream.get('output_queue')))
@@ -121,6 +127,7 @@ class StreamConnector(LoggerMixin):
             consumer = await exc.consume_queue(queue_name, timeout=100)
             self.consumers.append(consumer)
 
+        timing(mark, 'stream: queues')
         self._connected = True
 
     def _disconnect(self):

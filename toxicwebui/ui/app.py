@@ -30,6 +30,7 @@ from toxicwebui.ui import templating
 from toxicwebui.ui.config import get_settings
 from toxicwebui.ui.staticfiles import ThemeStaticFiles
 from toxicwebui.ui.templating import STATIC_URL
+from toxicwebui.utils import timing, timing_start
 from toxicwebui.ui.views import (auth, build, locale, repo, repo_notifications,
                                  repo_settings, repos, waterfall)
 
@@ -45,6 +46,15 @@ def create_app():
     templating.setup()
 
     app = FastAPI(title='ToxicBuild', docs_url=None, redoc_url=None)
+
+    @app.middleware('http')
+    async def log_request_time(request, call_next):
+        mark = timing_start()
+        response = await call_next(request)
+        timing(mark, '{} {} {}'.format(request.method, request.url.path,
+                                       response.status_code))
+        return response
+
     app.mount(STATIC_URL, ThemeStaticFiles(templating.static_dirs()),
               name='static')
     app.include_router(auth.router)

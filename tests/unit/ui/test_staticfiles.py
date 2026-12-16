@@ -91,3 +91,21 @@ class StaticTest(TestCase):
         response = self.get('/static/nope.css')
 
         self.assertEqual(404, response.status_code)
+
+    def test_the_file_is_revalidated_on_every_visit(self):
+        # without the header the browser answers from memory and a css or
+        # js changed in an upgrade shows up a visit later
+        response = self.get('/static/style.css')
+
+        self.assertEqual('no-cache', response.headers['cache-control'])
+
+    def test_a_revalidation_is_a_304_with_the_header(self):
+        # no-cache is not no-store: the file is kept and the etag makes the
+        # next answer a 304
+        first = self.get('/static/style.css')
+        second = self.client.get(
+            '/static/style.css',
+            headers={'If-None-Match': first.headers['etag']})
+
+        self.assertEqual(304, second.status_code)
+        self.assertEqual('no-cache', second.headers['cache-control'])

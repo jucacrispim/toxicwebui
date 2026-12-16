@@ -41,3 +41,16 @@ class ThemeStaticFiles(StaticFiles):
 
     def get_directories(self, directory=None, packages=None):
         return list(self.dirs)
+
+    async def get_response(self, path, scope):
+        """Adds ``no-cache`` to the answer.
+
+        Without it the browser keeps the file and decides on its own when
+        to check: it answers from memory and a css or js changed in an
+        upgrade shows up a visit later. ``no-cache`` is not ``no-store``, so
+        the file is kept and the etag makes the next answer a 304.
+        """
+
+        response = await super().get_response(path, scope)
+        response.headers.setdefault('Cache-Control', 'no-cache')
+        return response
