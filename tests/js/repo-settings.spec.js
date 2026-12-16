@@ -457,11 +457,11 @@ describe('repo-settings.js the secrets of the advanced card', function () {
   }
 
   function open() {
+    // the browser queues the toggle of an open change by itself, and that is
+    // the event the script listens to. A synthetic dispatch here would run
+    // the listener twice
     var card = win.document.querySelector('details');
     card.open = true;
-    // toggle does not bubble, and a real browser queues it: the spec sends
-    // it now so the wait is on the fetch and not on the event
-    card.dispatchEvent(new win.Event('toggle'));
     return card;
   }
 
@@ -501,7 +501,6 @@ describe('repo-settings.js the secrets of the advanced card', function () {
     });
 
     card.open = false;
-    card.dispatchEvent(new win.Event('toggle'));
     open();
     await toxicFlush();
 
@@ -520,7 +519,10 @@ describe('repo-settings.js the secrets of the advanced card', function () {
      });
 
   it('does not repeat a secret added during the visit', async function () {
-    win = await setup([toxicJson({ secrets: [{ key: 'NEW' }] })]);
+    // one answer per call: the first is the post of the form, the second is
+    // the list the card asks for when it opens
+    win = await setup([toxicJson({ key: 'NEW' }),
+                       toxicJson({ secrets: [{ key: 'NEW' }] })]);
 
     // the form posts the same url the page lists, and the row is already
     // in the list when the answer of the list arrives
@@ -553,7 +555,6 @@ describe('repo-settings.js the secrets of the advanced card', function () {
        expect(win.document.querySelector('[data-secret]')).toBeNull();
 
        card.open = false;
-       card.dispatchEvent(new win.Event('toggle'));
        open();
        await toxicWaitFor(function () {
          return win.document.querySelector('[data-secret="TOKEN"]');
