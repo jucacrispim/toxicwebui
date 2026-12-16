@@ -1,0 +1,119 @@
+{# The card shared by the add form and the settings of a slave.
+
+   ``is_new`` decides three things: the name is read only once the slave
+   exists, the hint under the name says what the check answered, and the
+   button adds instead of saving. #}
+<section class="card">
+  <div class="card-head">
+    <h2>{{ t('Connection') }}</h2>
+  </div>
+
+  <form method="post" action="{{ action }}"
+        {%- if is_new %} data-add-form data-required="name port token" data-name-url="{{ name_url }}"{% endif %}>
+    <div class="card-body">
+      {% if error %}
+      <p class="field-hint is-bad">{{ t(error) }}</p>
+      {% endif %}
+
+      <div class="form-grid">
+
+        <div class="field span-2">
+          <label for="slave-name">{{ t('Name') }}</label>
+          <input class="input" type="text" id="slave-name" name="name"
+                 value="{{ form.name }}" autocomplete="off" required
+                 {%- if not is_new %} readonly{% endif %}>
+          {% if is_new %}
+          {# the answer arrives while the reader types, so the node is here
+             empty and hidden: repo-name.js is what fills it #}
+          <span class="field-hint" data-name-hint hidden></span>
+          {% else %}
+          <span class="field-hint">{{ t('The name of a slave does not change.') }}</span>
+          {% endif %}
+        </div>
+
+        <div class="field">
+          <label for="slave-host">{{ t('Host') }}</label>
+          <input class="input" type="text" id="slave-host" name="host"
+                 value="{{ form.host }}" autocomplete="off">
+          <span class="field-hint">{{ t('Empty for a slave with an on demand instance: the dynamic host is the one the master writes.') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="slave-port">{{ t('Port') }}</label>
+          <input class="input input-narrow" type="number" id="slave-port"
+                 name="port" value="{{ form.port }}" min="1" max="65535"
+                 required>
+        </div>
+
+        <div class="field span-2">
+          <label for="slave-token">{{ t('Token') }}</label>
+          <input class="input mono" type="text" id="slave-token" name="token"
+                 value="{{ form.token }}" spellcheck="false" autocomplete="off"
+                 required>
+          <span class="field-hint">{{ t('The token was generated when toxicslave was installed.') }}</span>
+        </div>
+
+        <div class="field span-2">
+          <div class="kv-list">
+            <label class="switch" for="slave-use-ssl">
+              <input type="checkbox" id="slave-use-ssl" name="use_ssl"
+                     {%- if form.use_ssl %} checked{% endif %}>
+              <span class="switch-track"></span>
+              {{ t('Use SSL') }}
+            </label>
+            <label class="switch" for="slave-validate-cert">
+              <input type="checkbox" id="slave-validate-cert"
+                     name="validate_cert"
+                     {%- if form.validate_cert %} checked{% endif %}>
+              <span class="switch-track"></span>
+              {{ t('Validate certificate') }}
+            </label>
+            <span class="field-hint">
+              {{ t('Leave the certificate unchecked when the slave uses a self signed one.') }}
+            </span>
+          </div>
+        </div>
+
+        <div class="field span-2">
+          <label class="switch" for="slave-on-demand">
+            <input type="checkbox" id="slave-on-demand" name="on_demand"
+                   {%- if form.on_demand %} checked{% endif %}>
+            <span class="switch-track"></span>
+            {{ t('On demand') }}
+          </label>
+          <span class="field-hint">
+            {{ t('The slave has an EC2 instance that starts and stops with the build.') }}
+          </span>
+        </div>
+
+        <div class="field">
+          <label for="slave-instance-id">{{ t('Instance id') }}</label>
+          <input class="input mono" type="text" id="slave-instance-id"
+                 name="instance_id" value="{{ form.instance_id }}"
+                 placeholder="i-0a3f8c9d2b1e" spellcheck="false">
+          <span class="field-hint">{{ t('Only used with on demand.') }}</span>
+        </div>
+
+        <div class="field">
+          <label for="slave-region">{{ t('Region') }}</label>
+          <input class="input mono" type="text" id="slave-region" name="region"
+                 value="{{ form.region }}" placeholder="us-east-1"
+                 spellcheck="false">
+          <span class="field-hint">{{ t('Only used with on demand.') }}</span>
+        </div>
+
+      </div>
+    </div>
+
+    <div class="form-actions">
+      <a class="btn" href="{{ cancel_url }}">{{ t('Cancel') }}</a>
+      {# the page checks the fields as the reader types, and this is the same
+         answer before the script loads: a button that can be clicked with an
+         empty form is an error the reader does not need #}
+      <button class="btn btn-primary" type="submit"
+              {%- if is_new and (not form.name or not form.port or not form.token) %} disabled{% endif %}>
+        {% if is_new %}{{ icon('plus') }} {{ t('Add slave') }}{% else %}{{ t('Save changes') }}{% endif %}
+      </button>
+    </div>
+  </form>
+</section>

@@ -9,7 +9,7 @@
   </div>
 
   <form method="post" action="{{ action }}"
-        {%- if is_new %} data-add-form data-name-url="{{ name_url }}"{% else %} data-remote="general"{% endif %}>
+        {%- if is_new %} data-add-form data-required="name url" data-name-url="{{ name_url }}"{% else %} data-remote="general"{% endif %}>
     <div class="card-body">
       {% if error %}
       <p class="field-hint is-bad">{{ t(error) }}</p>

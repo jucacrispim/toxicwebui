@@ -46,7 +46,7 @@
     var node = box.form;
     if (!node || !node.matches('form[data-manage-enabled]')) { return; }
 
-    var row = node.closest('[data-repo-card]');
+    var row = node.closest('[data-list-row]');
     var body = new URLSearchParams();
     if (box.checked) { body.set('enabled', 'on'); }
 

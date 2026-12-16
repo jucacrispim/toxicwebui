@@ -1,0 +1,87 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('Manage slaves') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('Manage slaves') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1>{{ t('Manage slaves') }}</h1>
+        <p class="lead">{{ total }} {{ t('slaves') }} &middot;
+          {{ alive }} {{ t('ready') }} &middot;
+          {{ on_demand }} {{ t('on demand') }} &middot;
+          {{ offline }} {{ t('offline') }}</p>
+      </div>
+      <div class="page-tools">
+        <label class="search">
+          {{ icon('search') }}
+          <input type="search" placeholder="{{ t('Filter slaves') }}"
+                 aria-label="{{ t('Filter slaves') }}" data-list-filter>
+        </label>
+
+        <a class="btn btn-primary" href="/slave/add">
+          {{ icon('plus') }} {{ t('Add slave') }}
+        </a>
+      </div>
+
+      {% set active = 'slaves' %}
+      {% include "manage_tabs.html" %}
+    </div>
+
+    <div class="manage-grid">
+
+      <section class="card">
+        <div class="slave-table-head">
+          <span>{{ t('Slave') }}</span>
+          <span>{{ t('Address') }}</span>
+          <span>{{ t('Status') }}</span>
+          <span></span>
+        </div>
+
+        {% for slave in slaves %}
+        <div class="slave-table-row" data-list-row
+             data-name="{{ slave.name|lower }}">
+          <span class="slave-table-name">
+            <a href="{{ slave.settings_url }}">{{ slave.name }}</a>
+          </span>
+          <span class="slave-table-addr">{{ slave.address }}</span>
+          <span class="slave-table-status">
+            <span class="pill" data-status="{{ slave.status.css }}">
+              {{ icon(slave.status.icon) }} {{ t(slave.status.label) }}
+            </span>
+          </span>
+          <span class="slave-table-link">
+            <a href="{{ slave.settings_url }}">{{ t('Settings') }}</a>
+          </span>
+        </div>
+        {% else %}
+        <div class="card-body">
+          <p class="muted">{{ t('You have no slaves yet.') }}</p>
+        </div>
+        {% endfor %}
+      </section>
+
+      <aside class="card help-card">
+        <div class="card-head">
+          <h2>{{ t('About slaves') }}</h2>
+        </div>
+        <div class="card-body">
+          <p>
+            {{ t('Slaves are the ones who actually do the work. They execute the builds and send its results back to the master when it\'s done.') }}
+          </p>
+          <p>{{ t('If no slaves you will not be able to execute builds.') }}</p>
+        </div>
+      </aside>
+
+    </div>
+  </div>
+</main>
+{% endblock %}

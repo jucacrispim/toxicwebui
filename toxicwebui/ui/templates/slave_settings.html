@@ -1,0 +1,67 @@
+{% extends "base.html" %}
+
+{% block title %}{{ slave.name }} · {{ t('Settings') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<a href="{{ manage_url }}">{{ t('Slaves') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ slave.name }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head repo-head">
+      <div>
+        <h1>{{ slave.name }}</h1>
+      </div>
+      <div class="page-tools">
+        <span class="pill" data-status="{{ slave.status.css }}">
+          {{ icon(slave.status.icon) }} {{ t(slave.status.label) }}
+        </span>
+        <a class="btn" href="{{ manage_url }}">
+          {{ icon('repo') }} {{ t('All slaves') }}
+        </a>
+      </div>
+    </div>
+
+    <div class="section-stack repo-content">
+
+      <p class="lead">
+        <span class="mono">{{ slave.address }}</span>
+      </p>
+
+      {% include "slave_form.html" %}
+
+      {# the delete asks for a second click with no line of javascript: the
+         summary is the button and the form inside it is the question #}
+      <section class="card danger-card" data-status="fail">
+        <div class="card-head">
+          <h2>{{ t('Danger zone') }}</h2>
+        </div>
+        <div class="card-body">
+          <div class="danger-row">
+            <p class="muted">
+              {{ t('Deleting the slave removes it from the repositories it serves. Builds that would be dispatched to it stop being scheduled.') }}
+            </p>
+            <details class="confirm">
+              <summary class="btn btn-danger">
+                {{ icon('x') }} {{ t('Delete slave') }}
+              </summary>
+              <form method="post" action="{{ delete_url }}">
+                <button class="btn btn-danger" type="submit">
+                  {{ icon('x') }} {{ t('Delete') }} {{ slave.name }}
+                </button>
+              </form>
+            </details>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+{% endblock %}

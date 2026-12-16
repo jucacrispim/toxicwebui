@@ -60,7 +60,7 @@ SCRIPTS = ('js/ui.js', 'js/theme.js', 'js/repos.js', 'js/repo.js',
 # does not run, so it runs these again. The others listen on the document
 # and survive the swap, and running them twice would double every handler
 # they register
-PAGE_SCRIPTS = ('js/repos.js', 'js/repo.js', 'js/waterfall.js', 'js/build.js',
+PAGE_SCRIPTS = ('js/repo.js', 'js/waterfall.js', 'js/build.js',
                 'js/stream.js', 'js/repos-stream.js')
 
 # the sprite every icon points at, versioned in setup()

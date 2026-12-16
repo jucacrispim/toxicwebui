@@ -3,17 +3,17 @@ describe('repos.js', function () {
 
   var HTML = [
     '<label class="search">',
-    '  <input type="search" data-repo-filter>',
+    '  <input type="search" data-list-filter>',
     '</label>',
-    '<article data-repo-card data-name="tupi"></article>',
-    '<article data-repo-card data-name="caged"></article>',
-    '<article data-repo-card data-name="llm-bridge"></article>'
+    '<article data-list-row data-name="tupi"></article>',
+    '<article data-list-row data-name="caged"></article>',
+    '<article data-list-row data-name="llm-bridge"></article>'
   ].join('\n');
 
   var win;
 
   function cards() {
-    return win.document.querySelectorAll('[data-repo-card]');
+    return win.document.querySelectorAll('[data-list-row]');
   }
 
   function shown() {
@@ -23,9 +23,9 @@ describe('repos.js', function () {
   }
 
   function filter(term) {
-    var input = win.document.querySelector('[data-repo-filter]');
+    var input = win.document.querySelector('[data-list-filter]');
     input.value = term;
-    input.dispatchEvent(new win.Event('input'));
+    input.dispatchEvent(new win.Event('input', { bubbles: true }));
   }
 
   beforeEach(async function () {
@@ -67,5 +67,18 @@ describe('repos.js', function () {
     filter('nope');
 
     expect(shown()).toEqual([]);
+  });
+
+  it('leaves an input that is not a filter alone', async function () {
+    // every page loads the script, so a search field of another page is not
+    // a filter of this one
+    var other = win.document.createElement('input');
+    other.type = 'search';
+    win.document.body.appendChild(other);
+
+    other.value = 'nope';
+    other.dispatchEvent(new win.Event('input', { bubbles: true }));
+
+    expect(shown()).toEqual(['tupi', 'caged', 'llm-bridge']);
   });
 });

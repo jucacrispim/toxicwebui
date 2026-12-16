@@ -7,7 +7,7 @@ describe('repos-stream.js', function () {
     '     data-finished-label="buildset finished"',
     '     data-just-now="just now">',
     '  <article class="repo-card" data-status="success" data-repo-id="r1"',
-    '           data-repo-card data-name="tupi">',
+    '           data-list-row data-name="tupi">',
     '    <div>',
     '      <h2 class="repo-card-title"><a href="/juca/tupi/waterfall">tupi</a></h2>',
     '      <p class="repo-card-commit">',

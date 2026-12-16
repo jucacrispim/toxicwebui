@@ -24,7 +24,7 @@
         <label class="search">
           {{ icon('search') }}
           <input type="search" placeholder="{{ t('Filter repositories') }}"
-                 aria-label="{{ t('Filter repositories') }}" data-repo-filter>
+                 aria-label="{{ t('Filter repositories') }}" data-list-filter>
         </label>
 
         <details class="usermenu importmenu">
@@ -43,15 +43,8 @@
         </a>
       </div>
 
-      <ul class="tabs">
-        <li>
-          <a class="tab is-active"
-             href="{{ manage_url }}">{{ t('Manage repositories') }}</a>
-        </li>
-        <li><a class="tab" href="#">{{ t('Manage slaves') }}</a></li>
-        <li><a class="tab" href="#">{{ t('UI settings') }}</a></li>
-        <li><a class="tab" href="#">{{ t('User settings') }}</a></li>
-      </ul>
+      {% set active = 'repos' %}
+      {% include "manage_tabs.html" %}
     </div>
 
     <div class="manage-grid">
@@ -66,7 +59,7 @@
 
         {% for repo in repos %}
         <div class="repo-row{% if not repo.enabled %} is-disabled{% endif %}"
-             data-repo-card data-name="{{ repo.name|lower }}">
+             data-list-row data-name="{{ repo.name|lower }}">
           <span class="repo-row-name">
             <a href="{{ repo.summary_url }}">{{ repo.name }}</a>
           </span>

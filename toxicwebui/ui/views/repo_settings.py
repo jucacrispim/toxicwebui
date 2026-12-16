@@ -29,7 +29,10 @@ from toxicwebui.ui import i18n, session
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.views import http_exception
-from toxicwebui.ui.views.utils import get_repo, set_enabled
+from toxicwebui.ui.views.utils import (add_form_response, full_name,
+                                       get_repo, login_response,
+                                       name_available_handler, set_enabled,
+                                       slave_address, wants_json)
 
 router = APIRouter()
 
@@ -50,17 +53,6 @@ FORM_ERRORS = {'branch': 'The branch needs a name.',
                'key': 'A name is required.',
                'value': 'The value of the secret is required.',
                'parallel': 'The number of builds in parallel is not a number.'}
-
-
-def _wants_json(request):
-    """Tells if the caller reads json instead of a page.
-
-    The forms of the page work without javascript, so the route answers the
-    same either way: a redirect when the browser asks, and the data that
-    changed when the script does. The script is what sends the header.
-    """
-
-    return 'application/json' in request.headers.get('accept', '')
 
 
 def _json_error(request, msgid, status=400):
@@ -122,18 +114,6 @@ def _envvars(repo):
             for key, value in sorted(envvars.items())]
 
 
-def _address(slave):
-    """Returns ``host:port`` of a slave, or an empty string."""
-
-    host = getattr(slave, 'host', None)
-    port = getattr(slave, 'port', None)
-
-    if not host:
-        return ''
-
-    return '{}:{}'.format(host, port) if port else str(host)
-
-
 def _slaves(repo, account):
     """Returns every slave of the account, marked with the ones of ``repo``.
 
@@ -145,7 +125,7 @@ def _slaves(repo, account):
             getattr(repo, 'slaves', None) or []}
 
     return [{'name': getattr(slave, 'name', '') or '',
-             'address': _address(slave),
+             'address': slave_address(slave),
              'on': getattr(slave, 'name', '') in mine}
             for slave in account]
 
@@ -225,17 +205,6 @@ async def _render_settings(request, user, repo, owner, name, form,
                   status_code=status)
 
 
-def _full_name(owner, name):
-    """Returns ``owner/name``, which is how a repository is read.
-
-    ``User.name`` is a property of the document that returns the username,
-    and the test doubles have only the username, so both are read here.
-    """
-
-    owner_name = getattr(owner, 'name', None) or owner.username
-    return '{}/{}'.format(owner_name, name)
-
-
 async def _name_is_free(user, name):
     """Tells if the owner has no repository called ``name``.
 
@@ -245,52 +214,23 @@ async def _name_is_free(user, name):
     """
 
     found = await RepositoryInterface.list(user,
-                                           full_name=_full_name(user, name))
+                                           full_name=full_name(user, name))
     return not found
-
-
-def _login(request):
-    """Answers a caller with no session.
-
-    The script reads the 401 and sends the browser to the login page. A form
-    without javascript follows the redirect, as every other page does.
-    """
-
-    if _wants_json(request):
-        return JSONResponse({'error': 'Not signed in'}, status_code=401)
-
-    return RedirectResponse('/login', status_code=303)
 
 
 @router.get('/repository/add')
 async def show_add(request: Request):
     """Shows the empty form of a new repository."""
 
-    if session.get_user(request) is None:
-        return _login(request)
-
-    return _render_add(request, _form())
+    return add_form_response(request,
+                             lambda req: _render_add(req, _form()))
 
 
-@router.get(NAME_URL)
-async def name_available(request: Request):
-    """Answers if a name of a repository is free for the account.
-
-    The add form asks this while the reader types. The check is the same one
-    the post does, on the full name of the owner: the name is unique inside
-    an owner, so a name another owner uses is free here.
-    """
-
-    user = session.get_user(request)
-    if user is None:
-        return JSONResponse({'error': 'Not signed in'}, status_code=401)
-
-    name = (request.query_params.get('name') or '').strip()
-    if not name:
-        return JSONResponse({'error': 'The name is required.'},
-                            status_code=400)
-
-    return JSONResponse({'available': await _name_is_free(user, name)})
+# the add form asks this while the reader types. The check is the same one
+# the post does, on the full name of the owner: the name is unique inside an
+# owner, so a name another owner uses is free here
+router.add_api_route(NAME_URL, name_available_handler(_name_is_free),
+                     methods=['GET'])
 
 
 @router.post('/repository/add')
@@ -303,7 +243,7 @@ async def do_add(request: Request):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     form_in = await read_form(request)
     name = form_in.get('name', '').strip()
@@ -331,8 +271,8 @@ async def do_add(request: Request):
     if not enabled:
         await repo.disable()
 
-    full_name = getattr(repo, 'full_name', None) or _full_name(user, name)
-    return RedirectResponse('/{}/settings'.format(full_name), status_code=303)
+    full = getattr(repo, 'full_name', None) or full_name(user, name)
+    return RedirectResponse('/{}/settings'.format(full), status_code=303)
 
 
 @router.get('/{owner}/{name}/settings')
@@ -341,7 +281,7 @@ async def show_settings(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     form = _form(name, getattr(repo, 'url', '') or '',
@@ -361,7 +301,7 @@ async def do_settings(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     form_in = await read_form(request)
@@ -370,7 +310,7 @@ async def do_settings(request: Request, owner: str, name: str):
     form = _form(name, url, enabled)
 
     if not url:
-        if _wants_json(request):
+        if wants_json(request):
             return _json_error(request, 'The url is required.')
         return await _render_settings(request, user, repo, owner, name, form,
                                       'The url is required.', status=400)
@@ -381,7 +321,7 @@ async def do_settings(request: Request, owner: str, name: str):
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
 
-    if _wants_json(request):
+    if wants_json(request):
         return JSONResponse({'url': url, 'enabled': enabled})
 
     return RedirectResponse('/{}/{}/settings'.format(owner, name),
@@ -397,7 +337,7 @@ def _slave_payload(slave, on):
     """Returns what the script needs to repaint one slave row."""
 
     return {'name': getattr(slave, 'name', '') or '',
-            'address': _address(slave),
+            'address': slave_address(slave),
             'on': on}
 
 
@@ -431,7 +371,8 @@ async def _add_slave(user, repo, form):
     if not name:
         return 'slave', None
 
-    slave = await SlaveInterface.get(user, name=name)
+    slave = await SlaveInterface.get(
+        user, slave_name_or_id=full_name(user, name))
     await repo.add_slave(slave)
     return None, {'slave': _slave_payload(slave, True)}
 
@@ -443,7 +384,8 @@ async def _remove_slave(user, repo, form):
     if not name:
         return 'slave', None
 
-    slave = await SlaveInterface.get(user, name=name)
+    slave = await SlaveInterface.get(
+        user, slave_name_or_id=full_name(user, name))
     await repo.remove_slave(slave)
     return None, {'slave': _slave_payload(slave, False)}
 
@@ -537,7 +479,7 @@ async def _change(request, owner, name, action):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     form = await read_form(request, keep_blank=True)
@@ -547,7 +489,7 @@ async def _change(request, owner, name, action):
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
 
-    if _wants_json(request):
+    if wants_json(request):
         if error:
             return _json_error(request, FORM_ERRORS[error])
         return JSONResponse(data)
@@ -571,7 +513,7 @@ async def list_secrets(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     return JSONResponse({'secrets': await _secret_keys(repo)})
@@ -653,7 +595,7 @@ async def do_delete(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     try:
@@ -661,7 +603,7 @@ async def do_delete(request: Request, owner: str, name: str):
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
 
-    if _wants_json(request):
+    if wants_json(request):
         return JSONResponse({'url': '/'})
 
     return RedirectResponse('/', status_code=303)

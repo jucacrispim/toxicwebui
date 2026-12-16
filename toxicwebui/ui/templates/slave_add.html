@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('Add slave') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<a href="{{ manage_url }}">{{ t('Slaves') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('Add slave') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1>{{ t('Add slave') }}</h1>
+        <p class="lead">
+          {{ t('Tell the master where the toxicslave process listens.') }}
+        </p>
+      </div>
+    </div>
+
+    {% include "slave_form.html" %}
+
+  </div>
+</main>
+{% endblock %}

@@ -227,3 +227,28 @@ There is no such notification.,Não existe essa notificação.
 Notifications send information about builds to third party services. Only the branches and statuses below trigger them.,Notificações enviam informações sobre <i>builds</i> para serviços de terceiros. Somente os <i>branches</i> e status abaixo as disparam.
 Comma separated. Leave it empty for every branch.,Separados por vírgula. Deixe vazio para todos os <i>branches</i>.
 "With none selected, every status triggers the notification.",Com nenhum marcado| todos os status disparam a notificação.
+slaves,escravos
+ready,pronto
+on demand,sob demanda
+offline,fora do ar
+Filter slaves,Filtrar escravos
+Address,Endereço
+You have no slaves yet.,Você ainda não tem escravos.
+About slaves,Sobre escravos
+Connection,Conexão
+The name of a slave does not change.,O nome de um escravo não muda.
+Empty for a slave with an on demand instance: the dynamic host is the one the master writes.,Deixe vazio para um escravo com instância sob demanda: o host dinâmico é o que o mestre escreve.
+Token,Token
+The token was generated when toxicslave was installed.,O token foi gerado quando o toxicslave foi instalado.
+Validate certificate,Validar certificado
+Leave the certificate unchecked when the slave uses a self signed one.,Deixe o certificado desmarcado quando o escravo usa um auto-assinado.
+The slave has an EC2 instance that starts and stops with the build.,O escravo tem uma instância EC2 que liga e desliga com o <i>build</i>.
+Only used with on demand.,Usado apenas com sob demanda.
+Tell the master where the toxicslave process listens.,Diga ao mestre onde o processo toxicslave escuta.
+All slaves,Todos os escravos
+Deleting the slave removes it from the repositories it serves. Builds that would be dispatched to it stop being scheduled.,Excluir o escravo o remove dos repositórios que ele atende. <i>Builds</i> que seriam despachados para ele deixam de ser agendados.
+The name and the token are required.,O nome e o token são obrigatórios.
+The port must be a number between 1 and 65535.,A porta precisa ser um número entre 1 e 65535.
+The instance id and the region are required with on demand.,O id da instância e a região são obrigatórios com sob demanda.
+The host is required.,O host é obrigatório.
+A slave with this name already exists.,Já existe um escravo com esse nome.

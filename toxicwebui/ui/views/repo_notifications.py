@@ -35,8 +35,7 @@ from toxicwebui.ui import i18n, session
 from toxicwebui.ui.forms import read_form_lists
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
-from toxicwebui.ui.views.repo_settings import _login, _wants_json
-from toxicwebui.ui.views.utils import get_repo
+from toxicwebui.ui.views.utils import get_repo, login_response, wants_json
 
 router = APIRouter()
 
@@ -278,7 +277,7 @@ def _answer(request, owner, name, t, enabled, branches, statuses):
     javascript follows the redirect as every other page does.
     """
 
-    if _wants_json(request):
+    if wants_json(request):
         return JSONResponse({'enabled': enabled,
                              'sub': _sub(t, enabled, branches, statuses),
                              'label': t('Save changes') if enabled
@@ -291,7 +290,7 @@ def _answer(request, owner, name, t, enabled, branches, statuses):
 async def _fail(request, repo, owner, name, t, msgid=REFUSED):
     """Answers an action the notifications server refused or did not take."""
 
-    if _wants_json(request):
+    if wants_json(request):
         return JSONResponse({'error': t(msgid)}, status_code=502)
 
     return await _render(request, repo, owner, name, t, error=t(msgid),
@@ -303,7 +302,7 @@ async def _save(request, owner, name, notif_name, disable):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     t = i18n.translator(i18n.get_locale(request))
@@ -314,7 +313,7 @@ async def _save(request, owner, name, notif_name, disable):
 
     notification = _find(schemas, notif_name)
     if notification is None:
-        if _wants_json(request):
+        if wants_json(request):
             return JSONResponse({'error': t(NO_SUCH)}, status_code=404)
         raise HTTPException(status_code=404)
 
@@ -328,7 +327,7 @@ async def _save(request, owner, name, notif_name, disable):
     config, missing = _config(notification, await read_form_lists(request))
     if missing is not None:
         message = t(REQUIRED, field=t(missing))
-        if _wants_json(request):
+        if wants_json(request):
             return JSONResponse({'error': message}, status_code=400)
         return await _render(request, repo, owner, name, t,
                              errors={notif_name: message}, status=400)
@@ -351,7 +350,7 @@ async def show_notifications(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     t = i18n.translator(i18n.get_locale(request))

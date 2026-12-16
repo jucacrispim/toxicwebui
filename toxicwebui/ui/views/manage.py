@@ -28,37 +28,20 @@ from toxicwebui.ui import session
 from toxicwebui.ui.config import get_cookie_secret, get_settings
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.templating import render
-from toxicwebui.ui.views.utils import get_repo, set_enabled
+from toxicwebui.ui.views.utils import (MANAGE_REPOS_URL, get_repo,
+                                       login_response, set_enabled,
+                                       wants_json)
 
 router = APIRouter()
 
 # the same path the old ui used, so a bookmark of the settings page still
 # lands here
-MANAGE_URL = '/settings/repositories'
+MANAGE_URL = MANAGE_REPOS_URL
 
 # the import entries of the menu and the setting that holds each url
 IMPORT_URLS = (('github', 'GITHUB_IMPORT_URL'),
                ('gitlab', 'GITLAB_IMPORT_URL'),
                ('bitbucket', 'BITBUCKET_IMPORT_URL'))
-
-
-def _wants_json(request):
-    """Tells if the caller reads json instead of a page."""
-
-    return 'application/json' in request.headers.get('accept', '')
-
-
-def _login(request):
-    """Answers a caller with no session.
-
-    The script reads the 401 and sends the browser to the login page. A form
-    without javascript follows the redirect, as every other page does.
-    """
-
-    if _wants_json(request):
-        return JSONResponse({'error': 'Not signed in'}, status_code=401)
-
-    return RedirectResponse('/login', status_code=303)
 
 
 def _import_urls(user):
@@ -106,7 +89,7 @@ async def manage_repos(request: Request):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repos = await RepositoryInterface.list(user)
     rows = [_row(repo) for repo in repos]
@@ -115,8 +98,7 @@ async def manage_repos(request: Request):
     return render(request, 'manage_repos.html',
                   {'repos': rows, 'total': len(rows), 'enabled': enabled,
                    'disabled': len(rows) - enabled,
-                   'import_urls': _import_urls(user),
-                   'manage_url': MANAGE_URL})
+                   'import_urls': _import_urls(user)})
 
 
 @router.post('/settings/repositories/{owner}/{name}/enabled')
@@ -130,7 +112,7 @@ async def set_repo_enabled(request: Request, owner: str, name: str):
 
     user = session.get_user(request)
     if user is None:
-        return _login(request)
+        return login_response(request)
 
     repo = await get_repo(user, owner, name)
     form = await read_form(request)
@@ -138,7 +120,7 @@ async def set_repo_enabled(request: Request, owner: str, name: str):
 
     await set_enabled(repo, enabled)
 
-    if _wants_json(request):
+    if wants_json(request):
         return JSONResponse({'enabled': enabled})
 
     return RedirectResponse(MANAGE_URL, status_code=303)

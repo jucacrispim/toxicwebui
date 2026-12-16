@@ -41,7 +41,7 @@ def clicks_waterfall_link(context):
 def filters_the_list(context, term):
     browser = context.browser
     field = browser.wait_element_become_present(
-        find(browser, '[data-repo-filter]'))
+        find(browser, '[data-list-filter]'))
     field.clear()
     field.send_keys(term)
 

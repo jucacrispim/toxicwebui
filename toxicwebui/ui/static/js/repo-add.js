@@ -1,8 +1,9 @@
 /* The button of the add form, disabled until the form is ready.
  *
- * The two required fields are what the master needs, and a name the check of
- * repo-name.js painted as taken is a name the master refuses: in both cases
- * the button says so instead of letting the reader post and read an error.
+ * The fields the form needs are the ones it lists in data-required, and a
+ * name the check of repo-name.js painted as taken is a name the master
+ * refuses: in both cases the button says so instead of letting the reader
+ * post and read an error.
  *
  * One delegated listener for the whole document, like actions.js: a page
  * without the form leaves this script idle, and the shim of the navigation
@@ -12,17 +13,23 @@
 (function () {
   'use strict';
 
-  var REQUIRED = ('name url').split(' ');
+  // the add form of a repository lists nothing by default: the two fields
+  // of the form are what it needs
+  var REQUIRED = ('name url');
 
   function fieldOf(form, name) {
     return form.querySelector('[name="' + name + '"]');
+  }
+
+  function requiredOf(form) {
+    return (form.dataset.required || REQUIRED).split(' ');
   }
 
   function sync(form) {
     var button = form.querySelector('button[type=submit]');
     if (!button) { return; }
 
-    var ready = REQUIRED.every(function (name) {
+    var ready = requiredOf(form).every(function (name) {
       var field = fieldOf(form, name);
       return Boolean(field && field.value.trim());
     });

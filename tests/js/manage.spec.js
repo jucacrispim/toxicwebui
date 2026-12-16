@@ -8,7 +8,7 @@ describe('manage.js', function () {
     '  <span data-count-enabled>1</span> enabled',
     '  &middot; <span data-count-disabled>1</span> disabled',
     '</p>',
-    '<div class="repo-row" data-repo-card data-name="tupi">',
+    '<div class="repo-row" data-list-row data-name="tupi">',
     '  <form method="post"',
     '        action="/settings/repositories/root/tupi/enabled"',
     '        data-manage-enabled>',
@@ -18,7 +18,7 @@ describe('manage.js', function () {
     '    </label>',
     '  </form>',
     '</div>',
-    '<div class="repo-row is-disabled" data-repo-card data-name="llm-bridge">',
+    '<div class="repo-row is-disabled" data-list-row data-name="llm-bridge">',
     '  <form method="post"',
     '        action="/settings/repositories/root/llm-bridge/enabled"',
     '        data-manage-enabled>',
@@ -44,7 +44,7 @@ describe('manage.js', function () {
   }
 
   function row(name) {
-    return win.document.querySelector('[data-repo-card][data-name="' + name +
+    return win.document.querySelector('[data-list-row][data-name="' + name +
                                       '"]');
   }
 

@@ -25,7 +25,7 @@ from unittest.mock import AsyncMock, patch
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface, SlaveInterface
 from toxiccore.exceptions import ToxicClientException
-from tests.unit.ui.base import BaseViewTest, login_cookies
+from tests.unit.ui.base import BaseViewTest, login_cookies, make_user
 from toxicwebui.ui.views import repo_settings
 
 ADD_URL = '/repository/add'
@@ -702,6 +702,24 @@ class AdvancedCardTest(BaseViewTest):
         self.assertEqual(303, response.status_code)
         self.assertTrue(repo.add_slave.called)
 
+    def test_the_slave_is_looked_up_by_full_name(self):
+        # the hole matches the full name of a slave, so a lookup by the short
+        # name is a slave that does not exist
+        repo = make_repo()
+        got = AsyncMock(return_value=make_slave('local'))
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)), \
+                patch.object(SlaveInterface, 'get', got):
+            response = self.post('{}/slaves/add'.format(SETTINGS_URL),
+                                 {'slave': 'local'},
+                                 cookies=login_cookies())
+
+        self.assertEqual(303, response.status_code)
+        called = got.call_args
+        self.assertEqual('root/local', called[1]['slave_name_or_id'])
+        self.assertEqual(make_user().id, called[0][0].id)
+
     def test_adding_a_slave_without_a_name(self):
         response, repo = self._post('slaves/add', {})
 
@@ -1150,14 +1168,6 @@ class HelpersTest(TestCase):
         self.assertEqual([{'key': 'AWS', 'value': '2'},
                           {'key': 'ZSH', 'value': '1'}],
                          repo_settings._envvars(repo))
-
-    def test_a_slave_without_a_host(self):
-        self.assertEqual('', repo_settings._address(make_slave('local',
-                                                               host='')))
-
-    def test_a_slave_without_a_port(self):
-        self.assertEqual('localhost', repo_settings._address(
-            make_slave('local', port=None)))
 
     def test_the_slaves_of_the_account_marked_with_the_ones_of_the_repo(self):
         repo = make_repo(slaves=[make_slave('local')])

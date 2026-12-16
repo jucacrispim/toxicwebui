@@ -132,6 +132,28 @@ describe('repo-add.js', function () {
        expect(buttonAt().disabled).toBe(false);
      });
 
+  it('reads the fields the form lists as required', async function () {
+    // the add form of a slave has other fields and no url at all
+    var SLAVE = [
+      '<form method="post" action="/slave/add" data-add-form',
+      '      data-required="name port token"',
+      '      data-name-url="/slave/name-available">',
+      '  <input class="input" type="text" name="name">',
+      '  <input class="input" type="number" name="port">',
+      '  <input class="input" type="text" name="token">',
+      '  <button class="btn btn-primary" type="submit" disabled>Add</button>',
+      '</form>'
+    ].join('\n');
+    win = await setup(null, { html: SLAVE });
+
+    type('name', 'local');
+    type('port', '7777');
+    expect(buttonAt().disabled).toBe(true);
+
+    type('token', '8f2c1a90');
+    expect(buttonAt().disabled).toBe(false);
+  });
+
   it('leaves the form of the settings alone', async function () {
     // the page of a repository that exists has nothing to fill
     win = await setup();

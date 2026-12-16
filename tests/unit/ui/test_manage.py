@@ -108,8 +108,8 @@ class ManageTest(BaseViewTest):
     def test_the_filter_the_page_uses(self):
         response = self._get([make_repo('tupi')])
 
-        self.assertIn('data-repo-filter', response.text)
-        self.assertIn('data-repo-card data-name="tupi"', response.text)
+        self.assertIn('data-list-filter', response.text)
+        self.assertIn('data-list-row data-name="tupi"', response.text)
 
     def test_no_repository_is_a_page_and_not_an_error(self):
         response = self._get([])

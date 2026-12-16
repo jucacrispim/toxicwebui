@@ -13,8 +13,8 @@ from tests.behave_ui.steps.settings_steps import mark
 
 MANAGE_PATH = 'settings/repositories'
 MANAGE_LINK = '.page-tools a[href$="/settings/repositories"]'
-ROW_ANY = '.repo-row[data-repo-card]'
-ROW = '.repo-row[data-repo-card][data-name="{}"]'.format('repo-bla')
+ROW_ANY = '.repo-row[data-list-row]'
+ROW = '.repo-row[data-list-row][data-name="{}"]'.format('repo-bla')
 ENABLED_BOX = 'input[name=enabled]'
 COUNT_ENABLED = '[data-count-enabled]'
 
@@ -93,7 +93,7 @@ def sees_the_row(context):
 def filters_the_rows(context, term):
     browser = context.browser
     field = browser.wait_element_become_present(
-        find(browser, '[data-repo-filter]'), what='[data-repo-filter]')
+        find(browser, '[data-list-filter]'), what='[data-list-filter]')
     field.clear()
     field.send_keys(term)
 

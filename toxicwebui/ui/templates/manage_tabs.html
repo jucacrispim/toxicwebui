@@ -1,0 +1,17 @@
+{# The tabs of the management pages.
+
+   They are links and not tabs: every page is a document of its own, so the
+   bar only says where the reader is and where else they can go. ``active``
+   is the tab of the page that includes this file. #}
+<ul class="tabs">
+  <li>
+    <a class="tab{% if active == 'repos' %} is-active{% endif %}"
+       href="{{ url_for('manage_repos') }}">{{ t('Manage repositories') }}</a>
+  </li>
+  <li>
+    <a class="tab{% if active == 'slaves' %} is-active{% endif %}"
+       href="{{ url_for('manage_slaves') }}">{{ t('Manage slaves') }}</a>
+  </li>
+  <li><a class="tab" href="#">{{ t('UI settings') }}</a></li>
+  <li><a class="tab" href="#">{{ t('User settings') }}</a></li>
+</ul>

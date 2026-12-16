@@ -1,19 +1,25 @@
-/* The filter of the repository list.
+/* The filter of the list pages.
  *
  * The page arrives whole from the server, so filtering is a matter of
- * hiding cards by name. No request and no state to keep.
+ * hiding the rows by name. No request and no state to keep.
+ *
+ * One delegated listener for the whole document, like actions.js: the
+ * repositories and the slaves share the script, and a navigation through
+ * the shim swaps the body without reloading it.
  */
 
 (function () {
   'use strict';
 
-  var filter = document.querySelector('[data-repo-filter]');
-  if (!filter) { return; }
+  document.addEventListener('input', function (ev) {
+    var filter = ev.target;
+    if (!filter || !filter.matches || !filter.matches('[data-list-filter]')) {
+      return;
+    }
 
-  filter.addEventListener('input', function () {
     var term = filter.value.trim().toLowerCase();
-    document.querySelectorAll('[data-repo-card]').forEach(function (card) {
-      card.hidden = term !== '' && card.dataset.name.indexOf(term) < 0;
+    document.querySelectorAll('[data-list-row]').forEach(function (row) {
+      row.hidden = term !== '' && row.dataset.name.indexOf(term) < 0;
     });
   });
 })();
