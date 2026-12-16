@@ -22,13 +22,14 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
+from toxiccommon.exceptions import NotEnoughPerms
 from toxiccommon.interfaces import RepositoryInterface, SlaveInterface
 from toxiccore.exceptions import ToxicClientException
 from toxicwebui.ui import i18n, session
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.views import http_exception
+from toxicwebui.ui.views.utils import get_repo, set_enabled
 
 router = APIRouter()
 
@@ -40,10 +41,6 @@ VCS_TYPE = 'git'
 
 # where the add form asks if a name is free while the reader types it
 NAME_URL = '/repository/name-available'
-
-# the only page that reads and writes the repository itself, so a failure of
-# the hole is a page and not a detail
-REFUSALS = (RepositoryDoesNotExist, NotEnoughPerms)
 
 # a row of the advanced card that came back empty. The redirect that follows
 # carries the key and the page reads the message from here, so what lands in
@@ -252,24 +249,6 @@ async def _name_is_free(user, name):
     return not found
 
 
-async def _get(user, owner, name):
-    """Returns the repository the path names, or raises the page status."""
-
-    full_name = '{}/{}'.format(owner, name)
-    try:
-        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
-    except REFUSALS as exc:
-        raise http_exception(exc) from exc
-
-    # the crumb and the title of the page say owner/name, and a link that
-    # lands here with another name would show one repository settings under
-    # the heading of the other
-    if getattr(repo, 'full_name', None) not in (None, full_name):
-        raise http_exception(RepositoryDoesNotExist())
-
-    return repo
-
-
 def _login(request):
     """Answers a caller with no session.
 
@@ -364,7 +343,7 @@ async def show_settings(request: Request, owner: str, name: str):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     form = _form(name, getattr(repo, 'url', '') or '',
                  getattr(repo, 'enabled', False))
 
@@ -384,7 +363,7 @@ async def do_settings(request: Request, owner: str, name: str):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     form_in = await read_form(request)
     url = form_in.get('url', '').strip()
     enabled = 'enabled' in form_in
@@ -398,10 +377,7 @@ async def do_settings(request: Request, owner: str, name: str):
 
     try:
         await repo.update(url=url)
-        if enabled and not repo.enabled:
-            await repo.enable()
-        elif not enabled and repo.enabled:
-            await repo.disable()
+        await set_enabled(repo, enabled)
     except NotEnoughPerms as exc:
         raise http_exception(exc) from exc
 
@@ -493,11 +469,7 @@ async def _save_enabled(user, repo, form):
     """
 
     enabled = 'enabled' in form
-    if enabled and not repo.enabled:
-        await repo.enable()
-    elif not enabled and repo.enabled:
-        await repo.disable()
-
+    await set_enabled(repo, enabled)
     return None, {'enabled': enabled}
 
 
@@ -567,7 +539,7 @@ async def _change(request, owner, name, action):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     form = await read_form(request, keep_blank=True)
 
     try:
@@ -601,7 +573,7 @@ async def list_secrets(request: Request, owner: str, name: str):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     return JSONResponse({'secrets': await _secret_keys(repo)})
 
 
@@ -683,7 +655,7 @@ async def do_delete(request: Request, owner: str, name: str):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     try:
         await repo.delete()
     except NotEnoughPerms as exc:

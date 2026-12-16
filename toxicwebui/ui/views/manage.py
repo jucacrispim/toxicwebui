@@ -22,14 +22,13 @@
 from fastapi import APIRouter, Request
 from fastapi.responses import JSONResponse, RedirectResponse
 
-from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import RepositoryInterface
 from toxiccore.utils import create_validation_string
 from toxicwebui.ui import session
 from toxicwebui.ui.config import get_cookie_secret, get_settings
 from toxicwebui.ui.forms import read_form
 from toxicwebui.ui.templating import render
-from toxicwebui.ui.views import http_exception
+from toxicwebui.ui.views.utils import get_repo, set_enabled
 
 router = APIRouter()
 
@@ -97,23 +96,6 @@ def _row(repo):
             'enable_url': '{}/{}/enabled'.format(MANAGE_URL, full_name)}
 
 
-async def _get(user, owner, name):
-    """Returns the repository the path names, or raises the page status."""
-
-    full_name = '{}/{}'.format(owner, name)
-    try:
-        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
-    except (RepositoryDoesNotExist, NotEnoughPerms) as exc:
-        raise http_exception(exc) from exc
-
-    # the row switches one repository, and a path that lands here with
-    # another name would turn on or off somebody else's repository
-    if getattr(repo, 'full_name', None) not in (None, full_name):
-        raise http_exception(RepositoryDoesNotExist())
-
-    return repo
-
-
 @router.get(MANAGE_URL)
 async def manage_repos(request: Request):
     """Shows every repository of the account, enabled or not.
@@ -138,7 +120,7 @@ async def manage_repos(request: Request):
 
 
 @router.post('/settings/repositories/{owner}/{name}/enabled')
-async def set_enabled(request: Request, owner: str, name: str):
+async def set_repo_enabled(request: Request, owner: str, name: str):
     """Turns one repository on or off from its row.
 
     The switch sends only the box, and the answer carries the state the
@@ -150,17 +132,11 @@ async def set_enabled(request: Request, owner: str, name: str):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     form = await read_form(request)
     enabled = 'enabled' in form
 
-    try:
-        if enabled and not repo.enabled:
-            await repo.enable()
-        elif not enabled and repo.enabled:
-            await repo.disable()
-    except NotEnoughPerms as exc:
-        raise http_exception(exc) from exc
+    await set_enabled(repo, enabled)
 
     if _wants_json(request):
         return JSONResponse({'enabled': enabled})

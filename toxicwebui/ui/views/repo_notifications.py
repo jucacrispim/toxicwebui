@@ -35,7 +35,8 @@ from toxicwebui.ui import i18n, session
 from toxicwebui.ui.forms import read_form_lists
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
-from toxicwebui.ui.views.repo_settings import _get, _login, _wants_json
+from toxicwebui.ui.views.repo_settings import _login, _wants_json
+from toxicwebui.ui.views.utils import get_repo
 
 router = APIRouter()
 
@@ -304,7 +305,7 @@ async def _save(request, owner, name, notif_name, disable):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     t = i18n.translator(i18n.get_locale(request))
 
     schemas = await _load(repo)
@@ -352,7 +353,7 @@ async def show_notifications(request: Request, owner: str, name: str):
     if user is None:
         return _login(request)
 
-    repo = await _get(user, owner, name)
+    repo = await get_repo(user, owner, name)
     t = i18n.translator(i18n.get_locale(request))
     return await _render(request, repo, owner, name, t)
 

@@ -25,15 +25,14 @@ from fastapi import APIRouter, Request
 from fastapi.responses import RedirectResponse
 
 from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
-from toxiccommon.interfaces import (BuilderInterface, BuildSetInterface,
-                                    RepositoryInterface)
+from toxiccommon.interfaces import BuilderInterface, BuildSetInterface
 from toxiccore.exceptions import ToxicClientException
 from toxicwebui.ui import i18n, session
 from toxicwebui.ui.status import get_status
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.utils import (duration_text, format_datetime, humanize,
                                  running_since)
-from toxicwebui.ui.views import http_exception
+from toxicwebui.ui.views.utils import get_repo
 
 router = APIRouter()
 
@@ -182,11 +181,7 @@ async def show_repo(request: Request, owner: str, name: str):
         return RedirectResponse('/login', status_code=303)
 
     full_name = '{}/{}'.format(owner, name)
-
-    try:
-        repo = await RepositoryInterface.get(user, repo_name_or_id=full_name)
-    except (RepositoryDoesNotExist, NotEnoughPerms) as exc:
-        raise http_exception(exc) from exc
+    repo = await get_repo(user, owner, name)
 
     t = i18n.translator(i18n.get_locale(request))
     buildsets = await BuildSetInterface.list(user, full_name, summary=False)
