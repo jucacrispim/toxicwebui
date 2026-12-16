@@ -5,7 +5,7 @@ describe('repo-settings.js', function () {
   // new rows from, and each form carries the kind of answer it expects
   var HTML = [
     '<main data-settings-url="/root/tupi/settings">',
-    '  <div class="page-head"><p class="lead"><span class="mono">old</span><span data-disabled-label hidden> &middot; disabled</span></p></div>',
+    '  <p class="lead"><span class="mono">old</span><span data-disabled-label hidden> &middot; disabled</span></p>',
     '  <ul class="chips" id="branches-list" data-empty="No branch configuration.">',
     '    <li class="chip" data-branch="main">main',
     '      <form method="post" action="/root/tupi/settings/branches/remove"',
@@ -256,7 +256,7 @@ describe('repo-settings.js', function () {
        });
 
        expect(win.document.querySelector('.toast').textContent).toBe('Saved');
-       expect(win.document.querySelector('.page-head .mono').textContent)
+       expect(win.document.querySelector('.lead .mono').textContent)
          .toBe('git@example.com:new.git');
        expect(String(calls[0].options.body))
          .toBe('url=git%40example.com%3Anew.git&enabled=on');

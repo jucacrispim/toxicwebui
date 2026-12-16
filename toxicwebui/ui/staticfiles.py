@@ -29,6 +29,19 @@ import os
 from starlette.staticfiles import StaticFiles
 
 
+def _cache_control(path):
+    """Returns the cache header for one file.
+
+    The fonts are named after their hash by Google Fonts and never change,
+    so they can be kept forever. Everything else is revalidated by etag.
+    """
+
+    if str(path).startswith('fonts/') and str(path).endswith('.woff2'):
+        return 'public, max-age=31536000, immutable'
+
+    return 'no-cache'
+
+
 class ThemeStaticFiles(StaticFiles):
 
     """Serves a file from the first directory that has it."""
@@ -43,14 +56,15 @@ class ThemeStaticFiles(StaticFiles):
         return list(self.dirs)
 
     async def get_response(self, path, scope):
-        """Adds ``no-cache`` to the answer.
+        """Adds the cache header of the file to the answer.
 
         Without it the browser keeps the file and decides on its own when
         to check: it answers from memory and a css or js changed in an
         upgrade shows up a visit later. ``no-cache`` is not ``no-store``, so
-        the file is kept and the etag makes the next answer a 304.
+        the file is kept and the etag makes the next answer a 304. The fonts
+        are the exception, see :func:`_cache_control`.
         """
 
         response = await super().get_response(path, scope)
-        response.headers.setdefault('Cache-Control', 'no-cache')
+        response.headers.setdefault('Cache-Control', _cache_control(path))
         return response

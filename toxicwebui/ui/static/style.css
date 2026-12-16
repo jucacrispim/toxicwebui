@@ -338,7 +338,21 @@ code {
 
 .page-head h1 { color: var(--text-strong); }
 .page-head .lead { margin: 6px 0 0; font-size: 0.95rem; color: var(--text-dim); }
-.page-head .mono { color: var(--text-strong); }
+
+/* the head of the two pages of a repository is the same, so the transition
+   between them keeps it still and only the content below changes. The name
+   is a group of its own, and the background is the sheet, which is what
+   lets the snapshot of the head cover the root crossfade there */
+.repo-head { background: var(--sheet); view-transition-name: repo-head; }
+
+/* what changes between the two pages is the block below the head, and it
+   fades instead of swapping in one frame */
+.repo-content { view-transition-name: repo-content; }
+.page-head .mono,
+.repo-content .lead .mono { color: var(--text-strong); }
+/* the lead of a repository page lives in the content, not in the head: its
+   text changes between settings and notifications */
+.repo-content .lead { margin: 0 0 18px; font-size: 0.95rem; color: var(--text-dim); }
 
 /* the sheet and the controls are all --surface, so the controls need a tone */
 .page-head .search,
@@ -2020,6 +2034,28 @@ a.wf-build:hover {
    Same specificity, so the later one wins for every other group. */
 ::view-transition-group(root) { animation-duration: 0.22s; }
 ::view-transition-group(*) { animation-duration: 0.34s; }
+
+/* the pseudo tree of a transition sits on the top layer and takes the
+   pointer while the fade runs: a click in the first 0.22s of a navigation
+   was lost */
+::view-transition,
+::view-transition-group(*),
+::view-transition-old(*),
+::view-transition-new(*) { pointer-events: none; }
+
+/* the head of a repository page does not move between settings and
+   notifications. The old snapshot is dropped instead of frozen: with no
+   animation the two heads stay painted one over the other, and their
+   heights differ (the lead is not the same), so the buttons show twice */
+::view-transition-group(repo-head),
+::view-transition-new(repo-head) { animation: none; }
+::view-transition-old(repo-head) { display: none; }
+
+/* the content below the head keeps the default crossfade of the browser,
+   same duration as the root */
+::view-transition-group(repo-content),
+::view-transition-old(repo-content),
+::view-transition-new(repo-content) { animation-duration: 0.22s; }
 
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*),

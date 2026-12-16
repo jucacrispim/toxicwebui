@@ -109,3 +109,19 @@ class StaticTest(TestCase):
 
         self.assertEqual(304, second.status_code)
         self.assertEqual('no-cache', second.headers['cache-control'])
+
+    def test_the_fonts_are_kept_forever(self):
+        # the file name is the hash Google Fonts gives it, so it never
+        # changes: revalidating it on every visit made the browser paint a
+        # view transition before the font arrived
+        response = self.get('/static/fonts/S6uyw4BMUTPHjx4wXg.woff2')
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual('public, max-age=31536000, immutable',
+                         response.headers['cache-control'])
+
+    def test_the_font_stylesheet_is_still_revalidated(self):
+        # only the woff2 files are hashed; the css that names them is not
+        response = self.get('/static/fonts/fonts.css')
+
+        self.assertEqual('no-cache', response.headers['cache-control'])

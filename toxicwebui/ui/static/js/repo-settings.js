@@ -186,7 +186,7 @@
   function paintLead(url) {
     // the head is the only place the page shows the url, and the server
     // just saved it: the answer is the value, not the box it came from
-    var mono = document.querySelector('.page-head .mono');
+    var mono = document.querySelector('.lead .mono');
     if (mono && url) { mono.textContent = url; }
   }
 

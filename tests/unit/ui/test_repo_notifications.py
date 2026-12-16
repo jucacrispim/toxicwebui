@@ -368,6 +368,21 @@ class PageTest(BaseViewTest):
         self.assertIn('General settings', response.text)
         self.assertIn('class="tab is-active"', response.text)
 
+    def test_the_head_is_the_same_group_of_the_settings_page(self):
+        # the transition between the two pages keeps the head still and only
+        # changes what is below it
+        response = self._get([])
+
+        self.assertIn('class="page-head repo-head"', response.text)
+        self.assertIn('class="section-stack repo-content"', response.text)
+        # the lead is in the content: its text differs between the two
+        # pages, and inside the head it wrapped the buttons in one of them
+        head = response.text.split('class="page-head repo-head"')[1]
+        head = head.split('class="section-stack repo-content"')[0]
+        self.assertNotIn('class="lead"', head)
+        content = response.text.split('class="section-stack repo-content"')[1]
+        self.assertIn('class="lead"', content)
+
     def test_in_portuguese(self):
         cookies = dict(login_cookies(), ui_locale='pt_BR')
 

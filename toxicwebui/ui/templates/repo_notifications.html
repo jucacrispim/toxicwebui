@@ -16,12 +16,14 @@
 <main class="main" data-notifications-url="{{ notifications_url }}">
   <div class="main-inner">
 
-    <div class="page-head">
+    {# the head is the same in the two pages of a repository: the lead goes
+       into the content, because its text differs and it would make the
+       head change height and wrap the buttons in one page and not the other #}
+    <div class="page-head repo-head">
       <div>
-        <h1 style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</h1>
-        <p class="lead">
-          {{ t('Notifications send information about builds to third party services. Only the branches and statuses below trigger them.') }}
-        </p>
+        {# no name of its own: the head is the group that stays still between
+           this page and the settings one #}
+        <h1>{{ repo.name }}</h1>
       </div>
       <div class="page-tools">
         <a class="btn" href="{{ summary_url }}">
@@ -40,7 +42,12 @@
     <p class="field-hint is-bad">{{ error }}</p>
     {% endif %}
 
-    <div class="section-stack">
+    <div class="section-stack repo-content">
+
+      <p class="lead">
+        {{ t('Notifications send information about builds to third party services. Only the branches and statuses below trigger them.') }}
+      </p>
+
       {% for notif in notifications %}
       {# the plugin is a details block, like a step of a build: it opens in
          place and the summary keeps the state visible while it is closed.

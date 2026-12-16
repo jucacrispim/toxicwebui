@@ -394,6 +394,21 @@ class SettingsTest(BaseViewTest):
         self.assertIn('href="/root/tupi"', crumb)
         self.assertIn('<span class="current">Settings</span>', crumb)
 
+    def test_the_head_is_the_same_group_of_the_notifications_page(self):
+        # the transition between the two pages keeps the head still and only
+        # changes what is below it
+        response = self._get()
+
+        self.assertIn('class="page-head repo-head"', response.text)
+        self.assertIn('class="section-stack repo-content"', response.text)
+        # the lead is in the content: its text differs between the two
+        # pages, and inside the head it wrapped the buttons in one of them
+        head = response.text.split('class="page-head repo-head"')[1]
+        head = head.split('class="section-stack repo-content"')[0]
+        self.assertNotIn('class="lead"', head)
+        content = response.text.split('class="section-stack repo-content"')[1]
+        self.assertIn('class="lead"', content)
+
     def test_the_page_has_the_notifications_tab(self):
         # the two pages of a repository are the two tabs, and the tab of the
         # page the reader is on is the one marked

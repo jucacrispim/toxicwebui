@@ -277,6 +277,61 @@ class StaticTest(BaseViewTest):
         self.assertIn('color: var(--status-block-fg, var(--status-fg))', rule)
         self.assertNotIn('var(--link', rule)
 
+    def test_the_head_of_a_repository_page_does_not_animate(self):
+        # settings and notifications share the head, so the transition keeps
+        # it still instead of sliding it with the content. The old snapshot
+        # is hidden: frozen, the two heads would be painted one over the
+        # other and their heights differ
+        css = self.get('/static/style.css').text
+        frozen = css[css.index('::view-transition-group(repo-head),'):]
+        frozen = frozen[:frozen.index('}')]
+
+        self.assertIn('::view-transition-new(repo-head)', frozen)
+        self.assertIn('animation: none', frozen)
+        self.assertIn('::view-transition-old(repo-head) { display: none; }',
+                      css)
+
+    def test_the_content_of_a_repository_page_fades(self):
+        # the head stays and the block below it crossfades between settings
+        # and notifications. No animation rule of its own besides the
+        # duration: the fade is the default one of the browser
+        css = self.get('/static/style.css').text
+        rule = css[css.index('::view-transition-group(repo-content),'):]
+        rule = rule[:rule.index('}')]
+
+        self.assertIn('::view-transition-old(repo-content)', rule)
+        self.assertIn('::view-transition-new(repo-content)', rule)
+        self.assertIn('animation-duration: 0.22s', rule)
+        self.assertNotIn('animation: none', rule)
+        self.assertIn('.repo-content { view-transition-name: repo-content; }',
+                      css)
+
+    def test_the_transition_does_not_take_the_pointer(self):
+        # the pseudo tree of a view transition lives on the top layer, and a
+        # click on the first 0.22s of a navigation was lost on it
+        css = self.get('/static/style.css').text
+        rule = css[css.index('::view-transition,\n'):]
+        rule = rule[:rule.index('}')]
+
+        self.assertIn('::view-transition-group(*)', rule)
+        self.assertIn('::view-transition-old(*)', rule)
+        self.assertIn('::view-transition-new(*)', rule)
+        self.assertIn('pointer-events: none', rule)
+
+    def test_the_page_preloads_the_fonts(self):
+        # without the preload the browser only asks for the font after
+        # parsing the css, which is too late for the snapshot of a view
+        # transition
+        response = self.get('/login')
+
+        for name in ('S6uyw4BMUTPHjx4wXg.woff2',
+                     'S6u9w4BMUTPHh6UVSwiPGQ.woff2',
+                     'BngMUXZYTXPIvIBgJJSb6ufN5qU.woff2'):
+            self.assertIn('rel="preload" as="font"', response.text)
+            self.assertIn('/static/fonts/{}'.format(name), response.text)
+
+        self.assertIn('crossorigin', response.text)
+
     def test_every_script_exists(self):
         # a renamed file only shows up as missing behaviour in the browser
         for script in templating.SCRIPTS:

@@ -4,6 +4,15 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}ToxicBuild{% endblock %}</title>
+  {# the three files the page needs above the fold. Without the preload the
+     browser only asks for them after parsing the css, and the snapshot of a
+     view transition is taken before they arrive #}
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', path='fonts/S6uyw4BMUTPHjx4wXg.woff2') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', path='fonts/S6u9w4BMUTPHh6UVSwiPGQ.woff2') }}">
+  <link rel="preload" as="font" type="font/woff2" crossorigin
+        href="{{ url_for('static', path='fonts/BngMUXZYTXPIvIBgJJSb6ufN5qU.woff2') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='fonts/fonts.css') }}">
   <link rel="stylesheet" href="{{ url_for('static', path='style.css') }}">
   <script>
