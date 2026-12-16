@@ -129,6 +129,40 @@
     return node;
   }
 
+  // the secrets come from a service of their own, and the card that holds
+  // them starts closed: the list is fetched on the first open, not with
+  // the page
+  function loadSecrets(list) {
+    if (!list || !list.dataset.secretsUrl || list.dataset.secretsLoaded) {
+      return;
+    }
+    list.dataset.secretsLoaded = '1';
+
+    fetch(list.dataset.secretsUrl, {
+      credentials: 'same-origin',
+      headers: { 'Accept': 'application/json' }
+    }).then(function (res) {
+      if (res.status === 401) {
+        location.href = '/login';
+        return null;
+      }
+      if (!res.ok) { throw new Error(tr('saveError', 'Could not save')); }
+      return res.json();
+    }).then(function (data) {
+      if (!data) { return; }
+      (data.secrets || []).forEach(function (secret) {
+        // a secret added during this visit is already in the list
+        var rows = list.querySelectorAll('[data-secret]');
+        if (findBy(rows, 'secret', secret.key)) { return; }
+        list.appendChild(secretRow(secret));
+      });
+    }).catch(function () {
+      // the card still shows the row that adds a secret, and the mark goes
+      // away so the next open tries the list again
+      delete list.dataset.secretsLoaded;
+    });
+  }
+
   function paintSlave(data) {
     var list = document.getElementById('slaves-list');
     var row = list && findBy(list.querySelectorAll('[data-slave]'),
@@ -280,6 +314,10 @@
   document.addEventListener('submit', function (ev) {
     var node = ev.target;
     if (!node.matches || !node.matches('form[data-remote]')) { return; }
+    // the page is the one that carries the base url of the rows. The
+    // notifications page has forms of its own with the same data-remote,
+    // and its script is the one that must post them
+    if (!node.closest('[data-settings-url]')) { return; }
     ev.preventDefault();
     submit(node);
   });
@@ -293,6 +331,7 @@
 
     var node = box.form;
     if (!node || !node.matches('form[data-remote]')) { return; }
+    if (!node.closest('[data-settings-url]')) { return; }
 
     var body = new URLSearchParams();
     if (box.checked) { body.set('enabled', 'on'); }
@@ -304,4 +343,21 @@
            box.checked = !box.checked;
          });
   });
+
+  // toggle does not bubble, so this listener captures it. An open card is
+  // what asks for the secrets
+  document.addEventListener('toggle', function (ev) {
+    var card = ev.target;
+    if (!card.matches || !card.matches('details[open]')) { return; }
+    if (!card.closest('[data-settings-url]')) { return; }
+    loadSecrets(card.querySelector('#secrets-list'));
+  }, true);
+
+  // the card that came open from the server, which is the case of an error
+  Array.prototype.forEach.call(
+    document.querySelectorAll('[data-settings-url] #secrets-list'),
+    function (list) {
+      var card = list.closest('details');
+      if (card && card.open) { loadSecrets(list); }
+    });
 })();

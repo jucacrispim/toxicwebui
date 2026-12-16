@@ -38,3 +38,19 @@ async def read_form(request, keep_blank=False):
     body = (await request.body()).decode('utf-8')
     return dict(urllib.parse.parse_qsl(body,
                                        keep_blank_values=keep_blank))
+
+
+async def read_form_lists(request):
+    """Returns the urlencoded body of ``request`` as a dict of lists.
+
+    A form of checkboxes sends the same name once per checked box, and the
+    dict of :func:`read_form` would keep the last one. An empty value is
+    kept, so a field the reader cleared still comes back.
+    """
+
+    body = (await request.body()).decode('utf-8')
+    values = {}
+    for key, value in urllib.parse.parse_qsl(body, keep_blank_values=True):
+        values.setdefault(key, []).append(value)
+
+    return values

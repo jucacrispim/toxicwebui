@@ -1805,6 +1805,10 @@ a.wf-build:hover {
   cursor: pointer;
   list-style: none;
   flex-wrap: wrap;
+  /* a second click lands inside the double click interval and selects the
+     text of the card the first click just opened */
+  user-select: none;
+  -webkit-user-select: none;
 }
 
 .notif > summary::-webkit-details-marker { display: none; }
@@ -1813,6 +1817,29 @@ a.wf-build:hover {
 
 .notif[open] > summary { border-bottom: 1px solid var(--border); }
 .notif[open] .step-caret { transform: rotate(90deg); }
+
+/* the same slide of the advanced card. The form is the item of the grid, so
+   it takes the height of the row and clip cuts what does not fit while the
+   row goes back to zero */
+.notif::details-content {
+  display: grid;
+  grid-template-rows: 0fr;
+  overflow-y: clip;
+  opacity: 0;
+  translate: 0 -8px;
+  transition: grid-template-rows 0.24s ease,
+              content-visibility 0.24s allow-discrete,
+              opacity 0.24s ease,
+              translate 0.24s ease;
+}
+
+.notif[open]::details-content {
+  grid-template-rows: 1fr;
+  opacity: 1;
+  translate: 0 0;
+}
+
+.notif > form { min-height: 0; overflow-y: clip; }
 
 .notif-title {
   font-family: var(--font-head);
@@ -1828,6 +1855,9 @@ a.wf-build:hover {
 
 /* a closed notification is still readable, so it only fades the title */
 .notif.is-off .notif-title { color: var(--text-dim); }
+
+/* the line under the title, inside the open card */
+.notif-desc { margin: 0 0 14px; }
 
 /* the statuses are checkboxes drawn as the same pills used elsewhere */
 .status-picks {

@@ -323,6 +323,28 @@ describe('repo-settings.js', function () {
     expect(toast.dataset.status).toBe('fail');
   });
 
+  it('leaves a form of another page to the script of that page',
+     async function () {
+       // the notifications page has forms with the same data-remote, and the
+       // two scripts listen on the document
+       win = await setup([toxicJson({})]);
+       win.document.body.insertAdjacentHTML(
+         'beforeend',
+         '<main data-notifications-url="/x">' +
+           '<form data-remote="notification-save" action="/x/save">' +
+             '<input name="a" value="1">' +
+             '<button type="submit">Save</button>' +
+           '</form>' +
+         '</main>');
+
+       var node = win.document.querySelector('[data-notifications-url] form');
+       node.dispatchEvent(new win.Event('submit', { bubbles: true,
+                                                    cancelable: true }));
+       await toxicFlush();
+
+       expect(calls.length).toBe(0);
+     });
+
   describe('the enabled switch', function () {
     // a checkbox in a form fires change and not submit: a click on it is
     // not a click on a button, and nothing would leave the page
@@ -390,4 +412,169 @@ describe('repo-settings.js', function () {
       expect(win.document.querySelector('.toast').textContent).toBe('Nope.');
     });
   });
+});
+
+describe('repo-settings.js the secrets of the advanced card', function () {
+  'use strict';
+
+  // the card starts closed, and the list of secrets comes from a service of
+  // its own: it is fetched when the card opens and not with the page
+  var CLOSED = [
+    '<main data-settings-url="/root/tupi/settings">',
+    '  <details class="card advanced-card">',
+    '    <div class="kv-list" id="secrets-list"',
+    '         data-secrets-url="/root/tupi/settings/secrets"></div>',
+    '    <form class="add-row" method="post" id="secret-add"',
+    '          action="/root/tupi/settings/secrets/add"',
+    '          data-remote="secret-add">',
+    '      <input name="key" value="NEW">',
+    '      <input name="value" value="s3cr3t">',
+    '      <button type="submit">Add</button>',
+    '    </form>',
+    '  </details>',
+    '</main>'
+  ].join('\n');
+
+  // the card that came open from the server, which is the case of an error
+  var OPEN = CLOSED.replace('<details class="card advanced-card">',
+                            '<details class="card advanced-card" open>');
+
+  var win;
+  var calls;
+
+  function setup(answers, html) {
+    return toxicPage({
+      html: html || CLOSED,
+      scripts: ['ui', 'repo-settings'],
+      before: function (frameWindow) {
+        calls = toxicFetch(frameWindow, answers);
+      }
+    });
+  }
+
+  function list() {
+    return win.document.getElementById('secrets-list');
+  }
+
+  function open() {
+    var card = win.document.querySelector('details');
+    card.open = true;
+    // toggle does not bubble, and a real browser queues it: the spec sends
+    // it now so the wait is on the fetch and not on the event
+    card.dispatchEvent(new win.Event('toggle'));
+    return card;
+  }
+
+  afterEach(toxicCleanup);
+
+  it('does not ask for the secrets while the card is closed',
+     async function () {
+       win = await setup([toxicJson({ secrets: [] })]);
+
+       await toxicFlush();
+
+       expect(calls.length).toBe(0);
+     });
+
+  it('asks for the secrets when the card opens', async function () {
+    win = await setup([toxicJson({ secrets: [{ key: 'TOKEN' }] })]);
+
+    open();
+    await toxicWaitFor(function () {
+      return win.document.querySelector('[data-secret="TOKEN"]');
+    });
+
+    expect(calls.length).toBe(1);
+    expect(calls[0].url).toBe('/root/tupi/settings/secrets');
+    expect(calls[0].options.headers.Accept).toBe('application/json');
+    var row = win.document.querySelector('[data-secret="TOKEN"]');
+    // the value never comes back from the server: the row is dots
+    expect(row.querySelector('.secret-mask')).not.toBeNull();
+  });
+
+  it('does not ask again when the card is closed and opened', async function () {
+    win = await setup([toxicJson({ secrets: [{ key: 'TOKEN' }] })]);
+
+    var card = open();
+    await toxicWaitFor(function () {
+      return win.document.querySelector('[data-secret="TOKEN"]');
+    });
+
+    card.open = false;
+    card.dispatchEvent(new win.Event('toggle'));
+    open();
+    await toxicFlush();
+
+    expect(calls.length).toBe(1);
+  });
+
+  it('asks on load when the card comes open from the server',
+     async function () {
+       win = await setup([toxicJson({ secrets: [{ key: 'TOKEN' }] })], OPEN);
+
+       await toxicWaitFor(function () {
+         return win.document.querySelector('[data-secret="TOKEN"]');
+       });
+
+       expect(calls.length).toBe(1);
+     });
+
+  it('does not repeat a secret added during the visit', async function () {
+    win = await setup([toxicJson({ secrets: [{ key: 'NEW' }] })]);
+
+    // the form posts the same url the page lists, and the row is already
+    // in the list when the answer of the list arrives
+    var form = win.document.getElementById('secret-add');
+    form.dispatchEvent(new win.Event('submit', { bubbles: true,
+                                                 cancelable: true }));
+    await toxicWaitFor(function () {
+      return win.document.querySelector('[data-secret="NEW"]');
+    });
+
+    open();
+    await toxicWaitFor(function () { return calls.length === 2; });
+    await toxicFlush();
+
+    expect(list().querySelectorAll('[data-secret="NEW"]').length).toBe(1);
+  });
+
+  it('tries the list again on the next open when the fetch fails',
+     async function () {
+       win = await setup([
+         { ok: false, status: 500,
+           json: function () { return Promise.resolve({}); } },
+         toxicJson({ secrets: [{ key: 'TOKEN' }] })
+       ]);
+
+       var card = open();
+       await toxicWaitFor(function () { return calls.length === 1; });
+       await toxicFlush();
+
+       expect(win.document.querySelector('[data-secret]')).toBeNull();
+
+       card.open = false;
+       card.dispatchEvent(new win.Event('toggle'));
+       open();
+       await toxicWaitFor(function () {
+         return win.document.querySelector('[data-secret="TOKEN"]');
+       });
+
+       expect(calls.length).toBe(2);
+     });
+
+  it('sends the user to the login page when the session is gone',
+     async function () {
+       win = await setup([{ ok: false, status: 401,
+                            json: function () { return Promise.resolve({}); } }]);
+
+       var frame = win.__frame;
+       open();
+
+       await toxicWaitFor(function () {
+         var current = frame.contentWindow;
+         return Boolean(current) && current.location.pathname === '/login';
+       });
+
+       expect(frame.contentWindow.location.pathname).toBe('/login');
+     });
 });

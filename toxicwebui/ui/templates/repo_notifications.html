@@ -1,0 +1,144 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo.name }} · {{ t('Notifications') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<a href="{{ summary_url }}">{{ repo.full_name }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('Notifications') }}</span>
+{% endblock %}
+
+{% block body %}
+{# the base url of the page, and what keeps the script of the settings page
+   away from these forms: both listen for form[data-remote] on the document #}
+<main class="main" data-notifications-url="{{ notifications_url }}">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1 style="view-transition-name: repo-{{ repo.name|transition_name }}">{{ repo.name }}</h1>
+        <p class="lead">
+          {{ t('Notifications send information about builds to third party services. Only the branches and statuses below trigger them.') }}
+        </p>
+      </div>
+      <div class="page-tools">
+        <a class="btn" href="{{ summary_url }}">
+          {{ icon('repo') }} {{ t('Summary') }}
+        </a>
+        <a class="btn" href="{{ waterfall_url }}">
+          {{ icon('clock') }} {{ t('Waterfall') }}
+        </a>
+      </div>
+
+      {% set active = 'notifications' %}
+      {% include "repo_tabs.html" %}
+    </div>
+
+    {% if error %}
+    <p class="field-hint is-bad">{{ error }}</p>
+    {% endif %}
+
+    <div class="section-stack">
+      {% for notif in notifications %}
+      {# the plugin is a details block, like a step of a build: it opens in
+         place and the summary keeps the state visible while it is closed.
+         A plugin with an error opens, or the message would be hidden #}
+      <details class="notif {% if notif.enabled %}is-on{% else %}is-off{% endif %}"
+               {%- if notif.enabled or notif.error %} open{% endif %}>
+        <summary>
+          {{ icon('chevron-right', 'step-caret') }}
+          <span class="notif-title">{{ notif.title }}</span>
+          <span class="notif-sub">{{ notif.sub }}</span>
+          <span class="step-spacer"></span>
+          <span data-notif-on{% if not notif.enabled %} hidden{% endif %}>
+            <span class="pill" data-status="success">
+              {{ icon('check') }} {{ t('enabled') }}
+            </span>
+          </span>
+          <span data-notif-off{% if notif.enabled %} hidden{% endif %}>
+            <span class="pill pill-plain">{{ t('disabled') }}</span>
+          </span>
+        </summary>
+
+        <form method="post" action="{{ notif.url }}"
+              data-remote="notification-save">
+          <div class="card-body">
+            {% if notif.description %}
+            <p class="notif-desc muted">{{ notif.description }}</p>
+            {% endif %}
+            {% if notif.error %}
+            <p class="field-hint is-bad">{{ notif.error }}</p>
+            {% endif %}
+
+            <div class="form-grid">
+
+              {% for field in notif.fields %}
+              <div class="field span-2">
+                <label for="{{ notif.name }}-{{ field.name }}">{{ t(field.label) }}</label>
+                <input class="input{% if field.type == 'url' %} mono{% endif %}"
+                       type="text" id="{{ notif.name }}-{{ field.name }}"
+                       name="{{ field.name }}" value="{{ field.value }}"
+                       spellcheck="false" autocomplete="off"
+                       {%- if field.required %} required{% endif %}>
+              </div>
+              {% endfor %}
+
+              <div class="field span-2">
+                <label for="{{ notif.name }}-branches">{{ t('Branches') }}</label>
+                <input class="input mono" type="text"
+                       id="{{ notif.name }}-branches" name="branches"
+                       value="{{ notif.branches|join(', ') }}"
+                       spellcheck="false" autocomplete="off">
+                <span class="field-hint">
+                  {{ t('Comma separated. Leave it empty for every branch.') }}
+                </span>
+              </div>
+
+              <div class="field span-2">
+                <label id="{{ notif.name }}-statuses">{{ t('Statuses') }}</label>
+                <div class="status-picks" role="group"
+                     aria-labelledby="{{ notif.name }}-statuses">
+                  {% for status in notif.statuses %}
+                  <label class="status-pick" data-status="{{ status.css }}">
+                    <input type="checkbox" name="statuses"
+                           value="{{ status.name }}"
+                           {%- if status.checked %} checked{% endif %}>
+                    {{ icon(status.icon) }} {{ t(status.label) }}
+                  </label>
+                  {% endfor %}
+                </div>
+                <span class="field-hint">
+                  {{ t('With none selected, every status triggers the notification.') }}
+                </span>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="form-actions">
+            {# the same form goes to another url with formaction, so the
+               disable button works without a line of javascript #}
+            <button class="btn btn-danger" type="submit"
+                    data-remote="notification-disable"
+                    data-notif-disable
+                    formaction="{{ notif.url }}/disable"
+                    {%- if not notif.enabled %} hidden{% endif %}>
+              {{ t('Disable') }}
+            </button>
+            {# the button comes disabled when a required field is empty,
+               which is what a browser without the script sees. The marker is
+               what the script finds: the disable button is a submit too #}
+            <button class="btn btn-primary" type="submit" data-notif-save
+                    {%- if not notif.ready %} disabled{% endif %}>
+              <span data-notif-label>{% if notif.enabled %}{{ t('Save changes') }}{% else %}{{ t('Enable') }}{% endif %}</span>
+            </button>
+          </div>
+        </form>
+      </details>
+      {% endfor %}
+    </div>
+  </div>
+</main>
+{% endblock %}

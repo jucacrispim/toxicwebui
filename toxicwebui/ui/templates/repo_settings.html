@@ -30,6 +30,9 @@
           {{ icon('clock') }} {{ t('Waterfall') }}
         </a>
       </div>
+
+      {% set active = 'general' %}
+      {% include "repo_tabs.html" %}
     </div>
 
     <div class="section-stack">

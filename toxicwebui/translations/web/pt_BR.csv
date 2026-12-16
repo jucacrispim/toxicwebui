@@ -208,3 +208,22 @@ Could not save,Não foi possível salvar
 Name is available.,O nome está disponível.
 Name is not available.,O nome não está disponível.
 The name is required.,O nome é obrigatório.
+General settings,Configurações gerais
+Statuses,Status
+not configured,sem configuração
+every branch,todos os <i>branches</i>
+every status,todos os status
+%(num)s branch,%(num)s <i>branch</i>
+%(num)s branches,%(num)s <i>branches</i>
+%(num)s status,%(num)s status
+%(num)s statuses,%(num)s statuses
+Webhook URL,URL do <i>webhook</i>
+Channel name,Nome do canal
+Recipients,Destinatários
+The notifications server did not answer.,O servidor de notificações não respondeu.
+The notifications server refused the configuration.,O servidor de notificações recusou a configuração.
+%(field)s is required.,%(field)s é obrigatório.
+There is no such notification.,Não existe essa notificação.
+Notifications send information about builds to third party services. Only the branches and statuses below trigger them.,Notificações enviam informações sobre <i>builds</i> para serviços de terceiros. Somente os <i>branches</i> e status abaixo as disparam.
+Comma separated. Leave it empty for every branch.,Separados por vírgula. Deixe vazio para todos os <i>branches</i>.
+"With none selected, every status triggers the notification.",Com nenhum marcado| todos os status disparam a notificação.

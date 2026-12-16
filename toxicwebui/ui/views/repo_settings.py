@@ -156,25 +156,29 @@ def _slaves(repo, account):
 async def _secret_keys(repo):
     """Returns the names of the secrets of ``repo``, without the values.
 
-    The secrets server is a service of its own. When it does not answer, the
-    page still shows the card and the row that adds one.
+    The secrets server is a service of its own, and it is the slowest call of
+    the page. A server that does not answer is an empty list: the card still
+    shows the row that adds one.
     """
 
     try:
         secrets = await repo.get_secrets()
-    except ToxicClientException:
+    except (ToxicClientException, OSError):
         return []
 
     return [{'key': str(key)} for key in sorted(secrets or {})]
 
 
 async def _advanced(user, repo):
-    """Returns what the advanced card shows."""
+    """Returns what the advanced card shows.
+
+    The secrets are not here. They come from a service of their own and the
+    card starts closed, so a separate request fetches them when it opens.
+    """
 
     return {'branches': _branches(repo),
             'parallel_builds': getattr(repo, 'parallel_builds', None) or '',
             'envvars': _envvars(repo),
-            'secrets': await _secret_keys(repo),
             'slaves': _slaves(repo, await SlaveInterface.list(user))}
 
 
@@ -218,6 +222,8 @@ async def _render_settings(request, user, repo, owner, name, form,
                    'cancel_url': '/{}'.format(full_name),
                    'delete_url': '{}/delete'.format(settings_url),
                    'summary_url': '/{}'.format(full_name),
+                   'notifications_url': '/{}/notifications'.format(
+                       full_name),
                    'waterfall_url': '/{}/waterfall'.format(full_name)},
                   status_code=status)
 
@@ -580,6 +586,23 @@ async def _change(request, owner, name, action):
                                 status_code=303)
 
     return RedirectResponse(url, status_code=303)
+
+
+@router.get('/{owner}/{name}/settings/secrets')
+async def list_secrets(request: Request, owner: str, name: str):
+    """Returns the names of the secrets of the repository, without values.
+
+    The advanced card asks for this when it opens. The list is the only thing
+    the page shows of the secrets, and the secrets server is a service of its
+    own: fetching it on the page would hold the settings behind it.
+    """
+
+    user = session.get_user(request)
+    if user is None:
+        return _login(request)
+
+    repo = await _get(user, owner, name)
+    return JSONResponse({'secrets': await _secret_keys(repo)})
 
 
 @router.post('/{owner}/{name}/settings/branches/add')

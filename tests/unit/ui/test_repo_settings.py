@@ -394,6 +394,14 @@ class SettingsTest(BaseViewTest):
         self.assertIn('href="/root/tupi"', crumb)
         self.assertIn('<span class="current">Settings</span>', crumb)
 
+    def test_the_page_has_the_notifications_tab(self):
+        # the two pages of a repository are the two tabs, and the tab of the
+        # page the reader is on is the one marked
+        response = self._get()
+
+        self.assertIn('href="/root/tupi/notifications"', response.text)
+        self.assertIn('class="tab is-active"', response.text)
+
     def test_the_name_is_not_checked_here(self):
         # the name of a repository does not change, so there is nothing to
         # check while the reader types
@@ -566,8 +574,11 @@ class AdvancedCardTest(BaseViewTest):
         self.assertIn('value="2"', response.text)
         self.assertIn('GOFLAGS', response.text)
         self.assertIn('-mod=vendor', response.text)
-        # the secret is listed by name, and its value never reaches the page
-        self.assertIn('SECRETS_TOKEN', response.text)
+        # the secrets come from a service of their own and the card starts
+        # closed, so the list has an url and not the keys
+        self.assertIn('data-secrets-url="{}/secrets"'.format(SETTINGS_URL),
+                      response.text)
+        self.assertNotIn('SECRETS_TOKEN', response.text)
         self.assertNotIn('8f2c1a90', response.text)
         # the slave the repository runs on has the remove button, the other
         # one the add button
@@ -615,6 +626,15 @@ class AdvancedCardTest(BaseViewTest):
 
         self.assertIn('<details class="card advanced-card" open>',
                       response.text)
+
+    def test_the_secrets_are_not_fetched_when_the_page_renders(self):
+        # the secrets server is the slowest call of the page, and the card
+        # that shows the secrets starts closed
+        repo = make_repo(secrets={'SECRETS_TOKEN': '8f2c1a90'})
+
+        self._get(repo)
+
+        self.assertFalse(repo.get_secrets.called)
 
     def test_a_secrets_server_that_does_not_answer(self):
         # the card still shows the row that adds a secret
@@ -951,6 +971,69 @@ class JsonActionsTest(BaseViewTest):
                                  cookies=login_cookies())
 
         self.assertEqual(303, response.status_code)
+
+
+class SecretsEndpointTest(BaseViewTest):
+    """The list of secrets the advanced card asks for when it opens."""
+
+    URL = '{}/secrets'.format(SETTINGS_URL)
+
+    def _get(self, repo=None, cookies=None):
+        repo = repo or make_repo()
+
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(return_value=repo)):
+            response = self.get(self.URL,
+                                cookies=(cookies if cookies is not None
+                                         else login_cookies()))
+
+        return response, repo
+
+    def test_the_names_of_the_secrets_without_the_values(self):
+        repo = make_repo(secrets={'ZSH': '1', 'SECRETS_TOKEN': '8f2c1a90'})
+
+        response, _ = self._get(repo)
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'secrets': [{'key': 'SECRETS_TOKEN'},
+                                      {'key': 'ZSH'}]}, response.json())
+        self.assertNotIn('8f2c1a90', response.text)
+
+    def test_without_a_session_is_a_401_for_the_script(self):
+        response = self.client({}).get(self.URL, headers=JSON)
+
+        self.assertEqual(401, response.status_code)
+
+    def test_repository_does_not_exist(self):
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(side_effect=RepositoryDoesNotExist)):
+            response = self.get(self.URL, cookies=login_cookies())
+
+        self.assertEqual(404, response.status_code)
+
+    def test_not_enough_perms(self):
+        with patch.object(RepositoryInterface, 'get',
+                          AsyncMock(side_effect=NotEnoughPerms)):
+            response = self.get(self.URL, cookies=login_cookies())
+
+        self.assertEqual(403, response.status_code)
+
+    def test_a_secrets_server_that_does_not_answer(self):
+        repo = make_repo()
+        repo.get_secrets = AsyncMock(side_effect=ToxicClientException)
+
+        response, _ = self._get(repo)
+
+        self.assertEqual(200, response.status_code)
+        self.assertEqual({'secrets': []}, response.json())
+
+    def test_a_secrets_server_that_is_not_listening(self):
+        repo = make_repo()
+        repo.get_secrets = AsyncMock(side_effect=OSError)
+
+        response, _ = self._get(repo)
+
+        self.assertEqual({'secrets': []}, response.json())
 
 
 class SwitchTest(BaseViewTest):

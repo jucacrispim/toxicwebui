@@ -20,7 +20,7 @@
 from unittest import TestCase
 
 from tests import async_test
-from toxicwebui.ui.forms import read_form
+from toxicwebui.ui.forms import read_form, read_form_lists
 
 
 class FakeRequest:
@@ -75,3 +75,32 @@ class ReadFormTest(TestCase):
         returned = await read_form(request, keep_blank=True)
 
         self.assertEqual({'key': 'GOFLAGS', 'value': ''}, returned)
+
+
+class ReadFormListsTest(TestCase):
+
+    @async_test
+    async def test_repeated_names_are_kept(self):
+        # a form of checkboxes sends the same name once per checked box
+        request = FakeRequest(b'statuses=success&statuses=fail&name=slack')
+
+        returned = await read_form_lists(request)
+
+        self.assertEqual({'statuses': ['success', 'fail'],
+                          'name': ['slack']}, returned)
+
+    @async_test
+    async def test_empty_values_are_kept(self):
+        request = FakeRequest(b'branches=&statuses=')
+
+        returned = await read_form_lists(request)
+
+        self.assertEqual({'branches': [''], 'statuses': ['']}, returned)
+
+    @async_test
+    async def test_empty_body(self):
+        request = FakeRequest(b'')
+
+        returned = await read_form_lists(request)
+
+        self.assertEqual({}, returned)

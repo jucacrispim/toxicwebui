@@ -1,0 +1,15 @@
+{# The tabs of a repository page.
+
+   They are links and not tabs: every page is a document of its own, so the
+   bar only says where the reader is and where else they can go. ``active``
+   is the tab of the page that includes this file. #}
+<ul class="tabs">
+  <li>
+    <a class="tab{% if active == 'general' %} is-active{% endif %}"
+       href="{{ settings_url }}">{{ t('General settings') }}</a>
+  </li>
+  <li>
+    <a class="tab{% if active == 'notifications' %} is-active{% endif %}"
+       href="{{ notifications_url }}">{{ t('Notifications') }}</a>
+  </li>
+</ul>
