@@ -38,6 +38,32 @@ class UtilsDateTimeTest(TestCase):
         self.assertEqual(returned, utils.DTFORMAT)
 
 
+class TimingTest(TestCase):
+
+    def test_timing_start_is_off_by_default(self):
+        with patch.object(utils, '_TIMING', None):
+            self.assertIsNone(utils.timing_start())
+
+    def test_timing_start_with_timing_on(self):
+        with patch.object(utils, '_TIMING', '1'):
+            self.assertIsNotNone(utils.timing_start())
+
+    def test_timing_does_nothing_without_a_mark(self):
+        with patch.object(utils, 'print') as fake_print:
+            utils.timing(None, 'GET /')
+
+        fake_print.assert_not_called()
+
+    def test_timing_writes_the_label_to_stderr(self):
+        with patch.object(utils, 'print') as fake_print:
+            utils.timing(0.0, 'GET /')
+
+        args, kwargs = fake_print.call_args
+        self.assertTrue(args[0].startswith('[timing]'))
+        self.assertIn('GET /', args[0])
+        self.assertEqual(utils.sys.stderr, kwargs['file'])
+
+
 class BuildsetUtilsTest(TestCase):
 
     @async_test
