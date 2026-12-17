@@ -33,7 +33,7 @@ from toxicwebui.ui.templating import STATIC_URL
 from toxicwebui.utils import timing, timing_start
 from toxicwebui.ui.views import (auth, build, locale, manage, repo,
                                  repo_notifications, repo_settings, repos,
-                                 slaves, waterfall)
+                                 settings, slaves, waterfall)
 
 # the pages are documents, so an error is a page too
 ERROR_MESSAGES = {403: 'You are not allowed to see this page.',
@@ -70,6 +70,10 @@ def create_app():
     # segments and would be a repository owned by settings
     app.include_router(manage.router)
     app.include_router(slaves.router)
+    # the pages of the settings of the interface and of the account are two
+    # segments as well, and /settings/ui would be a repository of the owner
+    # settings
+    app.include_router(settings.router)
     # after the locale one: the two segments of /{owner}/{name} match
     # /locale/{code} as well, and the first route wins
     app.include_router(repo.router)

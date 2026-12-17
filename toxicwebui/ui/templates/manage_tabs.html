@@ -12,6 +12,12 @@
     <a class="tab{% if active == 'slaves' %} is-active{% endif %}"
        href="{{ url_for('manage_slaves') }}">{{ t('Manage slaves') }}</a>
   </li>
-  <li><a class="tab" href="#">{{ t('UI settings') }}</a></li>
-  <li><a class="tab" href="#">{{ t('User settings') }}</a></li>
+  <li>
+    <a class="tab{% if active == 'ui' %} is-active{% endif %}"
+       href="{{ url_for('show_ui_settings') }}">{{ t('UI settings') }}</a>
+  </li>
+  <li>
+    <a class="tab{% if active == 'user' %} is-active{% endif %}"
+       href="{{ url_for('show_user_settings') }}">{{ t('User settings') }}</a>
+  </li>
 </ul>

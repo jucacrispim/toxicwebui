@@ -252,3 +252,17 @@ The port must be a number between 1 and 65535.,A porta precisa ser um número en
 The instance id and the region are required with on demand.,O id da instância e a região são obrigatórios com sob demanda.
 The host is required.,O host é obrigatório.
 A slave with this name already exists.,Já existe um escravo com esse nome.
+Language and theme used by the interface.,Idioma e tema usados pela interface.
+The same setting as the button in the topbar. It is stored in this browser and not on the server.,A mesma configuração do botão da barra superior. Ela fica guardada neste navegador e não no servidor.
+Interface,Interface
+Current password,Senha atual
+New password,Senha nova
+Confirm new password,Confirme a nova senha
+The password was changed.,A senha foi alterada.
+The three passwords are required.,As três senhas são obrigatórias.
+The passwords do not match.,As senhas não coincidem.
+The current password is wrong.,A senha atual está errada.
+Unknown language.,Idioma desconhecido.
+Account,Conta
+email,e-mail
+username,usuário

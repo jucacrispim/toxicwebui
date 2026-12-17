@@ -42,6 +42,8 @@ describe('theme.js', function () {
     expect(button().getAttribute('aria-label')).toBe('Switch to light theme');
     // the icon of the button follows the theme
     expect(symbol()).toBe('sun');
+    // the attribute is on the root even though the choice was the system's
+    expect(win.document.documentElement.dataset.theme).toBe('dark');
   });
 
   it('toggles to dark and remembers it', async function () {

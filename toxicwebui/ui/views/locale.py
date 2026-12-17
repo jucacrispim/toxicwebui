@@ -30,7 +30,8 @@ from toxicwebui.ui import i18n
 
 LOCALE_MAX_AGE = 365 * 86400
 
-_CODES = {code for code, _ in i18n.available_locales()}
+# the languages the catalogues have, which are the ones the cookie accepts
+CODES = {code for code, _ in i18n.available_locales()}
 
 router = APIRouter()
 
@@ -47,12 +48,18 @@ def _safe_next(url):
     return url
 
 
-@router.get('/locale/{code}')
-async def set_locale(code: str, next_url: str = Query('/', alias='next')):
-    if code not in _CODES:
-        raise HTTPException(status_code=404, detail='Unknown locale')
+def apply_locale(response, code):
+    """Writes the locale cookie that ``code`` names on ``response``."""
 
-    response = RedirectResponse(_safe_next(next_url), status_code=303)
     response.set_cookie(i18n.LOCALE_COOKIE, code, max_age=LOCALE_MAX_AGE,
                         samesite='lax')
     return response
+
+
+@router.get('/locale/{code}')
+async def set_locale(code: str, next_url: str = Query('/', alias='next')):
+    if code not in CODES:
+        raise HTTPException(status_code=404, detail='Unknown locale')
+
+    response = RedirectResponse(_safe_next(next_url), status_code=303)
+    return apply_locale(response, code)

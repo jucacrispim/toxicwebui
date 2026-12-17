@@ -57,10 +57,10 @@
             {{ user.email }}
           </div>
           {% endif %}
-          <a class="menu-item" href="#">
+          <a class="menu-item" href="{{ url_for('show_user_settings') }}">
             {{ icon('sliders') }} {{ t('User settings') }}
           </a>
-          <a class="menu-item" href="#">
+          <a class="menu-item" href="{{ url_for('show_ui_settings') }}">
             {{ icon('terminal') }} {{ t('UI settings') }}
           </a>
           {% for code, name in locales %}

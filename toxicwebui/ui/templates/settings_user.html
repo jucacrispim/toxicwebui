@@ -1,0 +1,94 @@
+{% extends "base.html" %}
+
+{% block title %}{{ t('User settings') }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<span class="current">{{ t('User settings') }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1>{{ t('User settings') }}</h1>
+        <p class="lead">{{ account.username }} &middot; {{ account.email }}</p>
+      </div>
+
+      {% set active = 'user' %}
+      {% include "manage_tabs.html" %}
+    </div>
+
+    <div class="section-stack">
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ t('Change password') }}</h2>
+        </div>
+
+        <form method="post" action="{{ url_for('save_user_password') }}">
+          <div class="card-body">
+            {% if error %}
+            <p class="field-hint is-bad">{{ icon('alert') }} {{ t(error) }}</p>
+            {% endif %}
+            {% if saved %}
+            <p class="field-hint is-ok">
+              {{ icon('check') }} {{ t('The password was changed.') }}
+            </p>
+            {% endif %}
+
+            <div class="form-grid">
+
+              <div class="field span-2">
+                <label for="current-password">{{ t('Current password') }}</label>
+                <input class="input" type="password" id="current-password"
+                       name="current_password" autocomplete="current-password"
+                       required>
+              </div>
+
+              <div class="field">
+                <label for="new-password">{{ t('New password') }}</label>
+                <input class="input" type="password" id="new-password"
+                       name="new_password" autocomplete="new-password" required>
+              </div>
+
+              <div class="field">
+                <label for="confirm-password">{{ t('Confirm new password') }}</label>
+                <input class="input" type="password" id="confirm-password"
+                       name="confirm_password" autocomplete="new-password"
+                       required>
+              </div>
+
+            </div>
+          </div>
+
+          <div class="form-actions">
+            <a class="btn" href="{{ url_for('list_repos') }}">{{ t('Cancel') }}</a>
+            <button class="btn btn-primary" type="submit">
+              {{ t('Change password') }}
+            </button>
+          </div>
+        </form>
+      </section>
+
+      <section class="card">
+        <div class="card-head">
+          <h2>{{ t('Account') }}</h2>
+        </div>
+        <div class="card-body">
+          <dl class="kv">
+            <dt>{{ t('email') }}</dt>
+            <dd>{{ account.email }}</dd>
+            <dt>{{ t('username') }}</dt>
+            <dd>{{ account.username }}</dd>
+          </dl>
+        </div>
+      </section>
+
+    </div>
+  </div>
+</main>
+{% endblock %}

@@ -62,6 +62,9 @@
     document.startViewTransition(function () { apply(next); });
   }
 
+  // the attribute is always on the root, even when the value came from the
+  // system: the css keys on it and the scripts read it to know the theme
+  root.dataset.theme = current();
   sync(current());
 
   document.addEventListener('click', function (ev) {
