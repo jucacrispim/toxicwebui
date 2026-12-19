@@ -92,6 +92,7 @@
       win.TOXIC_STATUS = options.status || STATUS;
       win.matchMedia = function () { return { matches: false }; };
       win.localStorage.clear();
+      win.sessionStorage.clear();
       win.document.body.innerHTML = options.html || '';
 
       if (options.before) { options.before(win); }

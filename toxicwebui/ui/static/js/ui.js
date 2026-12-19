@@ -139,7 +139,7 @@
 
     clearTimeout(progressTimer);
     bar.className = 'nav-progress';
-    bar.style.width = '0';
+    bar.style.width = '0%';
     // force the layout before the width changes, otherwise the browser
     // coalesces the two values and the bar jumps to the end
     void bar.offsetWidth;
@@ -160,7 +160,7 @@
     progressTimer = setTimeout(function () {
       if (!bar.classList.contains('is-done')) { return; }
       bar.classList.remove('is-done');
-      bar.style.width = '0';
+      bar.style.width = '0%';
     }, 400);
   }
 

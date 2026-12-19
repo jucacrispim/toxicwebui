@@ -135,7 +135,7 @@ describe('ui.js', function () {
         return !bar.classList.contains('is-done');
       }, 1000);
 
-      expect(bar.style.width).toBe('0');
+      expect(bar.style.width).toBe('0%');
     });
 
     it('does not create the bar when there is nothing running',
