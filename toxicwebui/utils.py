@@ -20,7 +20,6 @@
 import os
 import sys
 import time
-from http.cookies import Morsel
 
 from toxiccommon.interfaces import BuilderInterface
 from toxiccommon.utils import get_hole_client_settings
@@ -91,25 +90,3 @@ async def get_builders_for_buildsets(user, buildsets):
             build.builder = builders_dict[build.builder.id]
 
     return sorted(builders, key=lambda b: b.name)
-
-
-def get_defaulte_locale_morsel():
-    """Returns a :class:`~http.cookies.Morsel` instance with
-    `en_US` as its value.
-    """
-
-    locale_str = 'en_US'
-    m = Morsel()
-    m.set('locale', locale_str, locale_str)
-    return m
-
-
-def get_default_timezone_morsel():
-    """Returns a :class:`~http.cookies.Morsel` instance with
-    `UTC` as its value.
-    """
-
-    tzname = 'UTC'
-    m = Morsel()
-    m.set('locale', tzname, tzname)
-    return m
