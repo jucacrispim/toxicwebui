@@ -22,8 +22,6 @@ import json
 from types import SimpleNamespace
 from unittest import TestCase
 
-from tornado.web import create_signed_value, decode_signed_value
-
 from toxicwebui.ui import session
 from toxicwebui.ui.config import get_cookie_secret
 
@@ -48,21 +46,6 @@ class SessionTest(TestCase):
         expected = self.payload
         returned = session.encode_user(User())
         self.assertEqual(expected, returned)
-
-    def test_tornado_reads_our_cookie(self):
-        value = session.encode(self.payload, SECRET)
-
-        returned = decode_signed_value(SECRET, session.COOKIE_NAME, value)
-
-        self.assertEqual(self.payload, returned)
-
-    def test_we_read_tornados_cookie(self):
-        value = create_signed_value(SECRET, session.COOKIE_NAME,
-                                    self.payload).decode()
-
-        returned = session.decode(value, SECRET)
-
-        self.assertEqual(self.payload, returned)
 
     def test_tampered_cookie(self):
         value = session.encode(self.payload, SECRET)

@@ -25,9 +25,7 @@ browser at each ``SpecRunner.html``. Serving the root is what lets the page
 reach ``toxicwebui/ui/static/js``: the sources live outside ``tests/``, and
 a server started at ``tests/js`` cannot see them.
 
-Two shapes of result are read, because the two suites carry different
-bundles: the new one records ``window.__toxicResults`` in ``reporter.js``,
-the old one has the ``jsApiReporter`` that jasmine 4 installs by itself.
+The suite records ``window.__toxicResults`` in ``reporter.js``.
 
     ./scripts/run_js_tests.py
     ./scripts/run_js_tests.py --suite tests/js/SpecRunner.html
@@ -46,7 +44,7 @@ from selenium import webdriver
 
 ROOT = Path(__file__).resolve().parents[1]
 
-SUITES = ('tests/js-unit/SpecRunner.html', 'tests/js/SpecRunner.html')
+SUITES = ('tests/js/SpecRunner.html',)
 
 POLL_INTERVAL = 0.5
 TIMEOUT = 120
@@ -55,8 +53,6 @@ READ_RESULTS = """
 var found = null;
 if (window.__toxicResults) {
   found = window.__toxicResults;
-} else if (window.jsApiReporter && window.jsApiReporter.finished) {
-  found = {done: true, specs: window.jsApiReporter.specs()};
 }
 return found || null;
 """

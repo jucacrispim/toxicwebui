@@ -10,7 +10,6 @@ from unittest.mock import (_is_list, _callable, _instance_callable,
 
 from . import ports
 from toxicwebui import create_settings
-from toxicwebui.tornado_cmds import SettingsPatcher
 
 
 TEST_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),
@@ -22,7 +21,6 @@ ports.setup()
 
 os.environ['TOXICWEBUI_SETTINGS'] = os.path.join(
     TEST_DATA_DIR, 'toxicwebui.conf')
-os.environ['PYROCUMULUS_SETTINGS_MODULE'] = 'testdata.toxicwebui'
 
 create_settings()
 
@@ -32,14 +30,6 @@ loop = asyncio.new_event_loop()
 # hooks. Otherwise we get "Cannot use AsyncMongoClient in different event
 # loop".
 asyncio.set_event_loop(loop)
-
-
-def patch():
-    from toxicwebui import settings
-    SettingsPatcher().patch_pyro_settings(settings)
-
-
-patch()
 
 
 def async_test(f):

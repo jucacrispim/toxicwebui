@@ -1,9 +1,8 @@
 #!/bin/sh
-# The selenium suite of the new ui.
+# The selenium suite of the ui.
 #
-# The steps of this suite look for the markup of the FastAPI templates, so
-# it runs apart from tests/behave, which drives the Tornado pages. Both need
-# a display, so this wraps behave in Xvfb the same way.
+# The steps look for the markup of the FastAPI templates. The browser needs
+# a display, so this wraps behave in Xvfb.
 
 export DISPLAY=:99
 Xvfb :99  -ac -screen 0, 1368x768x24 &

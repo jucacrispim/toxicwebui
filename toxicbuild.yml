@@ -56,10 +56,6 @@ builders:
       - name: Setup staging venvs
         command: ./scripts/create_staging_envs.sh
 
-      - name: Run selenium tests
-        command: ./scripts/run_selenium_tests.sh
-        warning_on_fail: true
-
       - name: Run ui selenium tests
         command: ./scripts/run_ui_selenium_tests.sh
         warning_on_fail: true

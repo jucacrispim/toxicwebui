@@ -20,8 +20,8 @@ Config values
 * ``WEBUI_PORT`` - The port for the new ui to listen. Defaults to `8889`.
   Environment variable: ``WEBUI_PORT``
 
-* ``TORNADO_PORT`` - The port for the old Tornado ui to listen. Defaults
-  to `8888`. Environment variable: ``TORNADO_PORT``
+* ``TORNADO_PORT`` - Fallback port for confs that came before ``WEBUI_PORT``.
+  Defaults to `8888`. Environment variable: ``TORNADO_PORT``
 
 * ``HOLE_HOST`` - Toxicmaster hole server
   Environment variable: ``HOLE_HOST``

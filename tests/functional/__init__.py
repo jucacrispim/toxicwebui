@@ -4,14 +4,10 @@ import os
 import socket
 import sys
 import time
-import tornado
-from unittest import TestCase
 
-import bcrypt
-from pyrocumulus.auth import AccessToken
 from mongomotor import connect
 
-from toxiccore.utils import bcrypt_string, log
+from toxiccore.utils import log
 from toxicwebui import create_settings as create_settings_ui
 
 from tests import TEST_DATA_DIR
@@ -335,40 +331,6 @@ def stop_notifications():
     os.system(' '.join(cmd))
 
 
-def start_webui(sleep=0.5):
-    """Starts a toxicwebui instance in a new process for tests"""
-
-    conf = os.path.join(TEST_DATA_DIR, 'toxicwebui.conf')
-
-    pidfile = pidfile_for('toxicwebui', ports.PORTS['ui'])
-    cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
-           _get_webui_python(), '-m', 'toxicwebui.tornado_cmds',
-           'start', TEST_DATA_DIR, '--daemonize',
-           '--pidfile', pidfile, '--loglevel', 'debug']
-
-    if conf:
-        cmd += ['-c', conf]
-
-    os.system(' '.join(cmd))
-
-
-def stop_webui():
-    """Stops a toxicwebui instance"""
-
-    conf = os.path.join(TEST_DATA_DIR, 'toxicwebui.conf')
-
-    pidfile = pidfile_for('toxicwebui', ports.PORTS['ui'])
-    cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
-           _get_webui_python(), '-m', 'toxicwebui.tornado_cmds',
-           'stop', TEST_DATA_DIR,
-           '--pidfile', pidfile]
-
-    if conf:
-        cmd += ['-c', conf]
-
-    os.system(' '.join(cmd))
-
-
 def start_customwebserver():
     """Start the custom web server for tests """
 
@@ -410,80 +372,3 @@ def stop_all():
     stop_master()
     stop_notifications()
     stop_slave()
-
-
-class BaseFunctionalTest(TestCase):
-
-    """An AsyncTestCase that starts a master and a slave process on
-    setUpClass and stops it on tearDownClass"""
-
-    @classmethod
-    def start_slave(cls):
-        start_slave()
-
-    @classmethod
-    def stop_slave(cls):
-        stop_slave()
-
-    @classmethod
-    def start_master(cls):
-        start_master()
-
-    @classmethod
-    def stop_master(cls):
-        stop_master()
-
-    @classmethod
-    def start_custom(cls):
-        start_customwebserver()
-
-    @classmethod
-    def stop_custom(cls):
-        stop_customwebserver()
-
-    @classmethod
-    def start_poller(cls):
-        start_poller()
-
-    @classmethod
-    def stop_poller(cls):
-        stop_poller()
-
-    @classmethod
-    def start_notifications(cls):
-        start_notifications()
-
-    @classmethod
-    def stop_notifications(cls):
-        stop_notifications()
-
-    @classmethod
-    def setUpClass(cls):
-        super().setUpClass()
-        cls.start_slave()
-        cls.start_poller()
-        cls.start_master()
-        cls.start_notifications()
-        start_customwebserver()
-        time.sleep(0.1)
-
-    @classmethod
-    def tearDownClass(cls):
-        super().tearDownClass()
-        stop_customwebserver()
-        cls.stop_poller()
-        cls.stop_master()
-        cls.stop_notifications()
-        cls.stop_slave()
-
-    def get_new_ioloop(self):
-        return tornado.ioloop.IOLoop.instance()
-
-
-async def create_output_access_token():
-    from toxicwebui import settings
-
-    real_token = bcrypt_string(settings.ACCESS_TOKEN_BASE, bcrypt.gensalt(8))
-    token = AccessToken(token_id=settings.ACCESS_TOKEN_ID,
-                        token=real_token)
-    await token.save()

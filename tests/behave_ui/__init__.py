@@ -1,9 +1,5 @@
 # -*- coding: utf-8 -*-
-# package with the behave tests of the new ui
-#
-# The suite runs beside the old one and shares nothing but the browser: the
-# steps of tests/behave reach for the markup of the Tornado templates, and
-# that markup is going away.
+# package with the behave tests of the ui
 
 from tests.browser import SeleniumBrowser, SeleniumBrowserException  # noqa
 from tests.browser import take_screenshot  # noqa

@@ -18,8 +18,7 @@
 
 """The command line of the web ui.
 
-``toxicwebui start`` runs the FastAPI ui. The old Tornado ui lives in
-``toxicwebui.tornado_cmds``.
+``toxicwebui start`` runs the FastAPI ui.
 """
 
 import importlib.resources
