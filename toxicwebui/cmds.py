@@ -48,7 +48,8 @@ def start(workdir, daemonize=False, stdout=LOGFILE, stderr=LOGFILE,
     :param --daemonize: Run as daemon. Defaults to False
     :param --stdout: stdout path. Defaults to ./toxicui.log
     :param --stderr: stderr path. Defaults to ./toxicui.log
-    :param --pidfile: pid file for the process.
+    :param --pidfile: pid file for the process. Only written when
+      running as daemon.
     :param --loglevel: Level for logging messages. Defaults to `info`.
     :param -c, --conffile: path to config file. It must be relative
       to the workdir. Defaults to None. If not conffile, will look
@@ -72,8 +73,6 @@ def start(workdir, daemonize=False, stdout=LOGFILE, stderr=LOGFILE,
 
         if daemonize:
             _daemonize(stdout, stderr, pidfile)
-        else:
-            _write_pidfile(pidfile)
 
         try:
             import uvicorn
@@ -83,7 +82,7 @@ def start(workdir, daemonize=False, stdout=LOGFILE, stderr=LOGFILE,
             uvicorn.run(create_app(), host=host, port=port,
                         log_level=loglevel)
         finally:
-            if os.path.exists(pidfile):
+            if daemonize and os.path.exists(pidfile):
                 os.remove(pidfile)
 
 

@@ -183,7 +183,7 @@ class StartTest(TestCase):
 
         self.assertEqual(9005, self.uvicorn.run.call_args[1]['port'])
 
-    def test_start_writes_and_removes_the_pidfile(self):
+    def test_start_not_daemonized_does_not_touch_the_pidfile(self):
         seen = []
         self.uvicorn.run.side_effect = lambda *a, **kw: seen.append(
             os.path.exists(os.path.join(self.workdir.name,
@@ -191,7 +191,7 @@ class StartTest(TestCase):
 
         self._run()
 
-        self.assertEqual([True], seen)
+        self.assertEqual([False], seen)
         self.assertFalse(
             os.path.exists(os.path.join(self.workdir.name,
                                         'toxicui-9001.pid')))
