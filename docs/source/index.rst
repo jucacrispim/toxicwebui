@@ -43,6 +43,12 @@ When the configuration is done you can run the server with:
 
    $ toxicwebui start ~/webui-env
 
+The old Tornado ui is still available from the same environment:
+
+.. code-block:: sh
+
+   $ python -m toxicwebui.tornado_cmds start ~/webui-env
+
 
 For all options for the toxicwebui command execute
 

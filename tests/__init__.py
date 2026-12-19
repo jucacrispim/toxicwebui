@@ -10,7 +10,7 @@ from unittest.mock import (_is_list, _callable, _instance_callable,
 
 from . import ports
 from toxicwebui import create_settings
-from toxicwebui.cmds import SettingsPatcher
+from toxicwebui.tornado_cmds import SettingsPatcher
 
 
 TEST_DATA_DIR = os.path.join(os.path.dirname(os.path.abspath(__file__)),

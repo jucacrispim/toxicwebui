@@ -340,11 +340,10 @@ def start_webui(sleep=0.5):
 
     conf = os.path.join(TEST_DATA_DIR, 'toxicwebui.conf')
 
-    cmd = os.path.join(SOURCE_DIR, 'toxicwebui', 'cmds.py')
     pidfile = pidfile_for('toxicwebui', ports.PORTS['ui'])
     cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
-           _get_webui_python(),
-           cmd, 'start', TEST_DATA_DIR, '--daemonize',
+           _get_webui_python(), '-m', 'toxicwebui.tornado_cmds',
+           'start', TEST_DATA_DIR, '--daemonize',
            '--pidfile', pidfile, '--loglevel', 'debug']
 
     if conf:
@@ -358,11 +357,10 @@ def stop_webui():
 
     conf = os.path.join(TEST_DATA_DIR, 'toxicwebui.conf')
 
-    cmd = os.path.join(SOURCE_DIR, 'toxicwebui', 'cmds.py')
     pidfile = pidfile_for('toxicwebui', ports.PORTS['ui'])
     cmd = ['export', 'PYTHONPATH="{}"'.format(SOURCE_DIR), '&&',
-           _get_webui_python(),
-           cmd, 'stop', TEST_DATA_DIR,
+           _get_webui_python(), '-m', 'toxicwebui.tornado_cmds',
+           'stop', TEST_DATA_DIR,
            '--pidfile', pidfile]
 
     if conf:

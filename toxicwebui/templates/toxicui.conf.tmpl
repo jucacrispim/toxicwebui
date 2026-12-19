@@ -25,8 +25,13 @@ if AMQP_VIRTUALHOST:
 if AMQP_PASSWORD:
     RABBITMQ_CONNECTION['password'] = AMQP_PASSWORD
 
-# pyrocumulus/tornado settings
-TORNADO_PORT = int(os.environ.get('WEBUI_PORT', 8888))
+# port of the new ui
+WEBUI_PORT = int(os.environ.get('WEBUI_PORT', 8889))
+
+# pyrocumulus/tornado settings. The old ui keeps its own port, so both can
+# run side by side from the same conf.
+TORNADO_PORT = int(os.environ.get('TORNADO_PORT',
+                                  os.environ.get('WEBUI_PORT', 8888)))
 TORNADO_OPTS = {
     'cookie_secret': os.environ.get('COOKIE_SECRET', '{{COOKIE_SECRET}}')
 }

@@ -349,7 +349,7 @@
 
   (defvar toxic:--start-webui-cmd nil)
   (setq toxic:--start-webui-cmd
-    (format "python ./toxicwebui/cmds.py start %s --loglevel=%s"
+    (format "python -m toxicwebui.tornado_cmds start %s --loglevel=%s"
 	    toxic:--webui-path toxic:loglevel))
 
   (defvar toxic:--webui-buffer-name "webui")
