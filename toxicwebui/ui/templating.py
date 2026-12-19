@@ -33,7 +33,7 @@ import os
 from pathlib import Path
 
 from fastapi.templating import Jinja2Templates
-from jinja2 import FileSystemLoader
+from jinja2 import FileSystemLoader, pass_context
 from markupsafe import Markup
 
 from toxicwebui.ui import i18n, session
@@ -157,10 +157,24 @@ def static_dirs():
     return _lookup_paths('STATIC_DIRS', STATIC_DIR)
 
 
+@pass_context
+def url_for(context, name, /, **path_params):
+    """Returns the url of a route without the scheme.
+
+    The ui runs behind a proxy that ends the tls, so the request arrives as
+    http and the full url would point the browser at http. Without the scheme
+    the browser copies the one of the page.
+    """
+
+    request = context['request']
+    return request.url_for(name, **path_params).replace(scheme='')
+
+
 def build(dirs):
     """Returns the Jinja environment that looks templates up in ``dirs``."""
 
     env = Jinja2Templates(directory=[str(d) for d in dirs])
+    env.env.globals['url_for'] = url_for
     env.env.filters['transition_name'] = transition_name
     env.env.globals['icon'] = icon
     env.env.globals['static_url'] = STATIC_URL

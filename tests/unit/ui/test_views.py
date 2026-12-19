@@ -258,6 +258,15 @@ class LocaleTest(BaseViewTest):
 
 class StaticTest(BaseViewTest):
 
+    def test_urls_have_no_scheme(self):
+        # the tls ends at the proxy, so a full url would be http and the
+        # browser would block the css, js and fonts as mixed content
+        response = self.get('/login')
+
+        self.assertIn('href="//testserver/static/style.css"', response.text)
+        self.assertNotIn('http://testserver/static', response.text)
+        self.assertIn('href="//testserver/login"', response.text)
+
     def test_css(self):
         response = self.get('/static/style.css')
 
