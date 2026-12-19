@@ -281,6 +281,50 @@ describe('waterfall.js', function () {
         .toBe('4m 5s');
     });
 
+    it('counts the duration of a running build from its start', function () {
+      var b = build('b1', 'running', '');
+      b.started = '0 12 07 03:00:00 2026 +0000';
+      win.TOXIC.addBuildset(buildset({ id: 'bs2', builds: [b] }));
+
+      var span = win.document.querySelector(
+        'tr[data-buildset="bs2"] .wf-build-time');
+
+      expect(span.dataset.since).toBe('1796612400');
+      expect(span.textContent).toMatch(/^\d+[hms]/);
+    });
+
+    it('counts the duration of a running step from its start', function () {
+      win.TOXIC.addBuildset(buildset({
+        id: 'bs2',
+        builds: [{ builder: { id: 'b1' }, status: 'running',
+                   total_time: '', number: 163, uuid: 'bu2',
+                   steps: [{ name: 'Deploy', status: 'running', uuid: 's9',
+                             total_time: '',
+                             started: '0 12 07 03:00:00 2026 +0000' }] }]
+      }));
+
+      var span = win.document.querySelector('[data-step="s9"] .wf-step-time');
+
+      expect(span.dataset.since).toBe('1796612400');
+      expect(span.textContent).toMatch(/^\d+[hms]/);
+    });
+
+    it('writes the duration of the build in its block', function () {
+      expect(row().querySelector('.wf-build-time').textContent)
+        .toBe('1m 20s');
+    });
+
+    it('leaves a running build without a duration', function () {
+      win.TOXIC.addBuildset(buildset({
+        id: 'bs2',
+        builds: [build('b1', 'running', '')]
+      }));
+
+      var head = win.document.querySelector(
+        'tr[data-buildset="bs2"] .wf-build');
+      expect(head.querySelector('.wf-build-time')).toBeNull();
+    });
+
     it('leaves a running step without a duration', function () {
       // total_time is empty until the step ends, and an empty node would
       // leave a gap between the name and the status
@@ -310,7 +354,9 @@ describe('waterfall.js', function () {
                                total_time: '0:00:42' });
 
          var node = win.document.querySelector('[data-step="s9"]');
-         expect(node.querySelector('.wf-step-time').textContent).toBe('42s');
+         var time = node.querySelector('.wf-step-time');
+         expect(time.textContent).toBe('42s');
+         expect(time.dataset.since).toBeUndefined();
          expect(node.querySelector('.wf-step-status').textContent)
            .toBe('passing');
        });

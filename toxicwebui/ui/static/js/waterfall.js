@@ -86,15 +86,27 @@
     if (build.number) { title += ' #' + build.number; }
 
     head.appendChild(el('span', 'wf-build-title', title));
+    var time = timeSpan('wf-build-time', build.total_time, build.started);
+    if (time) { head.appendChild(time); }
     head.appendChild(el('span', 'wf-build-status', info[2]));
     return head;
   }
 
-  // a step that is still running has no duration, so the node only exists
-  // when there is a time to show
+  // a step that is still running with no start has no time to show, so the
+  // node only exists when there is one. A running one carries its start and
+  // the tick of the page counts it, the same way the buildset does
+  function timeSpan(className, totalTime, started) {
+    var since = totalTime ? '' : epochOf(started);
+    var text = since ? elapsed(since) : formatDuration(totalTime);
+    if (!text) { return null; }
+
+    var span = el('span', className, text);
+    if (since) { span.dataset.since = since; }
+    return span;
+  }
+
   function timeNode(step) {
-    var text = formatDuration(step.total_time);
-    return text ? el('span', 'wf-step-time', text) : null;
+    return timeSpan('wf-step-time', step.total_time, step.started);
   }
 
   function stepBlock(step) {
@@ -345,12 +357,13 @@
     var label = node.querySelector('.wf-step-status');
     if (label) { label.textContent = info[2]; }
 
-    // a block drawn while the step was running has no duration yet, so the
-    // node is created on the event that ends it
+    // the block drawn while the step was running counts its time, and the
+    // event that ends it brings the fixed one. Replacing the node also drops
+    // the data-since, which would keep the tick counting it
     var time = timeNode(step);
     var drawn = node.querySelector('.wf-step-time');
     if (time && drawn) {
-      drawn.textContent = time.textContent;
+      drawn.replaceWith(time);
     } else if (time && label) {
       node.insertBefore(time, label);
     }
@@ -370,11 +383,12 @@
   // the duration of a buildset that is still running counts here, so the
   // number moves without one request per second
   function tick() {
-    document.querySelectorAll('.wf-duration[data-since]').forEach(
-      function (span) {
-        var node = span.querySelector('.wf-time');
-        if (node) { node.textContent = elapsed(span.dataset.since); }
-      });
+    var selector = '.wf-duration[data-since], ' +
+      '.wf-build-time[data-since], .wf-step-time[data-since]';
+    document.querySelectorAll(selector).forEach(function (span) {
+      var node = span.querySelector('.wf-time') || span;
+      node.textContent = elapsed(span.dataset.since);
+    });
   }
 
   setInterval(tick, 1000);

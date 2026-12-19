@@ -1190,7 +1190,8 @@ a.wf-build:hover {
 /* the row is space-between, so with three children the name, the time and
    the status would spread across it. The auto margin takes the free space,
    which keeps the time and the status together on the right */
-.wf-step-time {
+.wf-step-time,
+.wf-build-time {
   flex-shrink: 0;
   margin-left: auto;
   opacity: 0.7;

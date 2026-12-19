@@ -44,16 +44,16 @@ def make_builder(name='build', builder_id='b1'):
 
 
 def make_build(builder, status='success', total_time='0:01:20', number=1,
-               uuid='bd1', steps=None):
+               uuid='bd1', steps=None, started=None):
     return SimpleNamespace(builder=builder, status=status,
                            total_time=total_time, number=number, uuid=uuid,
-                           steps=steps or [])
+                           steps=steps or [], started=started)
 
 
 def make_step(name='Linter checks', status='success', uuid='st1',
-              total_time='0:00:12'):
+              total_time='0:00:12', started=None):
     return SimpleNamespace(name=name, status=status, uuid=uuid,
-                           total_time=total_time)
+                           total_time=total_time, started=started)
 
 
 def make_buildset(buildset_id='bs1', title='Fix the symlink escape',
@@ -359,6 +359,50 @@ class WaterfallTest(BaseViewTest):
         response = self._fetch(make_waterfall([buildset], [builder]))
 
         self.assertNotIn('wf-step-time', response.text)
+
+    def test_the_build_block_shows_its_duration(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder,
+                                                    total_time='0:01:20')])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="wf-build-time">1m 20s', response.text)
+
+    def test_a_running_build_has_no_duration_yet(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'running', '')])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertNotIn('wf-build-time', response.text)
+
+    def test_a_running_build_carries_its_start(self):
+        started = datetime.datetime(2026, 12, 6, 11, 0, 0)
+        expected = int(started.replace(
+            tzinfo=datetime.timezone.utc).timestamp())
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'running', '',
+                                                    started=started)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="wf-build-time"', response.text)
+        self.assertIn('data-since="{}"'.format(expected), response.text)
+
+    def test_a_running_step_carries_its_start(self):
+        started = datetime.datetime(2026, 12, 6, 11, 0, 0)
+        expected = int(started.replace(
+            tzinfo=datetime.timezone.utc).timestamp())
+        builder = make_builder()
+        steps = [make_step('Linter checks', 'running', 'st1', '',
+                           started=started)]
+        buildset = make_buildset(builds=[make_build(builder, steps=steps)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="wf-step-time"', response.text)
+        self.assertIn('data-since="{}"'.format(expected), response.text)
 
     def test_the_square_keeps_its_own_wrapper(self):
         # the small screen shows the square, and it lives in a wrapper so the
@@ -792,7 +836,7 @@ class LayoutTest(TestCase):
     def test_the_step_duration_keeps_to_the_right(self):
         # the row is space-between and has three children now, so the free
         # space goes to the auto margin instead of between them
-        self.assertIn('.wf-step-time {\n  flex-shrink: 0;\n'
+        self.assertIn('.wf-step-time,\n.wf-build-time {\n  flex-shrink: 0;\n'
                       '  margin-left: auto;', self.css)
 
     def test_the_blocks_start_at_the_top_of_the_cell(self):
@@ -902,7 +946,7 @@ class HelpersTest(TestCase):
         self.assertEqual('bd1', returned['build_uuid'])
         self.assertEqual([{'name': 'Linter checks', 'uuid': 'st1',
                            'css': 'success', 'label': 'passing',
-                           'duration': '12s'}],
+                           'duration': '12s', 'since': None}],
                          returned['steps'])
 
     def test_a_status_with_no_colour_still_paints_its_block(self):

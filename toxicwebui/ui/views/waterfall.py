@@ -54,9 +54,8 @@ def _step(step):
             'uuid': str(getattr(step, 'uuid', '') or ''),
             'css': css_status,
             'label': label,
-            # empty while the step runs, so the block shows no time yet
-            'duration': utils.format_duration(
-                getattr(step, 'total_time', None))}
+            'duration': utils.duration_text(step),
+            'since': utils.running_since(step)}
 
 
 def _builder_status(buildsets, builder):
@@ -112,6 +111,8 @@ def _square(build):
             'block_css': block_css,
             'number': getattr(build, 'number', '') or '',
             'build_uuid': str(getattr(build, 'uuid', '') or ''),
+            'duration': utils.duration_text(build),
+            'since': utils.running_since(build),
             'steps': [_step(s) for s in getattr(build, 'steps', None) or []]}
 
 
