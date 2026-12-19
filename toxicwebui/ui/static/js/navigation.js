@@ -26,6 +26,9 @@
   // the first visit, so every status on it is the one of that instant
   window.addEventListener('pageshow', function (ev) {
     if (ev.persisted) {
+      if (window.TOXIC && window.TOXIC.progressDone) {
+        window.TOXIC.progressDone();
+      }
       location.reload();
     }
   });
@@ -106,7 +109,19 @@
     }
   }
 
+  function progressDone() {
+    if (window.TOXIC && window.TOXIC.progressDone) {
+      window.TOXIC.progressDone();
+    }
+  }
+
   function go(url, push) {
+    // the click was prevented by the listener of this file, so the bar of
+    // ui.js did not start on its own
+    if (window.TOXIC && window.TOXIC.progressStart) {
+      window.TOXIC.progressStart();
+    }
+
     return load(url).then(function (html) {
       // the cache is good for the hover that comes before the click and for
       // nothing else: kept, it serves the status a page had on the first visit
@@ -118,6 +133,7 @@
 
       if (running) {
         swap(html);
+        progressDone();
         return null;
       }
       running = true;
@@ -126,10 +142,12 @@
         swap(html);
       }).finished.catch(function () {}).then(function () {
         running = false;
+        progressDone();
       });
     }).catch(function () {
       cache.delete(url);
-      // any failure here means the shim is worse than the real navigation
+      // any failure here means the shim is worse than the real navigation.
+      // The bar keeps running: the browser is loading the page now
       location.href = url;
     });
   }

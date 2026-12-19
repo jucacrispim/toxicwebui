@@ -92,6 +92,140 @@
     return Math.floor((local - offset) / 1000);
   }
 
+  // the bar on the top edge that says a page is still coming. Created once
+  // on the root element, because a navigation through the shim swaps the
+  // body and the bar has to survive it
+  var progress = null;
+  var progressTimer = null;
+
+  // the mark a page leaves for the document that replaces it. A navigation
+  // that swaps the document takes the bar away with the old page, so the new
+  // document reads the mark and finishes a bar of its own
+  var PROGRESS_MARK = 'toxic-nav-progress';
+
+  function markNavigation() {
+    try {
+      sessionStorage.setItem(PROGRESS_MARK, '1');
+    } catch (err) { /* no storage: the bar just vanishes */ }
+  }
+
+  function consumeMark() {
+    try {
+      if (sessionStorage.getItem(PROGRESS_MARK) !== '1') { return false; }
+      sessionStorage.removeItem(PROGRESS_MARK);
+      return true;
+    } catch (err) {
+      return false;
+    }
+  }
+
+  function clearMark() {
+    try {
+      sessionStorage.removeItem(PROGRESS_MARK);
+    } catch (err) { /* no storage: nothing to clear */ }
+  }
+
+  function progressNode() {
+    if (!progress) {
+      progress = el('div', 'nav-progress');
+      progress.setAttribute('aria-hidden', 'true');
+      document.documentElement.appendChild(progress);
+    }
+    return progress;
+  }
+
+  function progressStart() {
+    var bar = progressNode();
+
+    clearTimeout(progressTimer);
+    bar.className = 'nav-progress';
+    bar.style.width = '0';
+    // force the layout before the width changes, otherwise the browser
+    // coalesces the two values and the bar jumps to the end
+    void bar.offsetWidth;
+    bar.classList.add('is-running');
+    bar.style.width = '80%';
+    markNavigation();
+  }
+
+  function progressDone() {
+    if (!progress || !progress.classList.contains('is-running')) { return; }
+    var bar = progress;
+
+    clearMark();
+    clearTimeout(progressTimer);
+    bar.classList.remove('is-running');
+    bar.classList.add('is-done');
+    bar.style.width = '100%';
+    progressTimer = setTimeout(function () {
+      if (!bar.classList.contains('is-done')) { return; }
+      bar.classList.remove('is-done');
+      bar.style.width = '0';
+    }, 400);
+  }
+
+  // the listener is on window so it runs after the handlers of the document:
+  // a click that something else already prevented is not a navigation
+  function navigationTarget(node, ev) {
+    if (ev.defaultPrevented) { return null; }
+    if (ev.type === 'click') {
+      if (ev.button !== 0) { return null; }
+      if (ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+        return null;
+      }
+      if (node.target && node.target !== '_self') { return null; }
+      if (node.hasAttribute('download') || node.dataset.noroute) {
+        return null;
+      }
+      var url = new URL(node.href, location.href);
+      if (url.origin !== location.origin) { return null; }
+      if (url.pathname.startsWith('/static/')) { return null; }
+      if (url.pathname === location.pathname &&
+          url.search === location.search) { return null; }
+      return url;
+    }
+
+    if (node.dataset.remote) { return null; }
+    if (node.target && node.target !== '_self') { return null; }
+    var action = new URL(node.action || location.href, location.href);
+    if (action.origin !== location.origin) { return null; }
+    if (action.pathname.startsWith('/static/')) { return null; }
+    return action;
+  }
+
+  window.addEventListener('click', function (ev) {
+    var link = ev.target.closest && ev.target.closest('a[href]');
+    if (link && navigationTarget(link, ev)) { progressStart(); }
+  });
+
+  window.addEventListener('submit', function (ev) {
+    if (navigationTarget(ev.target, ev)) { progressStart(); }
+  });
+
+  // the document that arrives after a navigation finishes the bar of the one
+  // that left. Without this the bar disappears at a partial width, because
+  // the document that was growing it is gone
+  function finishOnArrival(ev) {
+    if (!consumeMark()) { return; }
+
+    var bar = progressNode();
+    bar.style.width = '80%';
+    bar.classList.add('is-running');
+
+    var done = function () { progressDone(); };
+    if (ev && ev.viewTransition && ev.viewTransition.finished) {
+      ev.viewTransition.finished.then(done, done);
+    } else {
+      done();
+    }
+  }
+
+  // pagereveal is what the cross document view transition fires before the
+  // new snapshot. load is the fallback for a navigation that had no
+  // transition at all. Whichever comes first consumes the mark
+  window.addEventListener('pagereveal', finishOnArrival);
+  window.addEventListener('load', finishOnArrival);
+
   // the sockets of the page. A navigation of the shim swaps the body without
   // a load, so the socket of the page that is leaving has to be closed by
   // hand, and it must not reload the document that is already going away
@@ -171,6 +305,8 @@
     formatDuration: formatDuration,
     epochOf: epochOf,
     watchStream: watchStream,
-    leave: leave
+    leave: leave,
+    progressStart: progressStart,
+    progressDone: progressDone
   };
 })();

@@ -302,6 +302,36 @@ code {
 
 /* main --------------------------------------------------------------- */
 
+/* the bar on the top edge of the page that says the page is still coming.
+   It sits above the topbar. It lives on
+   the root element, so a navigation through the shim does not swap it away.
+   The width is written by ui.js: the classes here are the transitions */
+.nav-progress {
+  position: fixed;
+  top: 0;
+  left: 0;
+  z-index: 60;
+  width: 0;
+  height: 3px;
+  background: var(--link);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.nav-progress.is-running {
+  opacity: 1;
+  transition: width 8s cubic-bezier(0.08, 0.6, 0.1, 1);
+}
+
+.nav-progress.is-done {
+  opacity: 1;
+  transition: width 0.2s ease-out, opacity 0.3s ease-out 0.15s;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .nav-progress.is-running { transition: none; }
+}
+
 .main {
   grid-area: main;
   position: relative;

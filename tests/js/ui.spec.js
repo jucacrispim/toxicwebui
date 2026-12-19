@@ -61,6 +61,148 @@ describe('ui.js', function () {
     });
   });
 
+  describe('nav progress', function () {
+    function clickLink(path, init) {
+      var link = win.document.createElement('a');
+      link.href = path;
+      win.document.body.appendChild(link);
+      // registered after the listener of ui.js, so the bar starts and the
+      // default action of the click is stopped before the frame navigates
+      win.addEventListener('click', function (ev) { ev.preventDefault(); });
+      link.dispatchEvent(new win.MouseEvent('click', Object.assign(
+        { bubbles: true, cancelable: true, button: 0 }, init || {})));
+      return link;
+    }
+
+    it('starts the bar on a click of a same origin link', function () {
+      clickLink('/juca/tupi');
+
+      var bar = win.document.querySelector('.nav-progress');
+      expect(bar).not.toBeNull();
+      expect(bar.classList.contains('is-running')).toBe(true);
+      expect(bar.style.width).toBe('80%');
+    });
+
+    it('does not start on a click with a modifier', function () {
+      clickLink('/juca/tupi', { ctrlKey: true });
+
+      expect(win.document.querySelector('.nav-progress')).toBeNull();
+    });
+
+    it('does not start on a file under /static', function () {
+      clickLink('/static/style.css');
+
+      expect(win.document.querySelector('.nav-progress')).toBeNull();
+    });
+
+    it('starts the bar on a submit', function () {
+      var form = win.document.createElement('form');
+      form.action = '/repository/add';
+      win.document.body.appendChild(form);
+      win.addEventListener('submit', function (ev) { ev.preventDefault(); });
+
+      form.dispatchEvent(new win.Event('submit', {
+        bubbles: true, cancelable: true
+      }));
+
+      var bar = win.document.querySelector('.nav-progress');
+      expect(bar.classList.contains('is-running')).toBe(true);
+    });
+
+    it('does not start on a remote form', function () {
+      var form = win.document.createElement('form');
+      form.action = '/repository/add';
+      form.dataset.remote = 'general';
+      win.document.body.appendChild(form);
+      win.addEventListener('submit', function (ev) { ev.preventDefault(); });
+
+      form.dispatchEvent(new win.Event('submit', {
+        bubbles: true, cancelable: true
+      }));
+
+      expect(win.document.querySelector('.nav-progress')).toBeNull();
+    });
+
+    it('finishes the bar and hides it', async function () {
+      clickLink('/juca/tupi');
+      win.TOXIC.progressDone();
+
+      var bar = win.document.querySelector('.nav-progress');
+      expect(bar.classList.contains('is-done')).toBe(true);
+      expect(bar.style.width).toBe('100%');
+
+      await toxicWaitFor(function () {
+        return !bar.classList.contains('is-done');
+      }, 1000);
+
+      expect(bar.style.width).toBe('0');
+    });
+
+    it('does not create the bar when there is nothing running',
+       function () {
+         win.TOXIC.progressDone();
+
+         expect(win.document.querySelector('.nav-progress')).toBeNull();
+       });
+
+    it('leaves a mark for the next document', function () {
+      clickLink('/juca/tupi');
+
+      expect(win.sessionStorage.getItem('toxic-nav-progress')).toBe('1');
+    });
+
+    it('clears the mark when the bar finishes', function () {
+      clickLink('/juca/tupi');
+      win.TOXIC.progressDone();
+
+      expect(win.sessionStorage.getItem('toxic-nav-progress')).toBeNull();
+    });
+
+    it('finishes the bar on arrival when the previous page left the mark',
+       async function () {
+         win = await toxicPage({
+           scripts: ['ui'],
+           before: function (w) {
+             w.sessionStorage.setItem('toxic-nav-progress', '1');
+           }
+         });
+
+         var resolve;
+         var ev = new win.Event('pagereveal');
+         Object.defineProperty(ev, 'viewTransition', {
+           value: { finished: new Promise(function (r) { resolve = r; }) }
+         });
+         win.dispatchEvent(ev);
+
+         var bar = win.document.querySelector('.nav-progress');
+         expect(bar).not.toBeNull();
+         expect(bar.classList.contains('is-running')).toBe(true);
+         expect(bar.classList.contains('is-done')).toBe(false);
+         expect(win.sessionStorage.getItem('toxic-nav-progress')).toBeNull();
+
+         resolve();
+         await toxicFlush();
+
+         expect(bar.classList.contains('is-done')).toBe(true);
+         expect(bar.style.width).toBe('100%');
+       });
+
+    it('does not show the bar on arrival without the mark', function () {
+      win.TOXIC.progressDone();
+      win.dispatchEvent(new win.Event('load'));
+
+      expect(win.document.querySelector('.nav-progress')).toBeNull();
+    });
+
+    it('leaves a mark after a navigation that swaps the body cleared',
+       function () {
+         clickLink('/juca/tupi');
+         win.TOXIC.progressDone();
+
+         expect(win.sessionStorage.getItem('toxic-nav-progress')).toBeNull();
+       });
+  });
+
   describe('tr', function () {
     it('uses the catalogue of the page', function () {
       expect(win.TOXIC.tr('rerunBuild')).toBe('Rerun build');
