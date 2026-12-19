@@ -21,8 +21,9 @@ dependencies = [
     'pyrocumulus==0.12.9',
     'toxiccore==0.14.0',
     'toxiccommon==0.14.0',
-    'fastapi',
-    'uvicorn',
+    'jinja2==3.1.6',
+    'fastapi==0.165.2',
+    'uvicorn==0.55.0',
 ]
 
 classifiers = [
