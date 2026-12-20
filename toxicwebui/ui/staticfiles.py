@@ -55,6 +55,14 @@ class ThemeStaticFiles(StaticFiles):
     def get_directories(self, directory=None, packages=None):
         return list(self.dirs)
 
+    async def check_config(self):
+        """Does nothing: a missing directory is not an error here.
+
+        Starlette refuses the request when ``self.directory`` does not
+        exist. This class serves a list of directories, and a theme that is
+        not there falls back to the package one.
+        """
+
     async def get_response(self, path, scope):
         """Adds the cache header of the file to the answer.
 

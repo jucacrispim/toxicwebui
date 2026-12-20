@@ -53,6 +53,33 @@ class ThemeStaticFilesTest(TestCase):
         self.assertEqual([os.fspath(self.tmp / 'nope')], served.dirs)
 
 
+class MissingThemeDirTest(TestCase):
+
+    def setUp(self):
+        super().setUp()
+        settings = SimpleNamespace(
+            TEMPLATE_DIRS=[], STATIC_DIRS=['/no/such/dir'])
+
+        for module in (templating, app_module):
+            patcher = patch.object(module, 'get_settings', lambda: settings)
+            patcher.start()
+            self.addCleanup(patcher.stop)
+
+        self.client = TestClient(app_module.create_app(),
+                                 follow_redirects=False)
+
+    def test_the_package_file_is_served(self):
+        response = self.client.get('/static/style.css')
+
+        self.assertEqual(200, response.status_code)
+        self.assertIn('data-status', response.text)
+
+    def test_a_missing_file_is_a_404(self):
+        response = self.client.get('/static/nope.css')
+
+        self.assertEqual(404, response.status_code)
+
+
 class StaticTest(TestCase):
 
     def setUp(self):

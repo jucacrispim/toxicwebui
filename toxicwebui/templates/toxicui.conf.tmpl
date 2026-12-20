@@ -1,7 +1,6 @@
 # -*- coding: utf-8 -*-
 
 import os
-import pkg_resources
 
 # toxicui settings
 HOLE_HOST = os.environ.get('HOLE_HOST', '127.0.0.1')
@@ -28,33 +27,14 @@ if AMQP_PASSWORD:
 # port of the new ui
 WEBUI_PORT = int(os.environ.get('WEBUI_PORT', 8889))
 
-# pyrocumulus/tornado settings. The old ui keeps its own port, so both can
-# run side by side from the same conf.
-TORNADO_PORT = int(os.environ.get('TORNADO_PORT',
-                                  os.environ.get('WEBUI_PORT', 8888)))
+# the secret of the signed session cookie
 TORNADO_OPTS = {
     'cookie_secret': os.environ.get('COOKIE_SECRET', '{{COOKIE_SECRET}}')
 }
+
+# A theme goes in STATIC_DIRS and TEMPLATE_DIRS, first in both lists. The
+# package directories are appended by the ui itself.
 STATIC_URL = '/static/'
-# A theme goes first in both lists. The FastAPI ui appends the package
-# directories on its own, the Tornado ui does not, so keep them here while
-# both are running.
-STATIC_DIRS = [pkg_resources.resource_filename('toxicwebui', 'static')]
-TEMPLATE_DIRS = [pkg_resources.resource_filename('toxicwebui', 'templates')]
-
-COMMAND_PACKAGES = []
-
-
-APPLICATIONS = [
-    'toxicwebui.web.static_app',
-    'toxicwebui.web.api_app',
-    'toxicwebui.web.app'
-]
-
-CONTEXT_PROCESSORS = [
-    'pyrocumulus.web.template.ContextProcessor',
-    'toxicwebui.context_processors.ToxicWebMainContextProcessor',
-    'toxicwebui.context_processors.ToxicWebTranslationProcessor']
 
 
 API_URL = os.environ.get('WEB_API_URL', '/api/')
