@@ -311,8 +311,80 @@ describe('build.js', function () {
     });
   });
 
+  describe('the step that is running', function () {
+    function start(uuid) {
+      send({ event_type: 'step_started', uuid: uuid || 'st2',
+             status: 'running', name: 'functional',
+             command: 'pytest tests/functional', total_time: '',
+             build: { uuid: 'bd1' } });
+      return step(uuid || 'st2');
+    }
+
+    function output(uuid) {
+      return step(uuid).querySelector('[data-output]');
+    }
+
+    function finish(uuid) {
+      send({ event_type: 'step_finished', uuid: uuid, status: 'success',
+             total_time: '0:00:11', output: 'ok',
+             build: { uuid: 'bd1' } });
+    }
+
+    it('takes the rest of the scroll area as the height of its terminal',
+       function () {
+         start();
+
+         expect(output('st2').style.height).toMatch(/^\d+px$/);
+         expect(output('st2').style.maxHeight).toBe('none');
+       });
+
+    it('keeps the terminal when the step finishes', function () {
+      // the output the reader followed is still the one on the screen until
+      // the step next to it starts
+      start();
+      finish('st2');
+
+      expect(output('st2').style.height).toMatch(/^\d+px$/);
+      expect(output('st2').style.maxHeight).toBe('none');
+    });
+
+    it('leaves the finished step behind when the next one starts',
+       function () {
+         start();
+         finish('st2');
+         start('st3');
+
+         expect(output('st2').style.height).toBe('');
+         expect(output('st3').style.height).toMatch(/^\d+px$/);
+       });
+
+    it('gives the page to the step the reader opens', function () {
+      start();
+      finish('st2');
+
+      var node = step('st1');
+      node.open = true;
+      node.dispatchEvent(new win.Event('toggle'));
+
+      expect(output('st1').style.height).toMatch(/^\d+px$/);
+      expect(output('st2').style.height).toBe('');
+    });
+
+    it('takes the height away when the reader closes the step',
+       function () {
+         var node = step('st1');
+         node.open = true;
+         node.dispatchEvent(new win.Event('toggle'));
+         node.open = false;
+         node.dispatchEvent(new win.Event('toggle'));
+
+         expect(output('st1').style.height).toBe('');
+       });
+  });
+
   describe('following the output', function () {
     var scrolled;
+    var blocks;
 
     function followButton() {
       return win.document.querySelector('[data-follow-all]');
@@ -346,14 +418,16 @@ describe('build.js', function () {
 
     beforeEach(async function () {
       scrolled = [];
+      blocks = [];
       sockets = [];
       win = await toxicPage({
         html: HTML,
         scripts: ['ui', 'build', 'actions'],
         before: function (frameWindow) {
           sockets = toxicSockets(frameWindow);
-          frameWindow.Element.prototype.scrollIntoView = function () {
+          frameWindow.Element.prototype.scrollIntoView = function (options) {
             scrolled.push(this.dataset.step);
+            blocks.push(options && options.block);
           };
         }
       });
@@ -370,6 +444,21 @@ describe('build.js', function () {
 
       expect(scrolled).toEqual(['st2']);
       expect(step('st2').open).toBe(true);
+    });
+
+    it('puts the step that starts at the top of the page', function () {
+      send(startedStep('st2'));
+
+      expect(blocks).toEqual(['start']);
+    });
+
+    it('puts a step the reader opens at the top of the page', function () {
+      var node = step('st1');
+      node.open = true;
+      node.dispatchEvent(new win.Event('toggle'));
+
+      expect(scrolled).toEqual(['st1']);
+      expect(blocks).toEqual(['start']);
     });
 
     it('leaves the screen alone on a new step when it is off', function () {

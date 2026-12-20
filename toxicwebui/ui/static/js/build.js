@@ -57,6 +57,71 @@
     scrollTerm(node);
   }
 
+  function runningStep() {
+    var found = null;
+    document.querySelectorAll('[data-step]').forEach(function (node) {
+      if (!found && node.dataset.status === 'running') { found = node; }
+    });
+    return found;
+  }
+
+  // the step the page is showing: its terminal takes the rest of the scroll
+  // area. It is a mark in the DOM and not a variable here, because the shim
+  // of the navigation runs this file again over the page that is already
+  // there
+  function focusedStep() {
+    var node = document.querySelector('.step[data-focus]');
+    return node && node.open ? node : null;
+  }
+
+  // makes ``node`` the step on the screen. Only when a new step starts or
+  // the reader opens one, the block goes to the top of the page
+  function focusStep(node, scroll) {
+    document.querySelectorAll('.step[data-focus]').forEach(function (other) {
+      if (other !== node) { delete other.dataset.focus; }
+    });
+
+    if (node) { node.dataset.focus = ''; }
+    if (node && scroll) { node.scrollIntoView({ block: 'start' }); }
+    fitOutput();
+  }
+
+  // the terminal of the focused step is as tall as what is left of the
+  // scroll area. The height comes from the block and not from the position
+  // of the terminal, so it does not change with the scroll, and the 340px
+  // of the stylesheet are what every other step gets
+  function fitOutput() {
+    document.querySelectorAll('[data-step] [data-output]').forEach(
+      function (term) {
+        term.style.height = '';
+        term.style.maxHeight = '';
+      });
+
+    var node = focusedStep();
+    if (!node) { return; }
+
+    var term = node.querySelector('[data-output]');
+    if (!term) { return; }
+
+    // the scroll margin of the block, the bottom padding of the sheet and a
+    // loose pixel for the border of the terminal
+    var overhead = term.getBoundingClientRect().top -
+      node.getBoundingClientRect().top;
+    var room = main.clientHeight - overhead - 68;
+    term.style.maxHeight = 'none';
+    term.style.height = Math.max(240, Math.floor(room)) + 'px';
+  }
+
+  // details fires toggle asynchronously and this file opens blocks too, so
+  // the ones opened here are marked: only the click of the reader scrolls
+  // the page
+  function openBlock(node) {
+    if (node.open) { return; }
+
+    node.dataset.auto = '';
+    node.open = true;
+  }
+
   // where the output is happening now, or the last step of a build that has
   // already ended
   function outputStep() {
@@ -159,7 +224,7 @@
     node.dataset.status = statusOf(step.status)[0];
     node.dataset.step = step.uuid;
     // the reader is watching this build, so the new step is the one to see
-    node.open = true;
+    openBlock(node);
 
     var summary = el('summary');
     var caret = icon('chevron-right');
@@ -185,7 +250,7 @@
     node.appendChild(body);
     steps.appendChild(node);
 
-    if (following()) { followStep(node); }
+    focusStep(node, following());
   }
 
   // the terminal is written as the output streams in, so an empty one when
@@ -212,6 +277,8 @@
       return;
     }
 
+    var wasRunning = node.dataset.status === 'running';
+
     node.dataset.status = statusOf(step.status)[0];
     paintPill(node.querySelector('.pill'), step.status);
 
@@ -221,6 +288,15 @@
     }
 
     fillOutput(node, step.output);
+
+    // a step that starts takes the page, and it keeps it when it ends: the
+    // output the reader was watching is still the one on the screen
+    if (step.status === 'running' && !wasRunning) {
+      openBlock(node);
+      focusStep(node, following());
+    } else {
+      fitOutput();
+    }
   }
 
   function appendOutput(data) {
@@ -252,8 +328,8 @@
     var node = outputStep();
     if (!node) { return; }
 
-    node.open = true;
-    followStep(node);
+    openBlock(node);
+    focusStep(node, true);
   });
 
   // the duration of a build that is still running counts here, so the number
@@ -263,6 +339,42 @@
 
     clock.textContent = formatDuration(elapsed());
   }, 1000);
+
+  // the step the reader opens is the one on the screen: it goes to the top
+  // and its terminal takes the rest of the page
+  document.addEventListener('toggle', function (ev) {
+    var node = ev.target;
+    if (!node.classList || !node.classList.contains('step')) { return; }
+
+    if (!node.open) {
+      if (node.hasAttribute('data-focus')) {
+        var live = runningStep();
+        focusStep(live && live.open ? live : null);
+      }
+      return;
+    }
+
+    if (node.hasAttribute('data-auto')) {
+      delete node.dataset.auto;
+      focusStep(node, false);
+      return;
+    }
+
+    focusStep(node, true);
+  }, true);
+
+  // the terminal of the focused step is the height of the scroll area that
+  // is left, so it changes with the window
+  if (window.ResizeObserver) {
+    new window.ResizeObserver(fitOutput).observe(main);
+  }
+
+  // a page loaded in the middle of a step opens that step, and the step is
+  // the one the page shows. No scroll: the reader arrived at the top
+  var current = runningStep();
+  if (current && current.open) { focusStep(current, false); }
+
+  fitOutput();
 
   if (window.WebSocket) {
     window.TOXIC.watchStream(main.dataset.streamUrl, handle);

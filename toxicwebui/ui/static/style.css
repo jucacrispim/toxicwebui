@@ -1349,6 +1349,7 @@ a.wf-build:hover {
 .steps { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
 
 .step {
+  scroll-margin-top: 12px;
   background: var(--surface);
   border: 1px solid transparent;
   border-left: 3px solid var(--status);
