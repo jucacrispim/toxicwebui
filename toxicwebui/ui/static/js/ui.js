@@ -209,8 +209,14 @@
     if (!consumeMark()) { return; }
 
     var bar = progressNode();
-    bar.style.width = '80%';
+    // the bar is born at 80% and not grown to it: it is the same bar the
+    // old document left behind, and starting the 8s transition here makes
+    // it grow from zero a second time
     bar.classList.add('is-running');
+    bar.style.transition = 'none';
+    bar.style.width = '80%';
+    void bar.offsetWidth;
+    bar.style.transition = '';
 
     var done = function () { progressDone(); };
     if (ev && ev.viewTransition && ev.viewTransition.finished) {

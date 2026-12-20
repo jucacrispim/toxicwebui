@@ -179,6 +179,10 @@ describe('ui.js', function () {
          expect(bar.classList.contains('is-running')).toBe(true);
          expect(bar.classList.contains('is-done')).toBe(false);
          expect(win.sessionStorage.getItem('toxic-nav-progress')).toBeNull();
+         // it is born at 80% with no transition of its own, otherwise the
+         // 8s rule of is-running grows it from zero a second time
+         expect(bar.style.width).toBe('80%');
+         expect(bar.style.transition).toBe('');
 
          resolve();
          await toxicFlush();
