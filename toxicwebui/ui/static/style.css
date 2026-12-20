@@ -833,6 +833,10 @@ code {
 /* a row of this list has no status of its own to keep clean, so the rerun
    button is not waiting for a hover */
 .buildset-row .rerun { opacity: 1; }
+.buildset-row .cancel { opacity: 1; }
+
+/* the cancel of a build chip sits right after the chip */
+.buildset-builds li { display: inline-flex; align-items: center; }
 
 .buildset-builds {
   list-style: none;
@@ -1050,12 +1054,51 @@ td:hover .rerun,
 .rerun.is-busy { opacity: 1; }
 .rerun.is-busy .icon { animation: spin 0.8s linear infinite; }
 
+/* the cancel button has the shape of the rerun one and sits before it. The
+   hover is the only difference: red instead of the link colour */
+.cancel {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 20px;
+  height: 20px;
+  margin-left: 2px;
+  padding: 0;
+  border: 0;
+  border-radius: 3px;
+  background: transparent;
+  color: var(--text-dim);
+  cursor: pointer;
+  vertical-align: middle;
+  opacity: 0;
+  transition: opacity 0.12s ease, color 0.12s ease;
+}
+
+td:hover .cancel,
+.cancel:focus-visible { opacity: 1; }
+
+.cancel:hover { color: var(--st-fail); background: var(--st-fail-bg); }
+.cancel:focus-visible { outline: 2px solid var(--st-fail); outline-offset: 1px; }
+.cancel .icon { width: 13px; height: 13px; }
+
+.cancel.is-busy { opacity: 1; }
+.cancel.is-busy .icon { animation: spin 0.8s linear infinite; }
+
 /* in a builder cell the button is out of the flow, at the right edge, so it
    never pushes the square off centre */
 .waterfall tbody td > .rerun {
   position: absolute;
   top: 50%;
   right: 4px;
+  margin: 0;
+  transform: translateY(-50%);
+}
+
+/* next to the rerun one, out of the flow for the same reason */
+.waterfall tbody td > .cancel {
+  position: absolute;
+  top: 50%;
+  right: 24px;
   margin: 0;
   transform: translateY(-50%);
 }
@@ -1207,10 +1250,15 @@ a.wf-build:hover {
    what the old ui did with its reload icon */
 @media (min-width: 901px) {
   .waterfall tbody td > .rerun { top: 4px; transform: none; }
-  .waterfall tbody td:has(.wf-blocks) > .rerun {
+  .waterfall tbody td > .cancel { top: 4px; transform: none; }
+  .waterfall tbody td:has(.wf-blocks) > .rerun,
+  .waterfall tbody td:has(.wf-blocks) > .cancel {
     color: #fff;
     background: rgba(0, 0, 0, 0.22);
   }
+
+  /* room for the two buttons over the header of the block */
+  .waterfall tbody td:has(> .cancel) .wf-build { padding-right: 46px; }
 }
 
 .wf-legend {

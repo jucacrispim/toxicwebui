@@ -28,8 +28,9 @@ from toxiccommon.exceptions import NotEnoughPerms
 from toxiccommon.interfaces import BuildInterface, StepInterface
 from toxiccore.exceptions import ToxicClientException
 from toxicwebui.ui import session, stream, utils
-from toxicwebui.ui.status import get_status
+from toxicwebui.ui.status import CANCELLABLE, get_status
 from toxicwebui.ui.templating import render
+from toxicwebui.ui.views.utils import repository_full_name
 
 router = APIRouter()
 
@@ -84,6 +85,7 @@ def _build(build):
 
     return {'uuid': str(getattr(build, 'uuid', '') or ''),
             'number': getattr(build, 'number', '') or '',
+            'cancellable': status in CANCELLABLE,
             'status': {'css': css_status, 'icon': icon, 'label': label,
                        'plain': plain},
             'builder': getattr(builder, 'name', '') or '',
@@ -97,19 +99,6 @@ def _build(build):
             'title': getattr(build, 'commit_title', '') or '',
             'author': getattr(build, 'commit_author', '') or '',
             'branch': branch}
-
-
-def _full_name(repository):
-    """Returns ``owner/name`` of the repository of a build.
-
-    ``repository`` has no entry in ``BuildInterface.references``, so it
-    arrives as the plain dict the master sent and not as an object.
-    """
-
-    if isinstance(repository, dict):
-        return repository.get('full_name') or ''
-
-    return getattr(repository, 'full_name', None) or ''
 
 
 @router.get('/{owner}/{name}/build/{uuid}')
@@ -128,7 +117,7 @@ async def show_build(request: Request, owner: str, name: str, uuid: str):
         raise HTTPException(status_code=404)
 
     full_name = '{}/{}'.format(owner, name)
-    if _full_name(getattr(build, 'repository', None)) != full_name:
+    if repository_full_name(getattr(build, 'repository', None)) != full_name:
         raise HTTPException(status_code=404)
 
     steps = list(getattr(build, 'steps', None) or [])
@@ -143,6 +132,8 @@ async def show_build(request: Request, owner: str, name: str, uuid: str):
                    'repo_url': '/{}'.format(full_name),
                    'waterfall_url': '/{}/waterfall'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
+                   'cancel_url': '/{}/build/{}/cancel'.format(
+                       full_name, build.uuid),
                    'stream_url': '/{}/build/{}/stream'.format(
                        full_name, build.uuid)})
 

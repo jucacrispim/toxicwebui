@@ -38,6 +38,15 @@
       return;
     }
 
+    // build_cancelled of a running build carries the status the build still
+    // had: the master only asks the slave to stop it, and the build_finished
+    // that follows is what says cancelled. Painting it here undoes that
+    // event when this one arrives after it
+    if (data.event_type === 'build_cancelled' &&
+        data.status !== 'cancelled') {
+      return;
+    }
+
     // by name and not by prefix: step_output_info starts with step_ and is
     // a chunk of a terminal, not a status. An event nobody here knows must
     // paint nothing

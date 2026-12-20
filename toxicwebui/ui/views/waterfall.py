@@ -30,7 +30,7 @@ from toxiccommon.interfaces import (BuildSetInterface, RepositoryInterface,
 from toxiccore.exceptions import ToxicClientException
 from toxicwebui.ui import i18n, session, stream, utils
 from toxicwebui.ui.forms import read_form
-from toxicwebui.ui.status import get_status
+from toxicwebui.ui.status import CANCELLABLE, get_status
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.views import http_exception
 
@@ -108,6 +108,7 @@ def _square(build):
             'label': label, 'title': ' \u00b7 '.join(title),
             'builder': str(build.builder.id),
             'running': status in RUNNING,
+            'cancellable': status in CANCELLABLE,
             'block_css': block_css,
             'number': getattr(build, 'number', '') or '',
             'build_uuid': str(getattr(build, 'uuid', '') or ''),
@@ -132,12 +133,15 @@ def _row(buildset, builders):
             cells.append({'empty': True, 'builder': str(builder.id)})
 
     commit = getattr(buildset, 'commit', '') or ''
+    builds = getattr(buildset, 'builds', None) or []
 
     return {'id': str(buildset.id),
             'title': getattr(buildset, 'title', '') or '',
             'branch': getattr(buildset, 'branch', '') or '',
             'commit': commit[:8],
             'commit_full': commit,
+            'cancellable': any(getattr(b, 'status', None) in CANCELLABLE
+                               for b in builds),
             'duration': utils.duration_text(buildset),
             'since': utils.running_since(buildset),
             'cells': cells}
@@ -229,6 +233,7 @@ async def show_waterfall(request: Request, owner: str, name: str):
                    'repo_url': '/{}'.format(full_name),
                    'build_url': '/{}/build/'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
+                   'cancel_url': '/{}/buildset/'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name),
                    'last_buildset': _last_buildset(buildsets, t)})
 

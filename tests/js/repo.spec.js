@@ -5,6 +5,7 @@ describe('repo.js', function () {
     '<main class="main repo-main" data-stream-url="/juca/tupi/stream"',
     '      data-build-url="/juca/tupi/build/"',
     '      data-rerun-url="/juca/tupi/waterfall/rerun"',
+    '      data-cancel-url="/juca/tupi/buildset/"',
     '      data-waterfall-url="/juca/tupi/waterfall">',
     '  <div class="page-tools"><span data-repo-status>',
     '    <span class="pill" data-status="success">passing</span>',
@@ -180,6 +181,81 @@ describe('repo.js', function () {
 
       expect(row().querySelector('.build-chip-title').textContent)
         .toBe('Build #128');
+    });
+  });
+
+  describe('cancel', function () {
+    it('puts a cancel in the row of a running buildset', function () {
+      send(added({ status: 'running', total_time: '',
+                   builds: [build({ status: 'running', total_time: '' })] }));
+
+      var button = row().querySelector('.buildset-meta .cancel');
+
+      expect(button).not.toBeNull();
+      expect(button.dataset.cancel).toBe('buildset');
+      expect(button.dataset.url).toBe('/juca/tupi/buildset/bs1/cancel');
+    });
+
+    it('puts a cancel next to the chip of a running build', function () {
+      send(added({ status: 'running', total_time: '',
+                   builds: [build({ status: 'pending', total_time: '' })] }));
+
+      var button = row().querySelector('.buildset-builds .cancel');
+
+      expect(button).not.toBeNull();
+      expect(button.dataset.cancel).toBe('build');
+      expect(button.dataset.url).toBe('/juca/tupi/build/bu1/cancel');
+    });
+
+    it('leaves a finished buildset without a cancel', function () {
+      send(added());
+
+      expect(row().querySelector('.cancel')).toBeNull();
+    });
+
+    it('takes the cancel away when the build ends', function () {
+      send(added({ status: 'running', total_time: '',
+                   builds: [build({ status: 'running', total_time: '' })] }));
+
+      send({ event_type: 'build_finished', uuid: 'bu1', status: 'success',
+             total_time: '0:00:48',
+             buildset: { id: 'bs1', builds: [
+               build({ status: 'success' })] } });
+
+      expect(row().querySelector('.cancel')).toBeNull();
+    });
+  });
+
+  describe('a build that is cancelled', function () {
+    it('keeps the cancelled when the late build_cancelled arrives', function () {
+      // the build_cancelled of a running build carries the status it still
+      // had, and the build_finished is what says cancelled. Painting the
+      // late event undid the cancelled of the other chips
+      send(added({ status: 'running', total_time: '',
+                   builds: [build({ status: 'running', total_time: '' })]
+      }));
+
+      send({ event_type: 'build_finished', uuid: 'bu1', status: 'cancelled',
+             total_time: '0:00:03',
+             buildset: { id: 'bs1', builds: [build({ status: 'cancelled' })] }});
+      send({ event_type: 'build_cancelled', uuid: 'bu1', status: 'running',
+             total_time: '',
+             buildset: { id: 'bs1', builds: [] } });
+
+      expect(row().querySelector('.build-chip-status').textContent)
+        .toBe('cancelled');
+    });
+
+    it('paints the build_cancelled of a pending build', function () {
+      send(added({ builds: [build({ status: 'pending', total_time: '' })]
+      }));
+
+      send({ event_type: 'build_cancelled', uuid: 'bu1', status: 'cancelled',
+             total_time: '',
+             buildset: { id: 'bs1', builds: [] } });
+
+      expect(row().querySelector('.build-chip-status').textContent)
+        .toBe('cancelled');
     });
   });
 

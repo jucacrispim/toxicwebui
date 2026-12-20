@@ -164,6 +164,12 @@ Rerun build,Rodar build novamente
 Buildset re-scheduled,Buildset reagendado
 Build re-scheduled,Build reagendado
 Error re-scheduling buildset,Erro ao reagendar o buildset
+Cancel build,Cancelar build
+Cancel buildset,Cancelar buildset
+Build cancelled,Build cancelado
+Buildset cancelled,Buildset cancelado
+Nothing to cancel,Nada para cancelar
+Error cancelling,Erro ao cancelar
 Build,<i>Build</i>
 Rerun,Rodar novamente
 steps,passos

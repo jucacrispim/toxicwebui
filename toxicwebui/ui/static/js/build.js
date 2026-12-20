@@ -102,6 +102,13 @@
     // and the buildsets arrive here too
     if (!card || build.uuid !== buildUuid) { return; }
 
+    // build_cancelled of a running build carries the status the build still
+    // had, and the build_finished that follows is what says cancelled
+    if (build.event_type === 'build_cancelled' &&
+        build.status !== 'cancelled') {
+      return;
+    }
+
     card.dataset.status = statusOf(build.status)[0];
     paintPill(card.querySelector('[data-build-status]'), build.status);
 

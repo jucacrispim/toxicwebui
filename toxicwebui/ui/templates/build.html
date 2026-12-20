@@ -23,6 +23,14 @@
         </p>
       </div>
       <div class="page-tools">
+        {% if build.cancellable %}
+        <button class="btn btn-danger" type="button" data-cancel="build"
+                data-url="{{ cancel_url }}"
+                title="{{ t('Cancel build') }}"
+                aria-label="{{ t('Cancel build') }}">
+          {{ icon('x') }} {{ t('Cancel') }}
+        </button>
+        {% endif %}
         <button class="btn" type="button" data-rerun
                 data-open="build"
                 data-url="{{ rerun_url }}"

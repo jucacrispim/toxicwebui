@@ -271,6 +271,30 @@ class RepoTest(BaseViewTest):
         # only the button of the page of a build follows it
         self.assertNotIn('data-open', response.text)
 
+    def test_a_running_build_has_a_cancel_button(self):
+        buildset = make_buildset(status='running', total_time='',
+                                 builds=[make_build(builder=make_builder(
+                                     'functional'), status='running',
+                                     total_time='')])
+
+        response = self._fetch(buildsets=[buildset])
+
+        self.assertIn('data-cancel="build"', response.text)
+        self.assertIn('data-url="/juca/tupi/build/bd1/cancel"',
+                      response.text)
+        self.assertIn('data-cancel="buildset"', response.text)
+        self.assertIn('data-url="/juca/tupi/buildset/bs1/cancel"',
+                      response.text)
+        self.assertIn('data-cancel-url="/juca/tupi/buildset/"',
+                      response.text)
+
+    def test_a_finished_buildset_has_no_cancel_button(self):
+        buildset = make_buildset(builds=[make_build(status='fail')])
+
+        response = self._fetch(buildsets=[buildset])
+
+        self.assertNotIn('data-cancel=', response.text)
+
     def test_the_urls_the_scripts_read(self):
         response = self._fetch(buildsets=[make_buildset()])
 

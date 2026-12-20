@@ -33,6 +33,10 @@ CSS_STATUSES = ('success', 'fail', 'warning', 'exception', 'cancelled',
 # statuses that have nothing to report yet, so the card shows a plain pill
 PLAIN = ('ready', 'no builds')
 
+# the statuses Build.cancel accepts in the master: anything else raises
+# ImpossibleCancellation there, and the hole still answers ok
+CANCELLABLE = ('pending', 'running')
+
 # master status -> (css status, sprite icon, label)
 STATUS_MAP = {
     'success': ('success', 'check', 'passing'),

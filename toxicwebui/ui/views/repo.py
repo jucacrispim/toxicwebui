@@ -28,7 +28,7 @@ from toxiccommon.exceptions import NotEnoughPerms, RepositoryDoesNotExist
 from toxiccommon.interfaces import BuilderInterface, BuildSetInterface
 from toxiccore.exceptions import ToxicClientException
 from toxicwebui.ui import i18n, session
-from toxicwebui.ui.status import get_status
+from toxicwebui.ui.status import CANCELLABLE, get_status
 from toxicwebui.ui.templating import render
 from toxicwebui.ui.utils import (duration_text, format_datetime, humanize,
                                  running_since)
@@ -123,6 +123,7 @@ def _build(build, names, t):
             'label': label,
             'plain': plain,
             'running': status in RUNNING,
+            'cancellable': status in CANCELLABLE,
             'title': ' \u00b7 '.join(title)}
 
 
@@ -139,7 +140,11 @@ def _buildset(buildset, names, t):
     if not isinstance(created, datetime.datetime):
         created = getattr(buildset, 'started', None)
 
+    builds = getattr(buildset, 'builds', None) or []
+
     return {'id': str(getattr(buildset, 'id', '')),
+            'cancellable': any(getattr(b, 'status', None) in CANCELLABLE
+                               for b in builds),
             'title': getattr(buildset, 'title', '') or '',
             'branch': getattr(buildset, 'branch', '') or '',
             'commit': commit[:8],
@@ -194,4 +199,5 @@ async def show_repo(request: Request, owner: str, name: str):
                    'waterfall_url': '/{}/waterfall'.format(full_name),
                    'settings_url': '/{}/settings'.format(full_name),
                    'rerun_url': '/{}/waterfall/rerun'.format(full_name),
+                   'cancel_url': '/{}/buildset/'.format(full_name),
                    'stream_url': '/{}/stream'.format(full_name)})

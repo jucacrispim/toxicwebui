@@ -25,10 +25,12 @@
 
   var BUILD_URL = main.dataset.buildUrl || '';
   var RERUN_URL = main.dataset.rerunUrl || '';
+  var CANCEL_URL = main.dataset.cancelUrl || '';
   var WATERFALL_URL = main.dataset.waterfallUrl || '';
 
   // the same group of views/repo.py
   var NO_COLOUR = { 'ready': true, 'no builds': true, 'no config': true };
+  var CANCELLABLE = { 'pending': true, 'running': true };
 
   var list = document.querySelector('.buildset-list');
   // the status of the repository, which the server draws from the newest
@@ -44,6 +46,16 @@
 
   function isPending(status) {
     return Boolean(NO_COLOUR[status]);
+  }
+
+  function isCancellable(status) {
+    return Boolean(CANCELLABLE[status]);
+  }
+
+  function hasCancellable(builds) {
+    return (builds || []).some(function (build) {
+      return isCancellable(build.status);
+    });
   }
 
   // the pill the template writes, so a row painted here looks the same
@@ -118,11 +130,59 @@
     return link;
   }
 
+  function cancelFor(kind, url) {
+    var label = kind === 'build'
+      ? TR('cancelBuild', 'Cancel build')
+      : TR('cancelBuildset', 'Cancel buildset');
+    var button = el('button', 'cancel');
+
+    button.type = 'button';
+    button.dataset.cancel = kind;
+    button.dataset.url = url;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.appendChild(icon('x'));
+    return button;
+  }
+
+  function buildCancelUrl(build) {
+    return BUILD_URL + (build.uuid || '') + '/cancel';
+  }
+
+  function buildsetCancelUrl(buildsetId) {
+    return CANCEL_URL + buildsetId + '/cancel';
+  }
+
+  // the cancel of a chip follows the status of the build, so it goes away
+  // when the build stops being cancellable
+  function syncChipCancel(chip, build) {
+    var item = chip.parentNode;
+    var drawn = item.querySelector('.cancel');
+    if (drawn) { drawn.remove(); }
+    if (!build.uuid || !isCancellable(build.status)) { return; }
+    item.appendChild(cancelFor('build', buildCancelUrl(build)));
+  }
+
+  function syncRowCancel(row, builds) {
+    if (!builds) { return; }
+
+    var meta = row.querySelector('.buildset-meta');
+    var drawn = meta.querySelector('.cancel');
+    if (drawn) { drawn.remove(); }
+    if (!hasCancellable(builds)) { return; }
+    meta.insertBefore(cancelFor('buildset',
+                                buildsetCancelUrl(row.dataset.buildset)),
+                      meta.querySelector('.rerun'));
+  }
+
   function buildsFor(buildset) {
     var wrapper = el('ul', 'buildset-builds');
     (buildset.builds || []).forEach(function (build) {
       var item = el('li');
       item.appendChild(chipFor(build));
+      if (build.uuid && isCancellable(build.status)) {
+        item.appendChild(cancelFor('build', buildCancelUrl(build)));
+      }
       wrapper.appendChild(item);
     });
     return wrapper;
@@ -164,6 +224,9 @@
     meta.appendChild(branch);
     meta.appendChild(hashFor(buildset.commit));
     meta.appendChild(durationFor(buildset));
+    if (hasCancellable(buildset.builds)) {
+      meta.appendChild(cancelFor('buildset', buildsetCancelUrl(buildset.id)));
+    }
     meta.appendChild(rerunFor(buildset));
 
     row.appendChild(head);
@@ -205,6 +268,13 @@
     } else {
       chip.dataset.status = info[0];
     }
+
+    syncChipCancel(chip, build);
+    if (build.buildset && build.buildset.builds) {
+      syncRowCancel(row, build.buildset.builds.map(function (item) {
+        return item.uuid === build.uuid ? build : item;
+      }));
+    }
   }
 
   function paintBuildset(buildset, running) {
@@ -219,6 +289,7 @@
     if (duration) { duration.replaceWith(durationFor(buildset)); }
 
     (buildset.builds || []).forEach(paintChip);
+    syncRowCancel(row, buildset.builds);
 
     // the head speaks for the newest buildset, which is the one on top. An
     // event of an older one changes its own row and nothing else
@@ -234,6 +305,13 @@
       // the first buildset of the repository is the moment to ask for the
       // page again
       location.reload();
+      return;
+    }
+
+    // build_cancelled of a running build carries the status the build still
+    // had, and the build_finished that follows is what says cancelled
+    if (data.event_type === 'build_cancelled' &&
+        data.status !== 'cancelled') {
       return;
     }
 

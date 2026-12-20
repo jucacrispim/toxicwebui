@@ -71,6 +71,19 @@ def full_name(owner, name):
     return '{}/{}'.format(owner_name, name)
 
 
+def repository_full_name(repository):
+    """Returns ``owner/name`` of the repository a build or buildset holds.
+
+    ``repository`` has no entry in the references of ``BuildInterface``, so
+    it arrives as the plain dict the master sent and not as an object.
+    """
+
+    if isinstance(repository, dict):
+        return repository.get('full_name') or ''
+
+    return getattr(repository, 'full_name', None) or ''
+
+
 async def get_repo(user, owner, name):
     """Returns the repository the path names, or raises the page status.
 

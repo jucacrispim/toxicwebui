@@ -1,8 +1,8 @@
 /* What a click does on a page that is already loaded.
  *
- * One delegated listener for the whole document: copy, reveal, follow and
- * rerun. Every handler checks its own attribute and returns, so the order
- * of the blocks here is the only thing to keep in mind.
+ * One delegated listener for the whole document: copy, reveal, follow,
+ * cancel and rerun. Every handler checks its own attribute and returns, so
+ * the order of the blocks here is the only thing to keep in mind.
  */
 
 (function () {
@@ -10,6 +10,46 @@
 
   var tr = window.TOXIC.tr;
   var toast = window.TOXIC.toast;
+
+  // stops a build or every build of a buildset without leaving the page.
+  // The status of the rows comes from the stream, so there is no painting
+  // here: the toast is the answer of the request
+  function cancel(btn) {
+    btn.disabled = true;
+    btn.classList.add('is-busy');
+
+    fetch(btn.dataset.url, {
+      method: 'POST',
+      credentials: 'same-origin'
+    }).then(function (res) {
+      if (res.status === 401) {
+        location.href = '/login';
+        return null;
+      }
+      if (!res.ok) {
+        throw new Error('HTTP ' + res.status);
+      }
+      return res.json().catch(function () { return {}; });
+    }).then(function (data) {
+      if (!data) {
+        return;
+      }
+      if (!data.cancelled) {
+        toast(tr('nothingToCancel', 'Nothing to cancel'), 'pending');
+        return;
+      }
+
+      var msg = btn.dataset.cancel === 'build'
+        ? tr('buildCancelled', 'Build cancelled')
+        : tr('buildsetCancelled', 'Buildset cancelled');
+      toast(msg, 'success');
+    }).catch(function () {
+      toast(tr('cancelError', 'Error cancelling'), 'fail');
+    }).then(function () {
+      btn.disabled = false;
+      btn.classList.remove('is-busy');
+    });
+  }
 
   // schedules a buildset, or one builder of it, without leaving the page
   function rerun(btn) {
@@ -110,6 +150,13 @@
       document.dispatchEvent(new CustomEvent('toxic-follow', {
         detail: { on: on }
       }));
+      return;
+    }
+
+    var cancelBtn = ev.target.closest('[data-cancel]');
+    if (cancelBtn) {
+      ev.preventDefault();
+      cancel(cancelBtn);
       return;
     }
 

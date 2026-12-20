@@ -289,6 +289,28 @@ describe('build.js', function () {
     });
   });
 
+  describe('the build that is cancelled', function () {
+    it('keeps the cancelled when the late build_cancelled arrives', function () {
+      // the build_cancelled of a running build carries the status it still
+      // had, and the build_finished is what says cancelled
+      send({ event_type: 'build_finished', uuid: 'bd1', status: 'cancelled',
+             total_time: '0:00:03', started: '' });
+      send({ event_type: 'build_cancelled', uuid: 'bd1', status: 'running',
+             total_time: '', started: '' });
+
+      expect(card().querySelector('[data-build-label]').textContent)
+        .toBe('cancelled');
+    });
+
+    it('paints the build_cancelled of a pending build', function () {
+      send({ event_type: 'build_cancelled', uuid: 'bd1',
+             status: 'cancelled', total_time: '', started: '' });
+
+      expect(card().querySelector('[data-build-label]').textContent)
+        .toBe('cancelled');
+    });
+  });
+
   describe('following the output', function () {
     var scrolled;
 

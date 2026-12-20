@@ -30,7 +30,13 @@
     rerunBuildset: 'Rerun buildset',
     buildRerun: 'Build re-scheduled',
     buildsetRerun: 'Buildset re-scheduled',
-    rerunError: 'Error re-scheduling buildset'
+    rerunError: 'Error re-scheduling buildset',
+    cancelBuild: 'Cancel build',
+    cancelBuildset: 'Cancel buildset',
+    buildCancelled: 'Build cancelled',
+    buildsetCancelled: 'Buildset cancelled',
+    nothingToCancel: 'Nothing to cancel',
+    cancelError: 'Error cancelling'
   };
 
   var STATUS = {

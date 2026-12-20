@@ -4,7 +4,8 @@ describe('waterfall.js', function () {
   var HTML = [
     '<table class="waterfall" data-stream-url="/juca/tupi/stream"',
     '       data-rerun-url="/juca/tupi/waterfall/rerun"',
-    '       data-build-url="/juca/tupi/build/">',
+    '       data-build-url="/juca/tupi/build/"',
+    '       data-cancel-url="/juca/tupi/buildset/">',
     '  <thead>',
     '    <tr>',
     '      <th class="wf-commit">Buildset</th>',
@@ -635,6 +636,74 @@ describe('waterfall.js', function () {
 
       expect(win.document.querySelector(
         'tr[data-buildset="bs2"] .wf-duration')).toBe(before);
+    });
+  });
+
+  describe('cancel', function () {
+    it('puts a cancel in the cell of a running build', function () {
+      win.TOXIC.addBuildset(buildset({
+        builds: [build('b1', 'running', '')]
+      }));
+
+      var button = cells()[0].querySelector('.cancel');
+
+      expect(button).not.toBeNull();
+      expect(button.dataset.cancel).toBe('build');
+      expect(button.dataset.url).toBe('/juca/tupi/build/bu-b1/cancel');
+    });
+
+    it('leaves a finished build without a cancel', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      expect(cells()[0].querySelector('.cancel')).toBeNull();
+    });
+
+    it('puts a cancel in the row of a running buildset', function () {
+      win.TOXIC.addBuildset(buildset({
+        builds: [build('b1', 'pending', '')]
+      }));
+
+      var button = row().querySelector('.wf-meta .cancel');
+
+      expect(button).not.toBeNull();
+      expect(button.dataset.cancel).toBe('buildset');
+      expect(button.dataset.url).toBe('/juca/tupi/buildset/bs1/cancel');
+    });
+
+    it('leaves a finished buildset without a cancel', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      expect(row().querySelector('.wf-meta .cancel')).toBeNull();
+    });
+
+    it('takes the cancel away when the build ends', function () {
+      win.TOXIC.addBuildset(buildset({
+        builds: [build('b1', 'running', '')]
+      }));
+
+      win.TOXIC.patchBuild({
+        builder: { id: 'b1', name: 'b1' }, status: 'fail',
+        total_time: '0:00:48', number: 1, uuid: 'bu-b1',
+        buildset: { id: 'bs1', builds: [] }
+      });
+
+      expect(cells()[0].querySelector('.cancel')).toBeNull();
+      expect(row().querySelector('.wf-meta .cancel')).toBeNull();
+    });
+
+    it('draws the cancel when a build starts again', function () {
+      win.TOXIC.addBuildset(buildset());
+
+      win.TOXIC.patchBuild({
+        builder: { id: 'b1', name: 'b1' }, status: 'running',
+        total_time: '', number: 1, uuid: 'bu-b1',
+        buildset: { id: 'bs1', builds: [] }
+      });
+
+      var button = cells()[0].querySelector('.cancel');
+
+      expect(button).not.toBeNull();
+      expect(button.dataset.url).toBe('/juca/tupi/build/bu-b1/cancel');
     });
   });
 });

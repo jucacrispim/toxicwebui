@@ -29,7 +29,8 @@
     {% if rows %}
     <div class="waterfall-wrap">
       <table class="waterfall" data-rerun-url="{{ rerun_url }}"
-             data-build-url="{{ build_url }}">
+             data-build-url="{{ build_url }}"
+             data-cancel-url="{{ cancel_url }}">
         <thead>
           <tr>
             <th class="wf-commit" scope="col" aria-label="{{ t('Buildset') }}">
@@ -51,6 +52,14 @@
                 <span class="mono">{{ row.commit }}</span>
                 <span class="wf-duration"{% if row.since %}
                       data-since="{{ row.since }}"{% endif %}>{% if row.duration or row.since %}{{ icon('clock') }}<span class="wf-time">{{ row.duration }}</span>{% endif %}</span>
+                {% if row.cancellable %}
+                <button class="cancel" type="button" data-cancel="buildset"
+                        data-url="{{ cancel_url }}{{ row.id }}/cancel"
+                        title="{{ t('Cancel buildset') }}"
+                        aria-label="{{ t('Cancel buildset') }}">
+                  {{ icon('x') }}
+                </button>
+                {% endif %}
                 <button class="rerun" type="button" data-rerun
                         data-url="{{ rerun_url }}"
                         data-branch="{{ row.branch }}"
@@ -89,6 +98,14 @@
                 </div>
                 {% endfor %}
               </div>
+              {% endif %}
+              {% if not cell.empty and cell.cancellable %}
+              <button class="cancel" type="button" data-cancel="build"
+                      data-url="{{ build_url }}{{ cell.build_uuid }}/cancel"
+                      title="{{ t('Cancel build') }}"
+                      aria-label="{{ t('Cancel build') }}">
+                {{ icon('x') }}
+              </button>
               {% endif %}
               <button class="rerun" type="button" data-rerun
                       data-url="{{ rerun_url }}"

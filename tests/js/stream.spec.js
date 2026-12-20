@@ -88,6 +88,44 @@ describe('stream.js', function () {
     expect(square.dataset.status).toBe('running');
   });
 
+  it('ignores the build_cancelled of a build that was running', function () {
+    // the master sends build_cancelled with the status the build still had,
+    // and the build_finished is what says cancelled. This event can arrive
+    // after it, and painting it undid the cancelled on every other build of
+    // a cancelled buildset
+    send(added({ builds: [{ builder: { id: 'b1', name: 'build' },
+                            status: 'running', total_time: '',
+                            number: 163, uuid: 'bu1', steps: [] }] }));
+
+    send({ event_type: 'build_finished',
+           builder: { id: 'b1', name: 'build' }, status: 'cancelled',
+           uuid: 'bu1', total_time: '0:00:03',
+           buildset: { id: 'bs1' } });
+    send({ event_type: 'build_cancelled',
+           builder: { id: 'b1', name: 'build' }, status: 'running',
+           uuid: 'bu1', total_time: '', started: '',
+           buildset: { id: 'bs1' } });
+
+    expect(win.document.querySelector('td[data-builder="b1"] .wf-build-status')
+           .textContent).toBe('cancelled');
+  });
+
+  it('paints the build_cancelled of a pending build', function () {
+    // a pending build is cancelled in the master before the event leaves,
+    // so here the status of the body is already cancelled
+    send(added({ builds: [{ builder: { id: 'b1', name: 'build' },
+                            status: 'pending', total_time: '',
+                            number: 163, uuid: 'bu1', steps: [] }] }));
+
+    send({ event_type: 'build_cancelled',
+           builder: { id: 'b1', name: 'build' }, status: 'cancelled',
+           uuid: 'bu1', total_time: '',
+           buildset: { id: 'bs1' } });
+
+    expect(win.document.querySelector('td[data-builder="b1"] .wf-build-status')
+           .textContent).toBe('cancelled');
+  });
+
   it('patches the duration on buildset_finished', function () {
     send(added({ total_time: '' }));
 

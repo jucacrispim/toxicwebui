@@ -317,6 +317,29 @@ class WaterfallTest(BaseViewTest):
         self.assertIn('lint \u00b7 running \u00b7 40s', response.text)
         self.assertNotIn('square is-pending', response.text)
 
+    def test_a_running_build_has_a_cancel_button(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'running', '')])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('data-cancel="build"', response.text)
+        self.assertIn('data-url="/juca/tupi/build/bd1/cancel"',
+                      response.text)
+        self.assertIn('data-cancel="buildset"', response.text)
+        self.assertIn('data-url="/juca/tupi/buildset/bs1/cancel"',
+                      response.text)
+        self.assertIn('data-cancel-url="/juca/tupi/buildset/"',
+                      response.text)
+
+    def test_a_finished_buildset_has_no_cancel_button(self):
+        builder = make_builder()
+        buildset = make_buildset(builds=[make_build(builder, 'success')])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertNotIn('data-cancel=', response.text)
+
     def test_the_build_is_a_block_with_its_number_and_its_status(self):
         builder = make_builder()
         buildset = make_buildset(builds=[make_build(builder)])
@@ -722,7 +745,8 @@ class RerunTest(BaseViewTest):
                       response.text)
         self.assertIn('<table class="waterfall" '
                       'data-rerun-url="/juca/tupi/waterfall/rerun"\n'
-                      '             data-build-url="/juca/tupi/build/">',
+                      '             data-build-url="/juca/tupi/build/"\n'
+                      '             data-cancel-url="/juca/tupi/buildset/">',
                       response.text)
         self.assertIn('data-buildset="bs1"', response.text)
         self.assertIn('<td data-builder="b1">', response.text)

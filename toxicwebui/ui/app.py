@@ -31,7 +31,7 @@ from toxicwebui.ui.config import get_settings
 from toxicwebui.ui.staticfiles import ThemeStaticFiles
 from toxicwebui.ui.templating import STATIC_URL
 from toxicwebui.utils import timing, timing_start
-from toxicwebui.ui.views import (auth, build, locale, manage, repo,
+from toxicwebui.ui.views import (auth, build, cancel, locale, manage, repo,
                                  repo_notifications, repo_settings, repos,
                                  settings, slaves, waterfall)
 
@@ -80,6 +80,7 @@ def create_app():
     app.include_router(repos.router)
     app.include_router(waterfall.router)
     app.include_router(build.router)
+    app.include_router(cancel.router)
 
     @app.exception_handler(StarletteHTTPException)
     async def render_error(request, exc):

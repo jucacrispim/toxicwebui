@@ -23,10 +23,12 @@
   var STATUS = window.TOXIC_STATUS || {};
   var RERUN_URL = table.dataset.rerunUrl;
   var BUILD_URL = table.dataset.buildUrl || '';
+  var CANCEL_URL = table.dataset.cancelUrl || '';
 
   // the same three groups of views/waterfall.py
   var NO_COLOUR = { 'ready': true, 'no builds': true, 'no config': true };
   var RUNNING = { 'running': true, 'preparing': true, 'cloning': true };
+  var CANCELLABLE = { 'pending': true, 'running': true };
 
   function statusOf(status) {
     return STATUS[status] || ['pending', 'dot', status || 'unknown', false];
@@ -34,6 +36,16 @@
 
   function isPending(status) {
     return Boolean(NO_COLOUR[status]);
+  }
+
+  function isCancellable(status) {
+    return Boolean(CANCELLABLE[status]);
+  }
+
+  function hasCancellable(builds) {
+    return (builds || []).some(function (build) {
+      return isCancellable(build.status);
+    });
   }
 
   function square(build) {
@@ -149,6 +161,63 @@
     return button;
   }
 
+  function cancelButton(kind, url) {
+    var label = kind === 'build'
+      ? TR('cancelBuild', 'Cancel build')
+      : TR('cancelBuildset', 'Cancel buildset');
+    var button = el('button', 'cancel');
+    button.type = 'button';
+    button.dataset.cancel = kind;
+    button.dataset.url = url;
+    button.title = label;
+    button.setAttribute('aria-label', label);
+    button.appendChild(icon('x'));
+    return button;
+  }
+
+  function buildCancelUrl(build) {
+    return BUILD_URL + (build.uuid || '') + '/cancel';
+  }
+
+  function buildsetCancelUrl(buildsetId) {
+    return CANCEL_URL + buildsetId + '/cancel';
+  }
+
+  // the cancel of a cell follows the status of the build, so it goes away
+  // when the build stops being cancellable
+  function syncCellCancel(td, build) {
+    var drawn = td.querySelector(':scope > .cancel');
+    if (drawn) { drawn.remove(); }
+    if (!build || !build.uuid || !isCancellable(build.status)) { return; }
+
+    td.insertBefore(cancelButton('build', buildCancelUrl(build)),
+                    td.querySelector(':scope > .rerun'));
+  }
+
+  function syncRowCancel(row, builds) {
+    if (!builds) { return; }
+
+    var meta = row.querySelector('.wf-meta');
+    var drawn = meta.querySelector('.cancel');
+    if (drawn) { drawn.remove(); }
+    if (!hasCancellable(builds)) { return; }
+
+    meta.insertBefore(cancelButton('buildset',
+                                   buildsetCancelUrl(row.dataset.buildset)),
+                      meta.querySelector('.rerun'));
+  }
+
+  // the builds of the buildset an event carries, with the build itself in
+  // the place of the copy of it, which may be older than the event
+  function buildsOf(build) {
+    var builds = (build.buildset || {}).builds;
+    if (!builds) { return null; }
+    return builds.map(function (item) {
+      if (build.uuid && item.uuid === build.uuid) { return build; }
+      return item;
+    });
+  }
+
   function elapsed(since) {
     return formatDuration(Math.max(0, Math.floor(Date.now() / 1000) -
                                    Number(since)));
@@ -196,6 +265,9 @@
         td.appendChild(node);
       });
     }
+    if (build && build.uuid && isCancellable(build.status)) {
+      td.appendChild(cancelButton('build', buildCancelUrl(build)));
+    }
     td.appendChild(rerunButton(TR('rerunBuild', 'Rerun build'), {
       branch: buildset.branch, namedTree: buildset.commit,
       builder: builderId
@@ -223,6 +295,10 @@
     meta.appendChild(durationSpan(buildset.total_time,
                                   sinceFor(buildset.total_time,
                                            buildset.started)));
+    if (hasCancellable(buildset.builds)) {
+      meta.appendChild(cancelButton('buildset',
+                                    buildsetCancelUrl(buildset.id)));
+    }
     meta.appendChild(rerunButton(TR('rerunBuildset', 'Rerun buildset'), {
       branch: buildset.branch, namedTree: buildset.commit, builder: ''
     }));
@@ -337,6 +413,8 @@
       if (!drawn[node.dataset.step]) { node.classList.add('is-new'); }
     });
 
+    syncCellCancel(td, build);
+    syncRowCancel(row, buildsOf(build));
     paintHeader(build, row);
   }
 
@@ -372,6 +450,8 @@
   function patchBuildset(buildset) {
     var row = rowFor(buildset.id);
     if (!row) { return; }
+
+    syncRowCancel(row, buildset.builds);
 
     var span = row.querySelector('.wf-duration');
     var since = sinceFor(buildset.total_time, buildset.started);

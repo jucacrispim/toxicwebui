@@ -12,6 +12,7 @@
 <main class="main repo-main" data-stream-url="{{ stream_url }}"
       data-build-url="{{ build_url }}"
       data-rerun-url="{{ rerun_url }}"
+      data-cancel-url="{{ cancel_url }}"
       data-waterfall-url="{{ waterfall_url }}">
   <div class="main-inner">
 
@@ -70,6 +71,14 @@
           <span class="buildset-duration"{% if buildset.since %} data-since="{{ buildset.since }}"{% endif %}>
             {%- if buildset.duration or buildset.since %}{{ icon('clock') }}<span class="bs-time">{{ buildset.duration }}</span>{% endif -%}
           </span>
+          {% if buildset.cancellable %}
+          <button class="cancel" type="button" data-cancel="buildset"
+                  data-url="{{ cancel_url }}{{ buildset.id }}/cancel"
+                  title="{{ t('Cancel buildset') }}"
+                  aria-label="{{ t('Cancel buildset') }}">
+            {{ icon('x') }}
+          </button>
+          {% endif %}
           <button class="rerun" type="button" data-rerun
                   data-url="{{ rerun_url }}"
                   data-branch="{{ buildset.branch }}"
@@ -91,6 +100,14 @@
               <span class="build-chip-title">{{ build.chip }}</span>
               <span class="build-chip-status">{{ t(build.label) }}</span>
             </a>
+            {% if build.cancellable %}
+            <button class="cancel" type="button" data-cancel="build"
+                    data-url="{{ build_url }}{{ build.uuid }}/cancel"
+                    title="{{ t('Cancel build') }}"
+                    aria-label="{{ t('Cancel build') }}">
+              {{ icon('x') }}
+            </button>
+            {% endif %}
           </li>
           {% endfor %}
         </ul>

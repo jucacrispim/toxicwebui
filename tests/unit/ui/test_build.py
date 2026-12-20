@@ -31,6 +31,7 @@ from tests.unit.ui.base import BaseViewTest, login_cookies
 from tests.unit.ui.test_stream import FakeSubscriber, FakeWebSocket
 from toxicwebui.ui import stream
 from toxicwebui.ui.views import build
+from toxicwebui.ui.views.utils import repository_full_name
 
 URL = '/juca/tupi/build/bd1'
 
@@ -299,6 +300,20 @@ class BuildTest(BaseViewTest):
         self.assertIn('aria-pressed="true"', response.text)
         self.assertNotIn('data-follow>', response.text)
 
+    def test_the_cancel_button_of_a_running_build(self):
+        response = self._fetch(make_build(status='running'))
+
+        self.assertIn('data-cancel="build"', response.text)
+        self.assertIn('data-url="/juca/tupi/build/bd1/cancel"',
+                      response.text)
+
+    def test_a_finished_build_has_no_cancel_button(self):
+        # the master refuses to cancel a build that already ended, so the
+        # button is not there for the reader to try
+        response = self._fetch(make_build(status='success'))
+
+        self.assertNotIn('data-cancel=', response.text)
+
     def test_the_rerun_button_of_the_build(self):
         response = self._fetch(make_build())
 
@@ -383,12 +398,13 @@ class HelpersTest(BaseViewTest):
         self.assertEqual('', returned['started'])
         self.assertEqual(0, returned['steps'])
 
-    def test_full_name_without_one(self):
+    def test_repository_full_name_without_one(self):
         # ``name`` alone does not say who owns the repository, so it is not
         # a full name and the page answers 404
-        self.assertEqual('', build._full_name(SimpleNamespace(name='tupi')))
-        self.assertEqual('', build._full_name(None))
-        self.assertEqual('', build._full_name({}))
+        self.assertEqual('', repository_full_name(
+            SimpleNamespace(name='tupi')))
+        self.assertEqual('', repository_full_name(None))
+        self.assertEqual('', repository_full_name({}))
 
     def test_the_commit_comes_before_the_branch_of_the_build(self):
         # a buildset of a branch that was deleted still has its commit
