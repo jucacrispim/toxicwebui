@@ -586,16 +586,49 @@ describe('waterfall.js', function () {
         .toBe('success');
     });
 
-    it('ignores a builder without a column', function () {
+    it('reloads when a builder has no column', async function () {
+      // a new builder changes the shape of the table, and only the server
+      // knows where its column goes
       win.TOXIC.patchBuild({
-        builder: { id: 'b9' },
+        builder: { id: 'b9', name: 'deploy' },
         status: 'fail',
         total_time: '',
         buildset: { id: 'bs1' }
       });
 
-      expect(win.document.querySelector('td[data-builder="b9"]'))
-        .toBeNull();
+      // a reload drops the document the fixture was written into
+      await toxicWaitFor(function () {
+        return win.document.querySelector('.waterfall') === null;
+      });
+
+      expect(win.document.querySelector('.waterfall')).toBeNull();
+    });
+  });
+
+  describe('a buildset with a new builder', function () {
+    it('reloads because the column is not on the page', async function () {
+      win.TOXIC.addBuildset(buildset({
+        id: 'bs2',
+        builds: [build('b9', 'success')]
+      }));
+
+      // a reload drops the document the fixture was written into
+      await toxicWaitFor(function () {
+        return win.document.querySelector('.waterfall') === null;
+      });
+
+      expect(win.document.querySelector('.waterfall')).toBeNull();
+    });
+
+    it('keeps the page when every builder has a column', function () {
+      win.TOXIC.addBuildset(buildset({
+        id: 'bs2',
+        builds: [build('b1', 'success')]
+      }));
+
+      expect(win.document.querySelector('.waterfall')).not.toBeNull();
+      expect(win.document.querySelectorAll('tr[data-buildset]').length)
+        .toBe(2);
     });
   });
 

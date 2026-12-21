@@ -252,6 +252,14 @@
       function (th) { return th.dataset.builder; });
   }
 
+  function hasColumn(builder) {
+    if (!builder || !builder.id) { return true; }
+    var head = table.tHead && table.tHead.rows[0];
+    if (!head) { return true; }
+    return Boolean(head.querySelector(
+      'th[data-builder="' + builder.id + '"]'));
+  }
+
   function findBuild(builds, builderId) {
     var found = null;
     (builds || []).forEach(function (build) {
@@ -371,6 +379,13 @@
   function addBuildset(buildset) {
     if (rowFor(buildset.id)) { return; }
 
+    // a builder without a column changes the shape of the table, and only
+    // the server knows where the column goes. The page reloads for it
+    var unknown = (buildset.builds || []).some(function (build) {
+      return !hasColumn(build.builder);
+    });
+    if (unknown) { location.reload(); return; }
+
     var body = table.tBodies[0];
     var row = buildRow(buildset);
     row.classList.add('is-new');
@@ -392,10 +407,12 @@
     var row = rowFor(buildset.id);
     if (!row || !build.builder) { return; }
 
+    // a builder that has no column arrived after the page was built. A new
+    // column moves every cell of the table, so the page asks the server for
+    // the table instead of guessing the place of the column here
+    if (!hasColumn(build.builder)) { location.reload(); return; }
+
     var td = row.querySelector('td[data-builder="' + build.builder.id + '"]');
-    // a builder that has no column arrived after the page was built. The
-    // next load adds it, and guessing its place here would reorder the
-    // table under the reader
     if (!td) { return; }
 
     // a step that starts arrives inside a rebuilt cell, so the steps already
