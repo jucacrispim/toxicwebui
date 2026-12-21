@@ -89,13 +89,14 @@
                   <span class="wf-build-status">{{ t(cell.label) }}</span>
                 </a>
                 {% for step in cell.steps %}
-                <div class="wf-step" data-status="{{ step.css }}"
-                     data-step="{{ step.uuid }}">
+                <a class="wf-step" data-status="{{ step.css }}"
+                   data-step="{{ step.uuid }}"
+                   href="{{ build_url }}{{ cell.build_uuid }}/step/{{ step.uuid }}">
                   <span class="wf-step-name">{{ step.name }}</span>
                   {% if step.duration or step.since %}<span class="wf-step-time"{% if step.since %}
                         data-since="{{ step.since }}"{% endif %}>{{ step.duration }}</span>{% endif %}
                   <span class="wf-step-status">{{ t(step.label) }}</span>
-                </div>
+                </a>
                 {% endfor %}
               </div>
               {% endif %}

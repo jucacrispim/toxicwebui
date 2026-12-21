@@ -363,6 +363,17 @@ class WaterfallTest(BaseViewTest):
         self.assertIn('data-step="st1"', response.text)
         self.assertIn('class="wf-step-status">failing', response.text)
 
+    def test_the_step_block_opens_the_step_page(self):
+        builder = make_builder()
+        steps = [make_step('Linter checks', 'success', 'st1')]
+        buildset = make_buildset(builds=[make_build(builder, steps=steps)])
+
+        response = self._fetch(make_waterfall([buildset], [builder]))
+
+        self.assertIn('class="wf-step"', response.text)
+        self.assertIn(
+            'href="/juca/tupi/build/bd1/step/st1"', response.text)
+
     def test_the_step_block_shows_its_duration(self):
         builder = make_builder()
         steps = [make_step('Linter checks', 'success', 'st1', '0:01:20')]

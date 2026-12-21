@@ -1213,10 +1213,18 @@ td:hover .cancel,
    colour and hover would paint it with the hover colour */
 a.wf-build,
 a.wf-build:visited,
-a.wf-build:hover {
+a.wf-build:hover,
+a.wf-step,
+a.wf-step:visited,
+a.wf-step:hover {
   color: var(--status-block-fg, var(--status-fg));
   text-decoration: none;
 }
+
+a.wf-step:focus-visible { outline: 2px solid var(--sheet); outline-offset: 1px; }
+
+/* the start of the step in the bar of the terminal, on the step page */
+.term-dim { margin-left: auto; color: var(--text-dim); font-size: 0.76rem; }
 
 .wf-step { font-size: 0.78rem; }
 

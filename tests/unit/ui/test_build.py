@@ -369,6 +369,126 @@ class BuildTest(BaseViewTest):
         self.assertNotIn('<i>', labels)
 
 
+STEP_URL = '/juca/tupi/build/bd1/step/st1'
+
+
+class StepPageTest(BaseViewTest):
+
+    def _fetch(self, build_obj=None, step_obj=None, build_error=None,
+               step_error=None, url=STEP_URL, cookies=None):
+        build_get = AsyncMock(return_value=build_obj, side_effect=build_error)
+        step_get = AsyncMock(return_value=step_obj, side_effect=step_error)
+
+        with patch.object(BuildInterface, 'get', build_get), \
+             patch.object(StepInterface, 'get', step_get):
+            return self.get(url, cookies=cookies or login_cookies())
+
+    def _build(self, **kw):
+        steps = kw.pop('steps', [make_step()])
+        return make_build(steps=steps, **kw)
+
+    def _step(self, output='cloned\nok', **kw):
+        step = make_step(**kw)
+        step.output = output
+        step.repository = make_repo()
+        step.started = None
+        return step
+
+    def test_without_cookie(self):
+        response = self._fetch(self._build(), self._step(),
+                               cookies={'other': 'cookie'})
+
+        self.assertEqual(303, response.status_code)
+        self.assertEqual('/login', response.headers['location'])
+
+    def test_build_does_not_exist(self):
+        response = self._fetch(build_error=ToxicClientException('gone',
+                                                                'error'))
+
+        self.assertEqual(404, response.status_code)
+
+    def test_not_enough_perms_on_the_build(self):
+        response = self._fetch(build_error=NotEnoughPerms())
+
+        self.assertEqual(403, response.status_code)
+
+    def test_the_build_of_another_repository(self):
+        build_obj = self._build(repository=make_repo('juca/caged'))
+
+        response = self._fetch(build_obj, self._step())
+
+        self.assertEqual(404, response.status_code)
+
+    def test_a_step_that_is_not_in_the_build(self):
+        # the path names the build, so a step of another build of the same
+        # repository is not reachable under it
+        response = self._fetch(self._build(steps=[make_step(uuid='other')]),
+                               self._step())
+
+        self.assertEqual(404, response.status_code)
+
+    def test_step_does_not_exist(self):
+        response = self._fetch(self._build(),
+                               step_error=ToxicClientException('gone',
+                                                               'error'))
+
+        self.assertEqual(404, response.status_code)
+
+    def test_not_enough_perms_on_the_step(self):
+        response = self._fetch(self._build(), step_error=NotEnoughPerms())
+
+        self.assertEqual(403, response.status_code)
+
+    def test_the_step_of_another_repository(self):
+        step = SimpleNamespace(name='setup', status='success', uuid='st1',
+                               total_time='0:00:11', command='make',
+                               repository=make_repo('juca/caged'))
+
+        response = self._fetch(self._build(), step)
+
+        self.assertEqual(404, response.status_code)
+
+    def test_the_page_shows_the_step(self):
+        step = self._step(name='Linter checks', status='fail',
+                          total_time='0:01:20', command='flake8',
+                          output='something failed')
+
+        response = self._fetch(self._build(), step)
+
+        self.assertEqual(200, response.status_code)
+        self.assertIn('Linter checks', response.text)
+        self.assertIn('flake8', response.text)
+        self.assertIn('data-step="st1"', response.text)
+        self.assertIn('data-status="fail"', response.text)
+        self.assertIn('data-step-duration', response.text)
+        self.assertIn('1m 20s', response.text)
+        self.assertIn('something failed', response.text)
+
+    def test_the_page_shows_the_output_escaped(self):
+        response = self._fetch(self._build(),
+                               self._step(output='<script>x</script>'))
+
+        self.assertIn('&lt;script&gt;x&lt;/script&gt;', response.text)
+        self.assertNotIn('<script>x</script>', response.text)
+
+    def test_the_page_opens_the_step_and_its_stream(self):
+        response = self._fetch(self._build(), self._step())
+
+        self.assertIn('data-focus open', response.text)
+        self.assertIn('data-stream-url="/juca/tupi/build/bd1/stream"',
+                      response.text)
+        self.assertIn('href="/juca/tupi/build/bd1"', response.text)
+        self.assertIn('href="/juca/tupi/waterfall"', response.text)
+
+    def test_the_step_belongs_to_the_build(self):
+        # the page speaks for the build of the path, so the builder and the
+        # number come from it
+        response = self._fetch(self._build(number=77), self._step())
+
+        self.assertIn('Build #77', response.text)
+        self.assertIn('functional', response.text)
+
+
 class HelpersTest(BaseViewTest):
 
     def test_output_of_a_step_that_failed(self):

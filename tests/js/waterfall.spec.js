@@ -269,6 +269,16 @@ describe('waterfall.js', function () {
         .toBe('Unit tests');
     });
 
+    it('makes each step a link to its page', function () {
+      var list = steps();
+
+      expect(list[0].tagName).toBe('A');
+      expect(list[0].getAttribute('href')).toBe(
+        '/juca/tupi/build/bu1/step/s1');
+      expect(list[1].getAttribute('href')).toBe(
+        '/juca/tupi/build/bu1/step/s2');
+    });
+
     it('paints each step with its own status', function () {
       expect(steps()[1].dataset.status).toBe('fail');
       expect(steps()[1].querySelector('.wf-step-status').textContent)

@@ -104,10 +104,14 @@
     if (!term) { return; }
 
     // the scroll margin of the block, the bottom padding of the sheet and a
-    // loose pixel for the border of the terminal
+    // loose pixel for the border of the terminal. The block is measured
+    // against the top of the scroll area, so a step that is below the head
+    // of the page gets what is really left of the screen
     var overhead = term.getBoundingClientRect().top -
       node.getBoundingClientRect().top;
-    var room = main.clientHeight - overhead - 68;
+    var offset = node.getBoundingClientRect().top -
+      main.getBoundingClientRect().top;
+    var room = main.clientHeight - offset - overhead - 68;
     term.style.maxHeight = 'none';
     term.style.height = Math.max(240, Math.floor(room)) + 'px';
   }

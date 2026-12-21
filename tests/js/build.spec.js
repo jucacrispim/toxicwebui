@@ -311,6 +311,73 @@ describe('build.js', function () {
     });
   });
 
+  describe('a page of one step', function () {
+    // no card of a build and no list of steps: the page is the step alone,
+    // and the socket is the same one of the page of its build
+    var STEP_HTML = [
+      '<main class="main build-main" data-stream-url="/juca/tupi/build/bd1/stream">',
+      '  <div class="steps-head">',
+      '    <button class="term-btn is-on" data-follow-all',
+      '            aria-pressed="true">Follow output</button>',
+      '  </div>',
+      '  <div class="steps" data-steps>',
+      '    <details class="step" data-status="running" data-step="st1"',
+      '             data-focus open>',
+      '      <summary>',
+      '        <span class="step-name">setup</span>',
+      '        <span class="pill" data-status="running">',
+      '          <svg class="icon"><use href="#dot"></use></svg>',
+      '          <span data-step-label>running</span>',
+      '        </span>',
+      '        <span class="dur" data-step-duration>1m 0s</span>',
+      '      </summary>',
+      '      <div class="step-body">',
+      '        <pre class="term" data-output>cloned</pre>',
+      '      </div>',
+      '    </details>',
+      '  </div>',
+      '</main>'
+    ].join('\n');
+
+    beforeEach(async function () {
+      sockets = [];
+      win = await toxicPage({
+        html: STEP_HTML,
+        scripts: ['ui', 'build'],
+        before: function (frameWindow) {
+          sockets = toxicSockets(frameWindow);
+        }
+      });
+    });
+
+    it('gives the terminal the rest of the page', function () {
+      expect(term().style.height).toMatch(/^\d+px$/);
+      expect(term().style.maxHeight).toBe('none');
+    });
+
+    it('receives the output of the step', function () {
+      send(output('st1', '\nmake build'));
+
+      expect(term().textContent).toBe('cloned\nmake build');
+    });
+
+    it('repaints the step when it finishes', function () {
+      send({ event_type: 'step_finished', uuid: 'st1', status: 'fail',
+             total_time: '0:01:26', output: 'cloned',
+             build: { uuid: 'bd1' } });
+
+      expect(step('st1').dataset.status).toBe('fail');
+      expect(step('st1').querySelector('[data-step-label]').textContent)
+        .toBe('failing');
+    });
+
+    it('ignores the output of another step', function () {
+      send(output('st9', 'x'));
+
+      expect(term().textContent).toBe('cloned');
+    });
+  });
+
   describe('the step that is running', function () {
     function start(uuid) {
       send({ event_type: 'step_started', uuid: uuid || 'st2',

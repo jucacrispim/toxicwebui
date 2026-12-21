@@ -138,6 +138,61 @@ async def show_build(request: Request, owner: str, name: str, uuid: str):
                        full_name, build.uuid)})
 
 
+@router.get('/{owner}/{name}/build/{uuid}/step/{step_uuid}')
+async def show_step(request: Request, owner: str, name: str, uuid: str,
+                    step_uuid: str):
+    """One step of a build, with its whole output.
+
+    The step comes from the build of the path, so a step of another build
+    of the repository is not reachable under this url.
+    """
+
+    user = session.get_user(request)
+    if user is None:
+        return RedirectResponse('/login', status_code=303)
+
+    try:
+        build = await BuildInterface.get(user, uuid)
+    except NotEnoughPerms:
+        raise HTTPException(status_code=403)
+    except ToxicClientException:
+        raise HTTPException(status_code=404)
+
+    full_name = '{}/{}'.format(owner, name)
+    if repository_full_name(getattr(build, 'repository', None)) != full_name:
+        raise HTTPException(status_code=404)
+
+    steps = list(getattr(build, 'steps', None) or [])
+    if not any(str(getattr(s, 'uuid', '')) == step_uuid for s in steps):
+        raise HTTPException(status_code=404)
+
+    try:
+        step = await StepInterface.get(user, step_uuid)
+    except NotEnoughPerms:
+        raise HTTPException(status_code=403)
+    except ToxicClientException:
+        raise HTTPException(status_code=404)
+
+    if repository_full_name(getattr(step, 'repository', None)) != full_name:
+        raise HTTPException(status_code=404)
+
+    block = _step(step, step)
+    block['builder'] = getattr(build.builder, 'name', '') or ''
+    block['started'] = utils.format_datetime(
+        getattr(step, 'started', None))
+
+    return render(request, 'step.html',
+                  {'repo_name': full_name,
+                   'repo_short': name,
+                   'build': _build(build),
+                   'step': block,
+                   'repo_url': '/{}'.format(full_name),
+                   'build_url': '/{}/build/{}'.format(full_name, build.uuid),
+                   'waterfall_url': '/{}/waterfall'.format(full_name),
+                   'stream_url': '/{}/build/{}/stream'.format(
+                       full_name, build.uuid)})
+
+
 @router.websocket('/{owner}/{name}/build/{uuid}/stream')
 async def stream_build(websocket: WebSocket, owner: str, name: str,
                        uuid: str):

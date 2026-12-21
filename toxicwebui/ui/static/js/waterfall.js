@@ -121,11 +121,16 @@
     return timeSpan('wf-step-time', step.total_time, step.started);
   }
 
-  function stepBlock(step) {
+  function stepBlock(step, build) {
     var info = statusOf(step.status);
-    var node = el('div', 'wf-step');
+    var node = el('a', 'wf-step');
     node.dataset.status = info[0];
-    if (step.uuid) { node.dataset.step = step.uuid; }
+    if (step.uuid) {
+      node.dataset.step = step.uuid;
+      // the step page lives under the build that owns it, the same path the
+      // template writes
+      if (build.uuid) { node.href = BUILD_URL + build.uuid + '/step/' + step.uuid; }
+    }
 
     node.appendChild(el('span', 'wf-step-name', step.name || ''));
     var time = timeNode(step);
@@ -138,7 +143,7 @@
     var wrapper = el('div', 'wf-blocks');
     wrapper.appendChild(blockHead(build));
     (build.steps || []).forEach(function (step) {
-      wrapper.appendChild(stepBlock(step));
+      wrapper.appendChild(stepBlock(step, build));
     });
     return wrapper;
   }

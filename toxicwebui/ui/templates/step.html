@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+
+{% block title %}{{ repo_short }} · {{ t('Build') }} #{{ build.number }} · {{ step.name }} · ToxicBuild{% endblock %}
+
+{% block crumb %}
+<a href="{{ url_for('list_repos') }}">{{ t('Repositories') }}</a>
+<span class="sep">/</span>
+<a href="{{ repo_url }}">{{ repo_name }}</a>
+<span class="sep">/</span>
+<a href="{{ build_url }}">{{ t.html('Build') }} #{{ build.number }}</a>
+<span class="sep">/</span>
+<span class="current">{{ step.name }}</span>
+{% endblock %}
+
+{% block body %}
+<main class="main build-main" data-stream-url="{{ stream_url }}">
+  <div class="main-inner">
+
+    <div class="page-head">
+      <div>
+        <h1 style="view-transition-name: repo-{{ repo_short|transition_name }}">{{ repo_short }}</h1>
+        <p class="lead">
+          <a href="{{ build_url }}">{{ t.html('Build') }} #{{ build.number }}</a> ·
+          {{ t.html('Builder') }} <span class="mono">{{ step.builder }}</span>
+        </p>
+      </div>
+      <div class="page-tools">
+        <a class="btn" href="{{ build_url }}">
+          {{ icon('terminal') }} {{ t('Build') }} #{{ build.number }}
+        </a>
+        <a class="btn" href="{{ waterfall_url }}">
+          {{ icon('clock') }} {{ t('Waterfall') }}
+        </a>
+      </div>
+    </div>
+
+    <div class="steps-head">
+      <button class="term-btn is-on" type="button" data-follow-all
+              aria-pressed="true">
+        {{ icon('arrow-down') }} {{ t('Follow output') }}
+      </button>
+    </div>
+
+    <div class="steps" data-steps>
+      <details class="step" data-status="{{ step.css }}" data-step="{{ step.uuid }}"
+               data-focus open>
+        <summary>
+          {{ icon('chevron-right', 'step-caret') }}
+          <span class="step-name">{{ step.name }}</span>
+          <span class="step-cmd">{{ step.command }}</span>
+          <span class="step-spacer"></span>
+          {% if step.plain %}
+          <span class="pill pill-plain">{{ icon(step.icon) }} {{ t(step.label) }}</span>
+          {% else %}
+          <span class="pill" data-status="{{ step.css }}">
+            {{ icon(step.icon) }} <span data-step-label>{{ t(step.label) }}</span>
+          </span>
+          {% endif %}
+          <span class="dur" data-step-duration>{{ step.duration }}</span>
+        </summary>
+        <div class="step-body">
+          <div class="term-bar">
+            <span class="term-dot"></span><span class="term-dot"></span>
+            <span class="term-title">{{ step.name }}</span>
+            <span class="term-dim">{{ t('started at') }} {{ step.started }}</span>
+          </div>
+          <pre class="term" data-output>{{ step.output }}</pre>
+        </div>
+      </details>
+    </div>
+
+  </div>
+</main>
+{% endblock %}
