@@ -1351,10 +1351,29 @@ a.wf-step:focus-visible { outline: 2px solid var(--sheet); outline-offset: 1px; 
 .commit-box .commit-subject { font-weight: 700; color: var(--text-strong); margin-bottom: 3px; }
 .commit-box .kv { grid-template-columns: max-content 1fr; }
 
-/* the follow of the output is one control for the page, above the steps */
-.steps-head { display: flex; justify-content: flex-end; margin-top: 18px; }
+/* the follow of the output is one control for the page, and it floats over
+   the sheet: the reader has to be able to stop following while the terminal
+   is on screen, and a button above the steps leaves the viewport as soon as
+   the output grows */
+.steps-head {
+  position: fixed;
+  right: 22px;
+  bottom: 22px;
+  z-index: 40;
+  display: flex;
+  justify-content: flex-end;
+}
 
-.steps { display: flex; flex-direction: column; gap: 12px; margin-top: 10px; }
+.steps-head .term-btn {
+  padding: 6px 12px;
+  font-size: 0.8rem;
+  background: var(--surface);
+  box-shadow: var(--shadow-card);
+}
+
+/* the head is out of the flow now, so the gap it used to leave between the
+   card and the steps is set here */
+.steps { display: flex; flex-direction: column; gap: 12px; margin-top: 18px; }
 
 .step {
   scroll-margin-top: 12px;
