@@ -231,27 +231,35 @@ class ReposTest(BaseViewTest):
 
 class LocaleTest(BaseViewTest):
 
-    def test_set_locale(self):
+    def test_without_session_goes_to_login(self):
         response = self.get('/locale/pt_BR?next=/repos')
+
+        self.assertEqual(303, response.status_code)
+        self.assertEqual('/login', response.headers['location'])
+        self.assertNotIn('set-cookie', response.headers)
+
+    def test_set_locale(self):
+        response = self.get('/locale/pt_BR?next=/repos',
+                            cookies=login_cookies())
 
         self.assertEqual(303, response.status_code)
         self.assertEqual('/repos', response.headers['location'])
         self.assertIn('ui_locale=pt_BR', response.headers['set-cookie'])
 
     def test_set_locale_without_next(self):
-        response = self.get('/locale/pt_BR')
+        response = self.get('/locale/pt_BR', cookies=login_cookies())
 
         self.assertEqual('/', response.headers['location'])
 
     def test_next_cannot_leave_the_host(self):
         for url in ('/locale/pt_BR?next=//evil.com',
                     '/locale/pt_BR?next=http://evil.com'):
-            response = self.get(url)
+            response = self.get(url, cookies=login_cookies())
 
             self.assertEqual('/', response.headers['location'])
 
     def test_unknown_locale(self):
-        response = self.get('/locale/xx_XX')
+        response = self.get('/locale/xx_XX', cookies=login_cookies())
 
         self.assertEqual(404, response.status_code)
 

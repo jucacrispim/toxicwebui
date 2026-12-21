@@ -23,10 +23,10 @@ The cookie is the same one the Tornado UI reads, so the choice follows the
 user between the two.
 """
 
-from fastapi import APIRouter, HTTPException, Query
+from fastapi import APIRouter, HTTPException, Query, Request
 from fastapi.responses import RedirectResponse
 
-from toxicwebui.ui import i18n
+from toxicwebui.ui import i18n, session
 
 LOCALE_MAX_AGE = 365 * 86400
 
@@ -57,7 +57,12 @@ def apply_locale(response, code):
 
 
 @router.get('/locale/{code}')
-async def set_locale(code: str, next_url: str = Query('/', alias='next')):
+async def set_locale(request: Request, code: str,
+                     next_url: str = Query('/', alias='next')):
+    # the language is part of the account, not something a visitor sets
+    if session.get_user(request) is None:
+        return RedirectResponse('/login', status_code=303)
+
     if code not in CODES:
         raise HTTPException(status_code=404, detail='Unknown locale')
 

@@ -131,7 +131,7 @@ class RepoTest(BaseViewTest):
         get = AsyncMock(return_value=make_repo())
 
         with patch.object(RepositoryInterface, 'get', get):
-            response = self.get('/locale/pt_BR')
+            response = self.get('/locale/pt_BR', cookies=login_cookies())
 
         self.assertEqual(303, response.status_code)
         self.assertFalse(get.called)
