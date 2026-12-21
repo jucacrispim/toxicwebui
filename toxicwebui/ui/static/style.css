@@ -40,12 +40,12 @@
   --code-fg: light-dark(#333333, #d9d5cc);
   --code-inline-fg: light-dark(#c0392b, #fff8f8);
 
-  /* status */
-  --st-success: light-dark(#1e8f4e, #4fbf7f);
-  --st-fail: light-dark(#d63a2a, #db655a);
-  /* the badge-warning and badge-cancelled of the old theme. The light tone
-     is darkened because these colours are also text on a light pill, and
-     the open one would vanish there */
+  /* status: the success, fail and warning tones are the ones of the old
+     theme, the same hex in both themes. The warning is darkened in the
+     light theme because this colour is also the text of a pill, and the
+     open tone vanishes on a light background */
+  --st-success: light-dark(#3bc03b, #3bc03b);
+  --st-fail: light-dark(#d9534f, #d9534f);
   --st-warning: light-dark(#c25e00, #fc8f34);
   --st-exception: light-dark(#75094a, #c14ec4);
   --st-cancelled: light-dark(#827f7f, #a8a29e);
@@ -99,6 +99,14 @@
 [data-status="exception"] {
   --status-block: #75094a;
   --status-block-fg: #ffffff;
+}
+
+/* a warning block keeps the open tone of the old theme in both themes. The
+   darker --st-warning is the text of the pill and of the terminal, and the
+   dark foreground is what reads over the open tone */
+[data-status="warning"] {
+  --status-block: #fc8f34;
+  --status-block-fg: #10120f;
 }
 
 *, *::before, *::after { box-sizing: border-box; }
@@ -1136,8 +1144,9 @@ td:hover .cancel,
   width: 22px;
   height: 22px;
   border-radius: 4px;
-  background: var(--status);
-  border: 1px solid color-mix(in srgb, var(--status) 70%, #000);
+  background: var(--status-block, var(--status));
+  border: 1px solid color-mix(in srgb,
+    var(--status-block, var(--status)) 70%, #000);
   vertical-align: middle;
   transition: transform 0.12s ease, box-shadow 0.12s ease;
 }
@@ -1155,10 +1164,12 @@ td:hover .cancel,
 .square.is-running {
   background: repeating-linear-gradient(
     45deg,
-    var(--status),
-    var(--status) 4px,
-    color-mix(in srgb, var(--status) 60%, var(--surface)) 4px,
-    color-mix(in srgb, var(--status) 60%, var(--surface)) 8px
+    var(--status-block, var(--status)),
+    var(--status-block, var(--status)) 4px,
+    color-mix(in srgb,
+      var(--status-block, var(--status)) 60%, var(--surface)) 4px,
+    color-mix(in srgb,
+      var(--status-block, var(--status)) 60%, var(--surface)) 8px
   );
 }
 
