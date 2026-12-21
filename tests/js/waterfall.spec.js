@@ -627,8 +627,9 @@ describe('waterfall.js', function () {
       }));
 
       expect(win.document.querySelector('.waterfall')).not.toBeNull();
-      expect(win.document.querySelectorAll('tr[data-buildset]').length)
-        .toBe(2);
+      var rows = win.document.querySelectorAll('tr[data-buildset]');
+      expect(rows.length).toBe(1);
+      expect(rows[0].dataset.buildset).toBe('bs2');
     });
   });
 
