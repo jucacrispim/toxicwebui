@@ -1,6 +1,48 @@
 Changelog
 =========
 
+* v0.14.0
+
+  - The web ui was rewritten. Tornado and pyrocumulus are gone. The pages
+    are Jinja templates rendered by a FastAPI app served by uvicorn, and
+    the scripts live in ``toxicwebui/ui/static/js`` with no bundler.
+  - The session cookie is read and written in the signed format of the
+    Tornado UI (``2|...``), so a login made in either UI is valid in the
+    other while the rewrite runs.
+  - The stream of a page is a websocket. The UI consumes the queues the
+    broker already has and forwards the events it subscribed to. A socket
+    that closes retries with a backoff, and reloads the page once the new
+    connection opens, because the events of the gap are gone.
+  - New pages: the waterfall with the blocks of each build and step, the
+    summary of a repository, the page of a build with the output of each
+    step, the page of one step, the settings of a repository (branches,
+    slaves, envvars, secrets, parallel builds, enabled switch and
+    notifications), the management of repositories and slaves, the
+    settings of the interface and of the user, and a page of the
+    notifications of a repository.
+  - A step is opened from its block in the waterfall. Its page shows the
+    output of that step and follows the stream of its build.
+  - Cancel a buildset from the waterfall and the summary, and cancel a
+    single build from its page, the waterfall and the summary. The master
+    has no cancel for a buildset, so the UI cancels each build of it that
+    is pending or running.
+  - Rerun a buildset or one builder of it. A rerun asked from the page of a
+    build opens the page of the build it created.
+  - The routes of the settings and of the notifications answer JSON when
+    the caller sends ``Accept: application/json`` and a 303 to a form
+    without javascript, so the same page works with and without scripts.
+  - ``/locale/{code}`` requires a session. The language is stored in a
+    cookie and read on every request.
+  - ``WEBUI_PORT`` in the conf, with 8889 as default. ``TORNADO_PORT`` is
+    still read as a fallback for the confs that came before the rewrite.
+  - ``toxicwebui start`` writes the pidfile only with ``--daemonize``.
+  - Event bodies of a running build carry the status the build still had
+    when it was cancelled, so the UI ignores ``build_cancelled`` until the
+    status is ``cancelled``.
+  - Requires ``toxiccore==0.14.0`` and ``toxiccommon==0.14.0``.
+  - New dependencies: ``asyncblink``, ``jinja2``, ``fastapi``,
+    ``uvicorn`` and ``websockets``.
+
 * v0.13.0
 
   - The web ui consumes the stream queues from the broker instead of

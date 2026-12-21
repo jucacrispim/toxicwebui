@@ -17,11 +17,9 @@ Config values
    environment variables instead.
 
 
-* ``WEBUI_PORT`` - The port for the new ui to listen. Defaults to `8889`.
+* ``WEBUI_PORT`` - The port for the server to listen. Defaults to `8889`.
+  The ``--port`` flag wins over this value.
   Environment variable: ``WEBUI_PORT``
-
-* ``TORNADO_PORT`` - Fallback port for confs that came before ``WEBUI_PORT``.
-  Defaults to `8888`. Environment variable: ``TORNADO_PORT``
 
 * ``HOLE_HOST`` - Toxicmaster hole server
   Environment variable: ``HOLE_HOST``
@@ -43,3 +41,19 @@ Config values
   so it needs the same broker the master publishes to.
   Environment variables: ``AMQPHOST``, ``AMQPPORT``, ``AMQPLOGIN``,
   ``AMQPVIRTUALHOST``, ``AMQPASSWORD``
+
+* ``TORNADO_OPTS`` - A dict with ``cookie_secret``, the secret that signs
+  the session cookie. ``toxicwebui create`` generates one for you.
+  Environment variable: ``COOKIE_SECRET``
+
+* ``NOTIFICATIONS_API_URL`` - Base url of the notifications server.
+  Environment variable: ``NOTIFICATIONS_API_URL``
+
+* ``NOTIFICATIONS_API_TOKEN`` - Access token of the notifications server.
+  Environment variable: ``NOTIFICATIONS_API_TOKEN``
+
+* ``TEMPLATE_DIRS`` and ``STATIC_DIRS`` - Lists of directories for a theme.
+  A theme directory goes first in both lists. The webui appends the package
+  directories at the end, so a theme can ship only the files it changes.
+
+* ``STATIC_URL`` - Url prefix of the static files. Defaults to ``/static/``.
