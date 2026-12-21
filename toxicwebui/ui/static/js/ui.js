@@ -241,12 +241,14 @@
     watchers.slice().forEach(function (stop) { stop(); });
   }
 
-  // a socket that repairs itself. The first connection may be racing the
-  // server start, so it retries with a backoff. Once it has worked, a close
-  // means the events of the gap are gone, and the loader of the page decides
-  // what to do with that.
+  // a socket that repairs itself. Every close retries with a backoff,
+  // connected or not: a server that is down would reload the page into an
+  // error. Once the socket has worked, a close means the events of the gap
+  // are gone, so the connection that comes back reloads the page for the
+  // current state of everything.
   function watchStream(url, onEvent) {
     var everConnected = false;
+    var needsReload = false;
     var closing = false;
     var retry = 1000;
     var timer = null;
@@ -263,6 +265,13 @@
       var scheme = location.protocol === 'https:' ? 'wss://' : 'ws://';
       socket = new WebSocket(scheme + location.host + url);
 
+      socket.onopen = function () {
+        retry = 1000;
+        if (!needsReload) { return; }
+        forget();
+        location.reload();
+      };
+
       socket.onmessage = function (event) {
         everConnected = true;
         onEvent(JSON.parse(event.data));
@@ -270,7 +279,7 @@
 
       socket.onclose = function () {
         if (closing) { return; }
-        if (everConnected) { forget(); location.reload(); return; }
+        if (everConnected) { needsReload = true; }
         timer = setTimeout(connect, retry);
         retry = Math.min(retry * 2, 30000);
       };

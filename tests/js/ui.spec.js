@@ -356,6 +356,20 @@ describe('ui.js', function () {
          expect(win.document.querySelector('.marker')).not.toBeNull();
        });
 
+    it('keeps retrying while the server is still down', async function () {
+      var seen = [];
+      win.TOXIC.watchStream('/stream', function (data) { seen.push(data); });
+      sockets[0].onmessage({ data: JSON.stringify({ event_type: 'ready' }) });
+      sockets[0].onclose();
+
+      // the retry keeps the page and opens a new socket
+      await toxicWaitFor(function () { return sockets.length === 2; });
+      sockets[1].onclose();
+
+      await toxicWaitFor(function () { return sockets.length === 3; });
+      expect(win.document.querySelector('.marker')).not.toBeNull();
+    });
+
     it('closes the socket when the page is going away', function () {
       win.TOXIC.watchStream('/stream', function () {});
 

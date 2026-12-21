@@ -216,10 +216,17 @@ describe('stream.js', function () {
     expect(win.document.querySelector('tr[data-buildset]')).toBeNull();
   });
 
-  it('reloads once it has connected, because events were missed',
+  it('reconnects without a reload, and reloads when the new socket opens',
      async function () {
        send({ event_type: 'ready' });
        sockets[0].onclose();
+
+       // a close after a working connection keeps the page and opens a new
+       // socket instead of reloading into an error while the server is down
+       await toxicWaitFor(function () { return sockets.length === 2; });
+       expect(win.document.querySelector('.waterfall')).not.toBeNull();
+
+       sockets[1].onopen();
 
        // a reload drops the document the fixture was written into
        await toxicWaitFor(function () {
@@ -227,7 +234,6 @@ describe('stream.js', function () {
        });
 
        expect(win.document.querySelector('.waterfall')).toBeNull();
-       expect(sockets.length).toBe(1);
      });
 
   it('does nothing while the page is going away', async function () {
