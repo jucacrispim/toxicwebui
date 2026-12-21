@@ -103,15 +103,13 @@
     var term = node.querySelector('[data-output]');
     if (!term) { return; }
 
-    // the scroll margin of the block, the bottom padding of the sheet and a
-    // loose pixel for the border of the terminal. The block is measured
-    // against the top of the scroll area, so a step that is below the head
-    // of the page gets what is really left of the screen
+    // what the block takes above its terminal, the bottom padding of the
+    // sheet and a loose pixel for the border of the terminal. The position
+    // of the block is not part of this: the terminal gets the whole scroll
+    // area, and the block that is below the head is reached by scrolling
     var overhead = term.getBoundingClientRect().top -
       node.getBoundingClientRect().top;
-    var offset = node.getBoundingClientRect().top -
-      main.getBoundingClientRect().top;
-    var room = main.clientHeight - offset - overhead - 68;
+    var room = main.clientHeight - overhead - 68;
     term.style.maxHeight = 'none';
     term.style.height = Math.max(240, Math.floor(room)) + 'px';
   }
@@ -376,7 +374,19 @@
   // a page loaded in the middle of a step opens that step, and the step is
   // the one the page shows. No scroll: the reader arrived at the top
   var current = runningStep();
-  if (current && current.open) { focusStep(current, false); }
+  if (current && current.open) {
+    focusStep(current, false);
+  } else if (!card) {
+    // the page of one step arrives with the step focused, and its terminal
+    // only fills the page when the block is at the top
+    var marked = document.querySelector('.step[data-focus]');
+    if (marked && marked.open) { focusStep(marked, true); }
+  } else {
+    // a build with no step running still has the block that broke it open,
+    // and that is the output the reader came for
+    var opened = document.querySelector('.step[open]');
+    if (opened) { focusStep(opened, false); }
+  }
 
   fitOutput();
 

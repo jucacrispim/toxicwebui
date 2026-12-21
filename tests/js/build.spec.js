@@ -447,6 +447,51 @@ describe('build.js', function () {
 
          expect(output('st1').style.height).toBe('');
        });
+
+    it('keeps the whole scroll area for a block below the head', function () {
+      // the card and the head push the step away from the top of the page,
+      // and measuring that distance used to shrink the terminal to the
+      // minimum on a build loaded in the middle of a step
+      Object.defineProperty(win.Element.prototype, 'clientHeight', {
+        configurable: true,
+        get: function () { return 800; }
+      });
+      win.Element.prototype.getBoundingClientRect = function () {
+        return { top: 400, left: 0, right: 0, bottom: 0,
+                 width: 0, height: 0 };
+      };
+
+      start();
+
+      // 800 of scroll area, the block takes nothing above the terminal and
+      // the sheet keeps 68px below it
+      expect(output('st2').style.height).toBe('732px');
+    });
+  });
+
+  describe('a build loaded with the step that broke it open', function () {
+    var BROKEN = HTML.replace(
+      'data-step="st1">',
+      'data-step="st1" open>').replace(
+        'data-status="success" data-step="st1"',
+        'data-status="fail" data-step="st1"');
+
+    beforeEach(async function () {
+      sockets = [];
+      win = await toxicPage({
+        html: BROKEN,
+        scripts: ['ui', 'build'],
+        before: function (frameWindow) {
+          sockets = toxicSockets(frameWindow);
+        }
+      });
+    });
+
+    it('gives the terminal of the open step the rest of the page', function () {
+      expect(step('st1').dataset.focus).toBe('');
+      expect(term().style.height).toMatch(/^\d+px$/);
+      expect(term().style.maxHeight).toBe('none');
+    });
   });
 
   describe('following the output', function () {
