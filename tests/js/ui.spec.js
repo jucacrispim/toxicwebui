@@ -362,11 +362,15 @@ describe('ui.js', function () {
       sockets[0].onmessage({ data: JSON.stringify({ event_type: 'ready' }) });
       sockets[0].onclose();
 
-      // the retry keeps the page and opens a new socket
-      await toxicWaitFor(function () { return sockets.length === 2; });
+      // the retry keeps the page and opens a new socket. The backoff doubles
+      // on every close, so the second retry takes 2s and the default timeout
+      // of the helper is 2s too
+      await toxicWaitFor(function () { return sockets.length === 2; },
+                         5000);
       sockets[1].onclose();
 
-      await toxicWaitFor(function () { return sockets.length === 3; });
+      await toxicWaitFor(function () { return sockets.length === 3; },
+                         5000);
       expect(win.document.querySelector('.marker')).not.toBeNull();
     });
 
