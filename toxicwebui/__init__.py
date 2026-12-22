@@ -15,7 +15,7 @@ t = gettext.translation('toxicwebui', cli_translations, fallback=True)
 translate = t.gettext
 
 
-__version__ = '0.13.0'
+__version__ = '0.14.0'
 
 
 ENVVAR = 'TOXICWEBUI_SETTINGS'
